@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useSession, THEME_LIST, THEME_DETAILS } from '../../context/SessionContext';
 import { formatCourseTitle } from '../../api/grades';
 import { calculateAttendanceMargin } from '../../api/margin';
@@ -26,12 +26,80 @@ import {
   LogOut,
   Copy,
   FileText,
-  Palette
+  Palette,
+  X
 } from 'lucide-react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+const MORPH_EASE = [0.22, 1, 0.36, 1] as const;
+const MORPH_EXIT_EASE = [0.32, 0, 0.67, 0] as const;
+
+export interface MorphRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  borderRadius: number;
+}
+
+export interface SearchMorphTargets {
+  origin: MorphRect;
+  target: MorphRect;
+}
+
+/**
+ * Pure geometry solver that maps the header search bar rect into the expanded
+ * command sheet on both mobile and desktop viewports.
+ */
+export function computeSearchMorphTargets(
+  anchor: Pick<DOMRect, 'top' | 'left' | 'width' | 'height'> | null,
+  viewportWidth: number,
+  viewportHeight: number
+): SearchMorphTargets {
+  const isMobile = viewportWidth < 640;
+
+  const target: MorphRect = isMobile
+    ? {
+        top: Math.max(10, Math.min(anchor ? Math.round(anchor.top) : 12, 14)),
+        left: 12,
+        width: Math.max(240, viewportWidth - 24),
+        height: Math.max(260, Math.min(viewportHeight - 24, Math.round(viewportHeight * 0.72))),
+        borderRadius: 22,
+      }
+    : (() => {
+        const width = Math.min(640, Math.max(320, viewportWidth - 48));
+        const left = Math.round((viewportWidth - width) / 2);
+        const top = anchor
+          ? Math.max(12, Math.min(Math.round(anchor.top), 28))
+          : Math.max(48, Math.round(viewportHeight * 0.08));
+        const height = Math.max(280, Math.min(540, viewportHeight - top - 28));
+        return { top, left, width, height, borderRadius: 22 };
+      })();
+
+  const origin: MorphRect = anchor && anchor.width > 0 && anchor.height > 0
+    ? {
+        top: Math.round(anchor.top),
+        left: Math.round(anchor.left),
+        width: Math.round(anchor.width),
+        height: Math.round(anchor.height),
+        borderRadius: 12,
+      }
+    : {
+        top: target.top,
+        left: target.left + Math.round((target.width - Math.min(280, target.width)) / 2),
+        width: Math.min(280, target.width),
+        height: 44,
+        borderRadius: 16,
+      };
+
+  return { origin, target };
+}
 
 interface CommandPaletteModalProps {
   isOpen: boolean;
   onClose: () => void;
+  anchorRef?: React.RefObject<HTMLElement | null>;
   onOpenGpaPredictor?: () => void;
   onOpenAttendancePredictor?: () => void;
 }
@@ -64,6 +132,7 @@ const RECENT_ACTIONS_KEY = 'cw_recent_palette_actions_v2';
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   isOpen,
   onClose,
+  anchorRef,
   onOpenGpaPredictor,
   onOpenAttendancePredictor
 }) => {
@@ -80,8 +149,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     logout
   } = useSession();
 
+  const shouldReduceMotion = useReducedMotion();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [morphTargets, setMorphTargets] = useState<SearchMorphTargets | null>(null);
   const [recentActionIds, setRecentActionIds] = useState<string[]>(() => {
     try {
       const raw = window.localStorage.getItem(RECENT_ACTIONS_KEY);
@@ -94,6 +165,31 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  const measureMorph = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    const anchorEl = anchorRef?.current ?? null;
+    const anchorRect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    setMorphTargets(computeSearchMorphTargets(anchorRect, vw, vh));
+  }, [anchorRef]);
+
+  // Measure the search bar origin synchronously before first paint and track resizes/keyboard
+  useIsomorphicLayoutEffect(() => {
+    if (!isOpen) return;
+    measureMorph();
+
+    const handleViewportChange = () => measureMorph();
+    window.addEventListener('resize', handleViewportChange);
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', handleViewportChange);
+    return () => {
+      window.removeEventListener('resize', handleViewportChange);
+      vv?.removeEventListener('resize', handleViewportChange);
+    };
+  }, [isOpen, measureMorph]);
+
   // Sync recent action IDs from localStorage on open
   useEffect(() => {
     if (isOpen) {
@@ -103,9 +199,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       } catch {}
       setSearchQuery('');
       setSelectedIndex(0);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
+      const timer = setTimeout(() => {
+        inputRef.current?.focus({ preventScroll: true });
+      }, 60);
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
@@ -733,32 +830,82 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   }, [selectedIndex]);
 
-  if (!isOpen) return null;
+  const fallbackMorph = computeSearchMorphTargets(
+    null,
+    typeof window !== 'undefined' ? window.innerWidth : 1280,
+    typeof window !== 'undefined' ? window.innerHeight : 800
+  );
+  const activeMorph = morphTargets ?? fallbackMorph;
 
   const modalContent = (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[99999] flex items-start justify-center pt-16 sm:pt-24 px-4 overflow-hidden">
+        <div
+          key="command-palette-layer"
+          className="fixed inset-0 z-[99999]"
+        >
           {/* Backdrop */}
           <motion.div
+            key="command-palette-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: MORPH_EASE }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm z-[99999]"
+            className="fixed inset-0 bg-black/45 dark:bg-black/70 backdrop-blur-md z-[99999]"
           />
 
-          {/* Modal Container */}
+          {/* Morphing Command Sheet: originates from exact header search bar rect on mobile & PC */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: -12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -12 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-2xl bento-card border border-black/10 dark:border-white/10 shadow-2xl rounded-2xl z-[100000] flex flex-col overflow-hidden max-h-[78vh]"
+            key="command-palette-sheet"
+            initial={
+              shouldReduceMotion
+                ? {
+                    opacity: 0,
+                    top: activeMorph.target.top,
+                    left: activeMorph.target.left,
+                    width: activeMorph.target.width,
+                    height: activeMorph.target.height,
+                    borderRadius: activeMorph.target.borderRadius,
+                  }
+                : {
+                    opacity: 1,
+                    top: activeMorph.origin.top,
+                    left: activeMorph.origin.left,
+                    width: activeMorph.origin.width,
+                    height: activeMorph.origin.height,
+                    borderRadius: activeMorph.origin.borderRadius,
+                  }
+            }
+            animate={{
+              opacity: 1,
+              top: activeMorph.target.top,
+              left: activeMorph.target.left,
+              width: activeMorph.target.width,
+              height: activeMorph.target.height,
+              borderRadius: activeMorph.target.borderRadius,
+              transition: shouldReduceMotion
+                ? { duration: 0.16 }
+                : { duration: 0.38, ease: MORPH_EASE },
+            }}
+            exit={
+              shouldReduceMotion
+                ? { opacity: 0, transition: { duration: 0.12 } }
+                : {
+                    opacity: 0,
+                    top: activeMorph.origin.top,
+                    left: activeMorph.origin.left,
+                    width: activeMorph.origin.width,
+                    height: activeMorph.origin.height,
+                    borderRadius: activeMorph.origin.borderRadius,
+                    transition: { duration: 0.26, ease: MORPH_EXIT_EASE },
+                  }
+            }
+            className="fixed bg-white/95 dark:bg-[#141417]/95 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.12] shadow-[0_24px_80px_-16px_rgba(0,0,0,0.32)] dark:shadow-[0_28px_90px_-16px_rgba(0,0,0,0.85)] z-[100000] flex flex-col overflow-hidden"
           >
             {/* Search Input Bar */}
-            <div className="p-3.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center space-x-3 bg-black/[0.01] dark:bg-white/[0.01]">
-              <Search className="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] shrink-0" />
+            <div className="h-12 px-3.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center space-x-2.5 shrink-0 bg-black/[0.015] dark:bg-white/[0.015]">
+              <Search className="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] shrink-0" strokeWidth={1.85} />
               <input
                 ref={inputRef}
                 type="text"
@@ -770,13 +917,34 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="hidden sm:inline-flex items-center cursor-pointer"
+                className="sm:hidden p-1.5 rounded-lg text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                aria-label="close search"
+              >
+                <X className="w-4 h-4" strokeWidth={1.85} />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="hidden sm:inline-flex items-center cursor-pointer shrink-0"
                 title="Press Esc to close"
               >
                 <Keycap size="xs">esc</Keycap>
               </button>
             </div>
 
+            {/* Results List & Footer gracefully unfold after shell begins expanding */}
+            <motion.div
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: shouldReduceMotion
+                  ? { duration: 0.12 }
+                  : { duration: 0.24, delay: 0.08, ease: MORPH_EASE },
+              }}
+              exit={{ opacity: 0, y: -4, transition: { duration: 0.09, ease: 'easeIn' } }}
+              className="flex-1 min-h-0 flex flex-col"
+            >
             {/* Results List */}
             <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-0.5">
               {filteredItems.length === 0 ? (
@@ -920,6 +1088,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 academia plus command • {filteredItems.length} options
               </span>
             </div>
+            </motion.div>
           </motion.div>
         </div>
       )}

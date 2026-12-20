@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { FloatingDock } from './FloatingDock';
 import { Search } from 'lucide-react';
@@ -19,6 +19,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { activeTab, setActiveTab, user } = useSession();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isGpaPredictorOpen, setIsGpaPredictorOpen] = useState(false);
+  const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const isMac = useIsMac();
 
   // Global Ctrl+K / Cmd+K listener
@@ -64,11 +65,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
           {/* Command Palette Trigger Button (Ctrl + K / Cmd + K) */}
           <SpringPress
+            ref={searchTriggerRef}
             onClick={() => setIsCommandPaletteOpen(true)}
             scaleHover={1.02}
             scaleTap={0.97}
-            className="w-full max-w-[210px] sm:max-w-[240px] flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors border border-black/[0.04] dark:border-white/[0.04] cursor-pointer group shadow-2xs"
+            className={`w-full max-w-[210px] sm:max-w-[240px] flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-[background-color,color,opacity] duration-200 border border-black/[0.04] dark:border-white/[0.04] cursor-pointer group shadow-2xs ${
+              isCommandPaletteOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
             title={`Search courses, views & actions (${isMac ? '⌘K' : 'Ctrl+K'})`}
+            aria-expanded={isCommandPaletteOpen}
           >
             <div className="flex items-center space-x-2 min-w-0">
               <Search className="w-3.5 h-3.5 shrink-0 group-hover:text-[#111111] dark:group-hover:text-[#FAFAFA] transition-colors" />
@@ -103,17 +108,16 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         <FloatingDock activeTab={activeTab} setActiveTab={setActiveTab} />
       )}
 
-      {/* Global Command Palette (Ctrl+K) */}
-      {isCommandPaletteOpen && (
-        <CommandPaletteModal
-          isOpen={isCommandPaletteOpen}
-          onClose={() => setIsCommandPaletteOpen(false)}
-          onOpenGpaPredictor={() => {
-            setIsCommandPaletteOpen(false);
-            setIsGpaPredictorOpen(true);
-          }}
-        />
-      )}
+      {/* Global Command Palette (Ctrl+K) - kept mounted so reverse morph exit plays smoothly */}
+      <CommandPaletteModal
+        isOpen={isCommandPaletteOpen}
+        anchorRef={searchTriggerRef}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onOpenGpaPredictor={() => {
+          setIsCommandPaletteOpen(false);
+          setIsGpaPredictorOpen(true);
+        }}
+      />
 
       {/* Global GPA Predictor Modal */}
       {isGpaPredictorOpen && (

@@ -27,18 +27,23 @@ describe('Navigation Motion & Tactile Interactions', () => {
       expect(glideContent).toContain('stiffness: 250');
     });
 
-    it('adds hover and tap micro-bounce to dock tab icons', () => {
-      expect(floatingDockContent).toContain('whileHover={{ y: -2, scale: 1.05 }}');
-      expect(floatingDockContent).toContain('whileTap={{ scale: 0.94 }}');
+    it('uses crisp distinct icons with zero vertical hover bounce', () => {
+      expect(floatingDockContent).toContain('CheckCircle2');
+      expect(floatingDockContent).toContain('GraduationCap');
+      expect(floatingDockContent).toContain('Ellipsis');
+      expect(floatingDockContent).toContain('strokeWidth={isActive ? 2.15 : 1.65}');
+      expect(floatingDockContent).not.toContain('whileHover={{ y: -2');
+      expect(floatingDockContent).not.toContain('whileHover={{ x: 3 }}');
     });
 
-    it('features bouncy click and hover scale on sync and theme quick controls', () => {
-      expect(floatingDockContent).toContain('whileHover={isSyncing ? undefined : { scale: 1.15 }}');
-      expect(floatingDockContent).toContain('whileTap={{ scale: 0.88 }}');
+    it('uses calm damped press feedback on sync and theme quick controls without overshoot', () => {
+      expect(floatingDockContent).toContain('whileTap={isSyncing ? undefined : { scale: 0.94 }}');
+      expect(floatingDockContent).toContain('LUXURY_EASE');
+      expect(floatingDockContent).not.toContain('scale: 1.15');
     });
 
     it('configures popover more menu with staggered slide-in animations', () => {
-      expect(floatingDockContent).toContain('staggerChildren: 0.04');
+      expect(floatingDockContent).toContain('staggerChildren: 0.025');
       expect(floatingDockContent).toContain('variants={popoverVariants}');
       expect(floatingDockContent).toContain('variants={itemVariants}');
     });
@@ -47,6 +52,8 @@ describe('Navigation Motion & Tactile Interactions', () => {
   describe('AppLayout Motion', () => {
     it('uses SpringPress with scaleHover 1.02 and scaleTap 0.97 for search trigger', () => {
       expect(appLayoutContent).toContain('<SpringPress');
+      expect(appLayoutContent).toContain('ref={searchTriggerRef}');
+      expect(appLayoutContent).toContain('anchorRef={searchTriggerRef}');
       expect(appLayoutContent).toContain('scaleHover={1.02}');
       expect(appLayoutContent).toContain('scaleTap={0.97}');
       expect(appLayoutContent).toContain('setIsCommandPaletteOpen(true)');

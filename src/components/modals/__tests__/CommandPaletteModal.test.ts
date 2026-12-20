@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { CommandPaletteModal } from '../CommandPaletteModal';
+import { CommandPaletteModal, computeSearchMorphTargets } from '../CommandPaletteModal';
 import { Keycap } from '../../common/Keycap';
 import { SessionProvider } from '../../../context/SessionContext';
 
@@ -57,5 +57,29 @@ describe('Keycap and CommandPaletteModal', () => {
     );
 
     expect(html).not.toContain('search subjects');
+  });
+
+  it('computes seamless morph origin and target coordinates for desktop and mobile', () => {
+    const desktopAnchor = { top: 14, left: 1008, width: 240, height: 32 };
+    const desktop = computeSearchMorphTargets(desktopAnchor, 1280, 800);
+    expect(desktop.origin).toEqual({
+      top: 14,
+      left: 1008,
+      width: 240,
+      height: 32,
+      borderRadius: 12,
+    });
+    expect(desktop.target.width).toBe(640);
+    expect(desktop.target.left).toBe(320);
+    expect(desktop.target.top).toBe(14);
+    expect(desktop.target.borderRadius).toBe(22);
+
+    const mobileAnchor = { top: 14, left: 196, width: 178, height: 32 };
+    const mobile = computeSearchMorphTargets(mobileAnchor, 390, 844);
+    expect(mobile.origin.left).toBe(196);
+    expect(mobile.target.left).toBe(12);
+    expect(mobile.target.width).toBe(366);
+    expect(mobile.target.top).toBe(14);
+    expect(mobile.target.borderRadius).toBe(22);
   });
 });

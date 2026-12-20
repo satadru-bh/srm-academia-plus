@@ -6,14 +6,14 @@ import { GlidingTabGroup, GlidingTabItem } from '../common/motion/GlidingTabPill
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover';
 import {
   LayoutGrid,
-  CheckCircle,
-  Award,
+  CheckCircle2,
+  GraduationCap,
   CalendarDays,
   CalendarRange,
   Calendar,
   User,
   RefreshCw,
-  MoreHorizontal,
+  Ellipsis,
   BookOpen,
   Users
 } from 'lucide-react';
@@ -23,59 +23,60 @@ interface FloatingDockProps {
   setActiveTab: (tab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty') => void;
 }
 
+const LUXURY_EASE = [0.22, 1, 0.36, 1] as const;
+
 const popoverVariants: Variants = {
-  hidden: { opacity: 0, y: 10, scale: 0.96 },
+  hidden: { opacity: 0, y: 8, scale: 0.97 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
     transition: {
-      duration: 0.22,
-      ease: [0.16, 1, 0.3, 1],
-      staggerChildren: 0.04,
-      delayChildren: 0.03,
+      duration: 0.24,
+      ease: LUXURY_EASE,
+      staggerChildren: 0.025,
+      delayChildren: 0.02,
+    },
+  },
+  exit: {
+    opacity: 0,
+    y: 8,
+    scale: 0.97,
+    transition: { duration: 0.16, ease: 'easeIn' },
+  },
+};
+
+const mobilePopoverVariants: Variants = {
+  hidden: { opacity: 0, y: 10, x: '-50%', scale: 0.97 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    x: '-50%',
+    scale: 1,
+    transition: {
+      duration: 0.24,
+      ease: LUXURY_EASE,
+      staggerChildren: 0.025,
+      delayChildren: 0.02,
     },
   },
   exit: {
     opacity: 0,
     y: 10,
-    scale: 0.96,
-    transition: { duration: 0.15 },
-  },
-};
-
-const mobilePopoverVariants: Variants = {
-  hidden: { opacity: 0, y: 12, x: '-50%', scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
     x: '-50%',
-    scale: 1,
-    transition: {
-      duration: 0.22,
-      ease: [0.16, 1, 0.3, 1],
-      staggerChildren: 0.04,
-      delayChildren: 0.03,
-    },
-  },
-  exit: {
-    opacity: 0,
-    y: 12,
-    x: '-50%',
-    scale: 0.95,
-    transition: { duration: 0.15 },
+    scale: 0.97,
+    transition: { duration: 0.16, ease: 'easeIn' },
   },
 };
 
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 8 },
+  hidden: { opacity: 0, y: 6 },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      type: 'spring',
-      stiffness: 400,
-      damping: 25,
+      duration: 0.2,
+      ease: LUXURY_EASE,
     },
   },
 };
@@ -139,12 +140,12 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     };
   }, [isMenuOpen]);
 
-  // Primary 4 everyday tabs in the dock
+  // Primary 4 everyday tabs in the dock (distinct, crisp silhouettes at small sizes)
   const primaryTabs = [
     { id: 'overview' as const, label: 'at a glance', icon: LayoutGrid },
-    { id: 'attendance' as const, label: 'attendance', icon: CheckCircle },
+    { id: 'attendance' as const, label: 'attendance', icon: CheckCircle2 },
     { id: 'timetable' as const, label: 'timetable', icon: CalendarDays },
-    { id: 'marks' as const, label: 'marks', icon: Award },
+    { id: 'marks' as const, label: 'marks', icon: GraduationCap },
   ];
 
   // Secondary items in the "more" menu
@@ -175,8 +176,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
             <motion.button
               key={item.id}
               variants={itemVariants}
-              whileHover={{ x: 3 }}
-              whileTap={{ scale: 0.98 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.14, ease: LUXURY_EASE }}
               onClick={() => {
                 setActiveTab(item.id);
                 setIsMenuOpen(false);
@@ -210,7 +211,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
                     : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-[17px] h-[17px]" strokeWidth={isSelected ? 2 : 1.65} />
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold lowercase">
@@ -259,7 +260,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
           role="tablist"
           ariaLabel="Main navigation"
           className="flex items-center space-x-1"
-          pillClassName="rounded-full bg-[var(--color-bento-sub)] dark:bg-[#202025] border border-black/10 dark:border-white/10 shadow-sm"
+          pillClassName="rounded-full bg-[var(--color-bento-sub)] dark:bg-[#202025] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
         >
           {primaryTabs.map((item) => {
             const isActive = dockActiveKey === item.id;
@@ -270,28 +271,26 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
                 <motion.button
                   role="tab"
                   aria-selected={isActive}
+                  aria-label={item.label}
                   onClick={() => {
                     setActiveTab(item.id);
                     setIsMenuOpen(false);
                   }}
-                  whileTap={{ scale: 0.95 }}
-                  className="relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center overflow-hidden cursor-pointer"
+                  whileTap={{ scale: 0.965 }}
+                  transition={{ duration: 0.14, ease: LUXURY_EASE }}
+                  className="relative h-9 px-3.5 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center cursor-pointer"
                 >
                   <span
-                    className={`relative z-10 inline-flex items-center justify-center gap-2 text-xs font-semibold leading-none transition-colors ${
+                    className={`relative z-10 inline-flex items-center justify-center gap-2 text-xs leading-none transition-colors duration-200 ${
                       isActive
-                        ? 'text-[#09090B] dark:text-[#FAFAFA]'
-                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                        ? 'text-[#09090B] dark:text-[#FAFAFA] font-semibold'
+                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                     }`}
                   >
-                    <motion.span
-                      className="inline-flex items-center justify-center shrink-0"
-                      whileHover={{ y: -2, scale: 1.05 }}
-                      whileTap={{ scale: 0.94 }}
-                      transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-                    >
-                      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                    </motion.span>
+                    <Icon
+                      className="w-[18px] h-[18px] sm:w-[16px] sm:h-[16px] shrink-0 transition-colors duration-200"
+                      strokeWidth={isActive ? 2.15 : 1.65}
+                    />
                     <span className="hidden sm:inline lowercase tracking-tight">{item.label}</span>
                   </span>
                 </motion.button>
@@ -307,23 +306,20 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
               aria-selected={isSecondaryActive || isMenuOpen}
               aria-expanded={isMenuOpen}
               onClick={() => setIsMenuOpen(prev => !prev)}
-              whileTap={{ scale: 0.95 }}
+              whileTap={{ scale: 0.965 }}
+              transition={{ duration: 0.14, ease: LUXURY_EASE }}
               title="more views & options"
               aria-label="more options"
-              className={`relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 leading-none cursor-pointer transition-colors ${
+              className={`relative h-9 px-3.5 sm:px-4 rounded-full text-xs inline-flex items-center justify-center gap-2 leading-none cursor-pointer transition-colors duration-200 ${
                 isSecondaryActive || isMenuOpen
-                  ? 'text-[#09090B] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  ? 'text-[#09090B] dark:text-[#FAFAFA] font-semibold'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
               }`}
             >
-              <motion.span
-                className="inline-flex items-center justify-center shrink-0"
-                whileHover={{ y: -2, scale: 1.05 }}
-                whileTap={{ scale: 0.94 }}
-                transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-              >
-                <MoreHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              </motion.span>
+              <Ellipsis
+                className="w-[18px] h-[18px] sm:w-[16px] sm:h-[16px] shrink-0 transition-colors duration-200"
+                strokeWidth={isSecondaryActive || isMenuOpen ? 2.15 : 1.65}
+              />
               <span className="hidden sm:inline lowercase tracking-tight">more</span>
             </motion.button>
           </GlidingTabItem>
@@ -361,35 +357,31 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
         <div className="h-4 w-px bg-black/10 dark:bg-white/10 mx-2 shrink-0" />
 
         {/* Sync and Theme Quick Controls */}
-        <div className="flex items-center space-x-1 pr-1">
+        <div className="flex items-center space-x-0.5 pr-1">
           <motion.button
             onClick={refreshData}
             disabled={isSyncing}
-            whileHover={isSyncing ? undefined : { scale: 1.15 }}
-            whileTap={isSyncing ? undefined : { scale: 0.88 }}
-            transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+            whileTap={isSyncing ? undefined : { scale: 0.94 }}
+            transition={{ duration: 0.14, ease: LUXURY_EASE }}
             title="sync live student data"
             aria-label="sync live student data"
-            className="p-2 rounded-full text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors duration-200 disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-[15px] h-[15px] ${isSyncing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
           </motion.button>
 
           {/* Theme Quick Cycle Button */}
           <motion.button
             onClick={cycleTheme}
-            whileHover={{ scale: 1.15 }}
-            whileTap={{ scale: 0.88 }}
-            transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+            whileTap={{ scale: 0.94 }}
+            transition={{ duration: 0.14, ease: LUXURY_EASE }}
             title={`current theme: ${activeThemeInfo.name} • click to cycle`}
             aria-label="cycle theme"
-            className="p-2 rounded-full text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors duration-200 cursor-pointer"
           >
-            <motion.span
-              className="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/20 shadow-sm block"
+            <span
+              className="w-3.5 h-3.5 rounded-full border border-black/15 dark:border-white/25 shadow-sm block transition-colors duration-300"
               style={{ backgroundColor: activeThemeInfo.accent }}
-              layout
-              transition={{ type: 'spring', stiffness: 400, damping: 25 }}
             />
           </motion.button>
         </div>
