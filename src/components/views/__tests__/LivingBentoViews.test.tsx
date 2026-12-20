@@ -60,11 +60,17 @@ describe('Living Overview, Attendance, Timetable & Marks Bento Views Suite', () 
       expect(html).toContain('faculty finder');
       expect(html).toContain('academic milestones');
 
-      // Combined side-by-side spotlight card
-      expect(html).toContain('data-testid="combined-spotlight-card"');
-      expect(html).toContain('attendance margin spotlight');
-      expect(html).toContain('internal marks spotlight');
-      expect(html).toContain('lg:grid-cols-2');
+      // Combined side-by-side spotlight card without glow or thin outlines
+      const spotlightIdx = html.indexOf('data-testid="combined-spotlight-card"');
+      expect(spotlightIdx).toBeGreaterThan(-1);
+      const spotlightHtml = html.slice(spotlightIdx);
+      expect(spotlightHtml).toContain('attendance margin spotlight');
+      expect(spotlightHtml).toContain('internal marks spotlight');
+      expect(spotlightHtml).toContain('lg:grid-cols-2');
+      expect(spotlightHtml).not.toContain('glow-amber');
+      expect(spotlightHtml).not.toContain('glow-rose');
+      expect(spotlightHtml).not.toContain('border-amber-500/20');
+      expect(spotlightHtml).not.toContain('border-rose-500/20');
     });
   });
 

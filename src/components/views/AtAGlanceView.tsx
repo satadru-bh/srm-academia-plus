@@ -582,13 +582,7 @@ export const AtAGlanceView: React.FC = () => {
                           <div
                             key={c.courseCode}
                             onClick={() => openCourseAttendance(c.courseCode)}
-                            className={`flex-1 p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border transition-all cursor-pointer flex flex-col justify-between hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.035] dark:hover:bg-white/[0.05] hover:scale-[1.008] active:scale-[0.992] ${
-                              isDanger
-                                ? 'border-rose-500/20 glow-rose'
-                                : isBorderline
-                                ? 'border-amber-500/20 glow-amber'
-                                : 'border-black/[0.06] dark:border-white/[0.06]'
-                            }`}
+                            className="flex-1 p-4 rounded-2xl bg-black/[0.025] dark:bg-white/[0.04] transition-all cursor-pointer flex flex-col justify-between hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:scale-[1.008] active:scale-[0.992]"
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0">
@@ -660,8 +654,6 @@ export const AtAGlanceView: React.FC = () => {
 
                     <div className="flex flex-col gap-3 flex-1">
                       {attentionMarksCourses.map((m) => {
-                        const isDanger = m.bestGrade.status === 'danger';
-                        const isBorderline = m.bestGrade.status === 'borderline';
                         const gradeCode = m.bestGrade.grade;
                         const req = m.bestGrade.requirement75ForBestGrade;
 
@@ -669,13 +661,7 @@ export const AtAGlanceView: React.FC = () => {
                           <div
                             key={m.courseCode}
                             onClick={() => openCourseMarks(m.courseCode)}
-                            className={`flex-1 p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border transition-all cursor-pointer flex flex-col justify-between hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.035] dark:hover:bg-white/[0.05] hover:scale-[1.008] active:scale-[0.992] ${
-                              isDanger
-                                ? 'border-rose-500/20 glow-rose'
-                                : isBorderline
-                                ? 'border-amber-500/20 glow-amber'
-                                : 'border-black/[0.06] dark:border-white/[0.06]'
-                            }`}
+                            className="flex-1 p-4 rounded-2xl bg-black/[0.025] dark:bg-white/[0.04] transition-all cursor-pointer flex flex-col justify-between hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:scale-[1.008] active:scale-[0.992]"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center space-x-1.5 min-w-0">
