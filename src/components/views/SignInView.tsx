@@ -21,13 +21,6 @@ export const SignInView: React.FC = () => {
     }
   };
 
-  const handleDemoLogin = async () => {
-    setIdentifier('demo');
-    setPassword('demo');
-    setLocalError(null);
-    await login('demo', 'demo');
-  };
-
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-[#F5F5F7] dark:bg-[#000000]">
       <div className="w-full max-w-md">
@@ -101,18 +94,6 @@ export const SignInView: React.FC = () => {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-
-          {/* Quick Demo Preview Option */}
-          <div className="mt-6 pt-6 border-t border-black/[0.08] dark:border-white/[0.10]">
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              disabled={isLoading}
-              className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#EBEBED] dark:hover:bg-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-medium border border-black/[0.08] dark:border-white/[0.10] transition-colors"
-            >
-              <span>Explore Instant Demo</span>
-            </button>
-          </div>
 
           {/* Security Notice */}
           <div className="mt-6 flex items-center justify-center space-x-1.5 text-[11px] text-[#6E6E73] dark:text-[#98989D]">

@@ -6,7 +6,7 @@ import {
   stripEmployeeId
 } from '../facultyMatcher';
 import { FACULTY_DIRECTORY, FacultyMember } from '../../data/facultyDirectory';
-import { REAL_STUDENT_DATA } from '../../data/studentData';
+import { REAL_STUDENT_DATA } from '../../__tests__/fixtures/studentData';
 
 describe('facultyMatcher', () => {
   it('correctly parses name tokens without honorifics and extracts initials and empId', () => {

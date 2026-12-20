@@ -17,6 +17,8 @@ import {
   StaggerContainer,
   StaggerItem,
   SpringPress,
+  GlidingTabGroup,
+  GlidingTabItem,
 } from '../common/motion';
 
 type FacultyFilter = 'all' | 'my-faculty' | 'advisors' | 'computing' | 'mathematics' | 'engineering' | 'sciences';
@@ -187,61 +189,81 @@ export const FacultyFinderBentoView: React.FC = () => {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs lowercase scrollbar-none">
-          <SpringPress
-            onClick={() => handleFilterChange('all')}
-            className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'all'
-              ? 'bg-black/10 dark:bg-white/10 font-bold text-[#111111] dark:text-[#FAFAFA]'
-              : 'text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
+        <div className="overflow-x-auto pb-1 scrollbar-none">
+          <GlidingTabGroup
+            activeKey={activeFilter}
+            role="tablist"
+            ariaLabel="Faculty department filter"
+            className="inline-flex items-center gap-1.5 text-xs lowercase"
+            pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
           >
-            all ({FACULTY_DIRECTORY.length})
-          </SpringPress>
-          <SpringPress
-            onClick={() => handleFilterChange('my-faculty')}
-            className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'my-faculty'
-              ? 'bg-black/10 dark:bg-white/10 font-bold text-[#111111] dark:text-[#FAFAFA]'
-              : 'text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
-          >
-            my teachers & advisors ({stats.myCount})
-          </SpringPress>
-          <SpringPress
-            onClick={() => handleFilterChange('computing')}
-            className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'computing'
-              ? 'bg-black/10 dark:bg-white/10 font-bold text-[#111111] dark:text-[#FAFAFA]'
-              : 'text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
-          >
-            computing tech
-          </SpringPress>
-          <SpringPress
-            onClick={() => handleFilterChange('mathematics')}
-            className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'mathematics'
-              ? 'bg-black/10 dark:bg-white/10 font-bold text-[#111111] dark:text-[#FAFAFA]'
-              : 'text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
-          >
-            mathematics
-          </SpringPress>
-          <SpringPress
-            onClick={() => handleFilterChange('engineering')}
-            className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'engineering'
-              ? 'bg-black/10 dark:bg-white/10 font-bold text-[#111111] dark:text-[#FAFAFA]'
-              : 'text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
-          >
-            engineering
-          </SpringPress>
-          <SpringPress
-            onClick={() => handleFilterChange('sciences')}
-            className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'sciences'
-              ? 'bg-black/10 dark:bg-white/10 font-bold text-[#111111] dark:text-[#FAFAFA]'
-              : 'text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
-          >
-            sciences & health
-          </SpringPress>
+            <GlidingTabItem tabKey="all">
+              <SpringPress
+                onClick={() => handleFilterChange('all')}
+                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'all'
+                  ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  }`}
+              >
+                all ({FACULTY_DIRECTORY.length})
+              </SpringPress>
+            </GlidingTabItem>
+            <GlidingTabItem tabKey="my-faculty">
+              <SpringPress
+                onClick={() => handleFilterChange('my-faculty')}
+                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'my-faculty'
+                  ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  }`}
+              >
+                my teachers & advisors ({stats.myCount})
+              </SpringPress>
+            </GlidingTabItem>
+            <GlidingTabItem tabKey="computing">
+              <SpringPress
+                onClick={() => handleFilterChange('computing')}
+                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'computing'
+                  ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  }`}
+              >
+                computing tech
+              </SpringPress>
+            </GlidingTabItem>
+            <GlidingTabItem tabKey="mathematics">
+              <SpringPress
+                onClick={() => handleFilterChange('mathematics')}
+                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'mathematics'
+                  ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  }`}
+              >
+                mathematics
+              </SpringPress>
+            </GlidingTabItem>
+            <GlidingTabItem tabKey="engineering">
+              <SpringPress
+                onClick={() => handleFilterChange('engineering')}
+                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'engineering'
+                  ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  }`}
+              >
+                engineering
+              </SpringPress>
+            </GlidingTabItem>
+            <GlidingTabItem tabKey="sciences">
+              <SpringPress
+                onClick={() => handleFilterChange('sciences')}
+                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'sciences'
+                  ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  }`}
+              >
+                sciences & health
+              </SpringPress>
+            </GlidingTabItem>
+          </GlidingTabGroup>
         </div>
       </div>
 

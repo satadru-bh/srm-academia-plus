@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MarksBentoView } from '../MarksBentoView';
-import { REAL_STUDENT_DATA } from '../../../data/studentData';
+import { REAL_STUDENT_DATA } from '../../../__tests__/fixtures/studentData';
 
 vi.mock('../../../context/SessionContext', () => ({
   useSession: () => ({

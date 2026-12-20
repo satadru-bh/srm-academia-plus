@@ -45,6 +45,7 @@ vi.mock('../../../context/NotificationContext', () => ({
     addNotification: vi.fn(),
     markAsRead: vi.fn(),
     markAllAsRead: vi.fn(),
+    removeNotification: vi.fn(),
     clearAll: vi.fn(),
     dismissToast: vi.fn(),
   }),
@@ -104,5 +105,32 @@ describe('Notification System Suite', () => {
     expect(html).toContain('21CSS201T');
     expect(html).toContain('below 75% cutoff');
     expect(html).toContain('view in attendance');
+  });
+
+  it('contains zero seed or fake notifications in NotificationContext', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../../context/NotificationContext.tsx'),
+      'utf-8'
+    );
+    expect(source).not.toContain('INITIAL_SEED_NOTIFICATIONS');
+    expect(source).toContain('writeStoredNotifications(storageKey, [])');
+    expect(source).toContain('removeNotification');
+    expect(source).toContain('diffStudentSnapshots');
+    expect(source).toContain('Array.isArray(parsed)');
+    expect(source).not.toContain('parsed.length > 0');
+  });
+
+  it('NotificationBell includes clear all and per-item dismiss controls', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../NotificationBell.tsx'),
+      'utf-8'
+    );
+    expect(source).toContain('clear all');
+    expect(source).toContain('removeNotification(notif.id)');
+    expect(source).toContain('formatRelativeTime');
   });
 });

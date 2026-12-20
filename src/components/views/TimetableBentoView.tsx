@@ -4,13 +4,14 @@ import { MapPin, LayoutGrid, ListFilter } from 'lucide-react';
 import { TimetableSlot, hasAssignedVenue } from '../../api/types';
 import { formatCourseTitle } from '../../api/grades';
 import { stripEmployeeId } from '../../utils/facultyMatcher';
-import { REAL_TIMETABLE_DATA } from '../../data/studentData';
 import {
   InteractiveBentoCard,
   StaggerContainer,
   StaggerItem,
   SpringPress,
   ScrollResistanceBoundary,
+  GlidingTabGroup,
+  GlidingTabItem,
 } from '../common/motion';
 
 export const TimetableBentoView: React.FC = () => {
@@ -69,12 +70,9 @@ export const TimetableBentoView: React.FC = () => {
     return currentMinutes >= start && currentMinutes < end;
   };
 
-  // Helper to find slot for a specific day and period with foolproof fallback
+  // Helper to find slot strictly from the authenticated student's live timetable
   const getSlotForDayAndPeriod = (dayOrder: number, periodIdx: number): TimetableSlot | undefined => {
-    const rawSlots = timetable?.days?.[dayOrder];
-    const daySlots = (rawSlots && rawSlots.length === 12 && rawSlots.some((s) => s.courseCode && s.courseCode !== '-'))
-      ? rawSlots
-      : (REAL_TIMETABLE_DATA.days[dayOrder] || []);
+    const daySlots = timetable?.days?.[dayOrder] || [];
     return daySlots[periodIdx];
   };
 
@@ -213,29 +211,39 @@ export const TimetableBentoView: React.FC = () => {
             </span>
           </div>
 
-          {/* View mode switcher with tactile spring buttons */}
-          <div className="flex items-center space-x-1 p-1 rounded-2xl bg-[var(--color-bento-card)] border border-black/[0.06] dark:border-white/[0.06]">
-            <SpringPress
-              onClick={() => setViewMode('grid')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium lowercase flex items-center space-x-1.5 transition-colors ${viewMode === 'grid'
-                ? 'bg-black/10 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA] font-bold'
-                : 'text-[#71717A] dark:text-[#A1A1AA]'
-                }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>grid layout</span>
-            </SpringPress>
-            <SpringPress
-              onClick={() => setViewMode('cards')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium lowercase flex items-center space-x-1.5 transition-colors ${viewMode === 'cards'
-                ? 'bg-black/10 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA] font-bold'
-                : 'text-[#71717A] dark:text-[#A1A1AA]'
-                }`}
-            >
-              <ListFilter className="w-3.5 h-3.5" />
-              <span>day cards</span>
-            </SpringPress>
-          </div>
+          {/* View mode switcher with gliding pill */}
+          <GlidingTabGroup
+            activeKey={viewMode}
+            role="tablist"
+            ariaLabel="Timetable view mode"
+            className="flex items-center space-x-1 p-1 rounded-2xl bg-[var(--color-bento-card)] border border-black/[0.06] dark:border-white/[0.06]"
+            pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
+          >
+            <GlidingTabItem tabKey="grid">
+              <SpringPress
+                onClick={() => setViewMode('grid')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium lowercase flex items-center space-x-1.5 transition-colors ${viewMode === 'grid'
+                  ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                  : 'text-[#71717A] dark:text-[#A1A1AA]'
+                  }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>grid layout</span>
+              </SpringPress>
+            </GlidingTabItem>
+            <GlidingTabItem tabKey="cards">
+              <SpringPress
+                onClick={() => setViewMode('cards')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium lowercase flex items-center space-x-1.5 transition-colors ${viewMode === 'cards'
+                  ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                  : 'text-[#71717A] dark:text-[#A1A1AA]'
+                  }`}
+              >
+                <ListFilter className="w-3.5 h-3.5" />
+                <span>day cards</span>
+              </SpringPress>
+            </GlidingTabItem>
+          </GlidingTabGroup>
         </div>
       </div>
 
@@ -503,28 +511,37 @@ export const TimetableBentoView: React.FC = () => {
       {/* View Mode 2: Day-by-Day Cards View */}
       {viewMode === 'cards' && (
         <div data-timetable="true" className="space-y-6">
-          {/* Day Selector Pills with SpringPress tactile feedback */}
-          <div className="flex items-center space-x-1.5 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06] self-start overflow-x-auto">
-            {daysList.map((day) => {
-              const isSelected = selectedDayOrder === day;
-              const isToday = currentDayOrder === day;
+          {/* Day Selector Pills with gliding pill */}
+          <div className="inline-flex max-w-full overflow-x-auto self-start">
+            <GlidingTabGroup
+              activeKey={String(selectedDayOrder)}
+              role="tablist"
+              ariaLabel="Day order selector"
+              className="flex items-center space-x-1.5 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06]"
+              pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
+            >
+              {daysList.map((day) => {
+                const isSelected = selectedDayOrder === day;
+                const isToday = currentDayOrder === day;
 
-              return (
-                <SpringPress
-                  key={day}
-                  onClick={() => setSelectedDayOrder(day)}
-                  className={`px-4 py-2 rounded-xl text-xs font-medium lowercase transition-colors shrink-0 flex items-center space-x-1.5 ${isSelected
-                    ? 'bg-black/10 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA] font-bold'
-                    : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                    }`}
-                >
-                  <span>{`day ${day}`}</span>
-                  {isToday && (
-                    <span className="text-[10px] text-emerald-400 font-bold lowercase">today</span>
-                  )}
-                </SpringPress>
-              );
-            })}
+                return (
+                  <GlidingTabItem key={day} tabKey={String(day)}>
+                    <SpringPress
+                      onClick={() => setSelectedDayOrder(day)}
+                      className={`px-4 py-2 rounded-xl text-xs font-medium lowercase transition-colors shrink-0 flex items-center space-x-1.5 ${isSelected
+                        ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                        }`}
+                    >
+                      <span>{`day ${day}`}</span>
+                      {isToday && (
+                        <span className="text-[10px] text-emerald-400 font-bold lowercase">today</span>
+                      )}
+                    </SpringPress>
+                  </GlidingTabItem>
+                );
+              })}
+            </GlidingTabGroup>
           </div>
 
           {/* Cards for selected day wrapped in StaggerContainer & StaggerItem */}

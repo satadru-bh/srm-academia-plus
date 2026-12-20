@@ -14,9 +14,17 @@ describe('Navigation Motion & Tactile Interactions', () => {
   const animatedNumberContent = fs.readFileSync(animatedNumberPath, 'utf-8');
 
   describe('FloatingDock Motion', () => {
-    it('configures active pill spring with stiffness 450, damping 32, mass 0.8', () => {
-      expect(floatingDockContent).toContain('layoutId="active-dock-pill"');
-      expect(floatingDockContent).toContain('stiffness: 450, damping: 32, mass: 0.8');
+    it('uses GlidingTabGroup with asymmetric front/back edge pill glide', () => {
+      expect(floatingDockContent).toContain('GlidingTabGroup');
+      expect(floatingDockContent).toContain('GlidingTabItem');
+      expect(floatingDockContent).toContain('activeKey={dockActiveKey}');
+      expect(floatingDockContent).toContain('tabKey="more"');
+      const glidePath = path.resolve(__dirname, '../../common/motion/GlidingTabPill.tsx');
+      const glideContent = fs.readFileSync(glidePath, 'utf-8');
+      expect(glideContent).toContain('FRONT_EDGE_SPRING');
+      expect(glideContent).toContain('BACK_EDGE_SPRING');
+      expect(glideContent).toContain('stiffness: 560');
+      expect(glideContent).toContain('stiffness: 250');
     });
 
     it('adds hover and tap micro-bounce to dock tab icons', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { CampusWebClient } from '../client';
-import { REAL_STUDENT_DATA } from '../../data/studentData';
+import { REAL_STUDENT_DATA } from '../../__tests__/fixtures/studentData';
 import { defaultCache } from '../cache';
 
 describe('CampusWebClient', () => {

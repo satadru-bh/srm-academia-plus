@@ -2,16 +2,26 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNotifications } from '../../context/NotificationContext';
 import { useSession } from '../../context/SessionContext';
-import { Bell, ArrowUpRight } from 'lucide-react';
+import { Bell, ArrowUpRight, X } from 'lucide-react';
 import { SpringPress } from '../common/motion/SpringPress';
 import { formatCourseTitle } from '../../api/grades';
+import { formatRelativeTime } from '../../utils/notificationDiff';
 
 export const NotificationBell: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { notifications, unreadCount, markAsRead, markAllAsRead, clearAll } = useNotifications();
+  const { notifications, unreadCount, markAsRead, markAllAsRead, removeNotification, clearAll } = useNotifications();
   const { openCourseAttendance, openCourseMarks } = useSession();
+
+  // Keep relative timestamps accurate while popover is open
+  useEffect(() => {
+    if (!isOpen) return;
+    setNowMs(Date.now());
+    const interval = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(interval);
+  }, [isOpen]);
 
   // Close when clicking outside
   useEffect(() => {
@@ -49,6 +59,7 @@ export const NotificationBell: React.FC = () => {
             : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border-black/[0.04] dark:border-white/[0.04] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
         }`}
         title="View notifications & updates"
+        aria-label="View notifications"
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
@@ -109,9 +120,10 @@ export const NotificationBell: React.FC = () => {
                   <button
                     type="button"
                     onClick={clearAll}
+                    aria-label="Clear all notifications"
                     className="hover:underline text-[#71717A] dark:text-[#A1A1AA] hover:text-rose-500 transition-colors cursor-pointer text-[11px] lowercase"
                   >
-                    clear
+                    clear all
                   </button>
                 )}
               </div>
@@ -135,25 +147,37 @@ export const NotificationBell: React.FC = () => {
                     <div
                       key={notif.id}
                       onClick={() => handleItemClick(notif)}
-                      className={`py-3 px-2 rounded-xl transition-colors cursor-pointer ${
+                      className={`py-3 px-2 rounded-xl transition-colors cursor-pointer group ${
                         notif.read
                           ? 'hover:bg-black/[0.03] dark:hover:bg-white/[0.03] opacity-75'
                           : 'bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                       }`}
                     >
-                      {/* Course Code & Component Name (NO icon, NO pill) */}
+                      {/* Course Code, Component Name, Timestamp & Dismiss Button */}
                       <div className="flex items-center space-x-1.5 text-xs mb-1">
                         <span className="font-bold text-[#111111] dark:text-[#FAFAFA]">
                           {notif.courseCode}
                         </span>
                         {notif.componentName && (
-                          <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase font-medium">
+                          <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase font-medium truncate">
                             • {notif.componentName}
                           </span>
                         )}
-                        <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] ml-auto tabular-nums">
-                          {notif.timestamp}
+                        <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] ml-auto tabular-nums shrink-0">
+                          {formatRelativeTime(notif.createdAt, notif.timestamp, nowMs)}
                         </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeNotification(notif.id);
+                          }}
+                          aria-label={`Dismiss ${notif.courseCode} notification`}
+                          title="Dismiss"
+                          className="p-0.5 rounded-md text-[#71717A] dark:text-[#A1A1AA] hover:text-rose-500 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
                       </div>
 
                       <div className="text-xs font-semibold lowercase truncate text-[#111111] dark:text-[#FAFAFA]">

@@ -6,7 +6,7 @@ import { AttendanceBentoView } from '../AttendanceBentoView';
 import { TimetableBentoView } from '../TimetableBentoView';
 import { MarksBentoView } from '../MarksBentoView';
 import { ExamTimetableBentoView } from '../ExamTimetableBentoView';
-import { REAL_STUDENT_DATA } from '../../../data/studentData';
+import { REAL_STUDENT_DATA, REAL_TIMETABLE_DATA } from '../../../__tests__/fixtures/studentData';
 
 let mockAttendanceTarget = 75;
 let mockStudentData = REAL_STUDENT_DATA;
@@ -14,7 +14,7 @@ let mockStudentData = REAL_STUDENT_DATA;
 vi.mock('../../../context/SessionContext', () => ({
   useSession: () => ({
     user: mockStudentData,
-    timetable: null,
+    timetable: REAL_TIMETABLE_DATA,
     currentDayOrder: 2,
     isHoliday: false,
     activeTab: 'overview',

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { useSession, THEME_DETAILS } from '../../context/SessionContext';
+import { GlidingTabGroup, GlidingTabItem } from '../common/motion/GlidingTabPill';
 import {
   LayoutGrid,
   CheckCircle,
@@ -109,6 +110,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
   ];
 
   const isSecondaryActive = secondaryTabs.some(t => t.id === activeTab);
+  const dockActiveKey = isSecondaryActive || isMenuOpen ? 'more' : activeTab;
   const activeThemeInfo = THEME_DETAILS[theme] || THEME_DETAILS['light'];
 
   const renderMenuContent = () => (
@@ -204,72 +206,78 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
 
       {/* Main Glass Capsule Dock */}
       <nav className="flex items-center p-1.5 rounded-full glass-dock max-w-[95vw] shadow-2xl">
-        <div className="flex items-center space-x-1">
+        <GlidingTabGroup
+          activeKey={dockActiveKey}
+          role="tablist"
+          ariaLabel="Main navigation"
+          className="flex items-center space-x-1"
+          pillClassName="rounded-full bg-[var(--color-bento-sub)] dark:bg-[#202025] border border-black/10 dark:border-white/10 shadow-sm"
+        >
           {primaryTabs.map((item) => {
-            const isActive = activeTab === item.id;
+            const isActive = dockActiveKey === item.id;
             const Icon = item.icon;
 
             return (
-              <motion.button
-                key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setIsMenuOpen(false);
-                }}
-                whileTap={{ scale: 0.95 }}
-                className="relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center overflow-hidden cursor-pointer"
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="active-dock-pill"
-                    transition={{ type: 'spring', stiffness: 450, damping: 32, mass: 0.8 }}
-                    className="absolute inset-0 rounded-full bg-[var(--color-bento-sub)] dark:bg-[#202025] border border-black/10 dark:border-white/10 shadow-sm"
-                  />
-                )}
-                <span
-                  className={`relative z-10 inline-flex items-center justify-center gap-2 text-xs font-semibold leading-none ${
-                    isActive
-                      ? 'text-[#09090B] dark:text-[#FAFAFA]'
-                      : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                  }`}
+              <GlidingTabItem key={item.id} tabKey={item.id}>
+                <motion.button
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setIsMenuOpen(false);
+                  }}
+                  whileTap={{ scale: 0.95 }}
+                  className="relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center overflow-hidden cursor-pointer"
                 >
-                  <motion.span
-                    className="inline-flex items-center justify-center shrink-0"
-                    whileHover={{ y: -2, scale: 1.05 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+                  <span
+                    className={`relative z-10 inline-flex items-center justify-center gap-2 text-xs font-semibold leading-none transition-colors ${
+                      isActive
+                        ? 'text-[#09090B] dark:text-[#FAFAFA]'
+                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                    }`}
                   >
-                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  </motion.span>
-                  <span className="hidden sm:inline lowercase tracking-tight">{item.label}</span>
-                </span>
-              </motion.button>
+                    <motion.span
+                      className="inline-flex items-center justify-center shrink-0"
+                      whileHover={{ y: -2, scale: 1.05 }}
+                      whileTap={{ scale: 0.94 }}
+                      transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+                    >
+                      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    </motion.span>
+                    <span className="hidden sm:inline lowercase tracking-tight">{item.label}</span>
+                  </span>
+                </motion.button>
+              </GlidingTabItem>
             );
           })}
 
           {/* More Menu Pill Button & Desktop Popover Anchor */}
           <div className="relative inline-flex items-center">
-            <motion.button
-              onClick={() => setIsMenuOpen(prev => !prev)}
-              whileTap={{ scale: 0.95 }}
-              title="more views & options"
-              aria-label="more options"
-              className={`relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 leading-none cursor-pointer ${
-                isSecondaryActive || isMenuOpen
-                  ? 'bg-black/10 dark:bg-white/10 text-[#09090B] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-              }`}
-            >
-              <motion.span
-                className="inline-flex items-center justify-center shrink-0"
-                whileHover={{ y: -2, scale: 1.05 }}
-                whileTap={{ scale: 0.94 }}
-                transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+            <GlidingTabItem tabKey="more">
+              <motion.button
+                role="tab"
+                aria-selected={isSecondaryActive || isMenuOpen}
+                onClick={() => setIsMenuOpen(prev => !prev)}
+                whileTap={{ scale: 0.95 }}
+                title="more views & options"
+                aria-label="more options"
+                className={`relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 leading-none cursor-pointer transition-colors ${
+                  isSecondaryActive || isMenuOpen
+                    ? 'text-[#09090B] dark:text-[#FAFAFA]'
+                    : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                }`}
               >
-                <MoreHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              </motion.span>
-              <span className="hidden sm:inline lowercase tracking-tight">more</span>
-            </motion.button>
+                <motion.span
+                  className="inline-flex items-center justify-center shrink-0"
+                  whileHover={{ y: -2, scale: 1.05 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+                >
+                  <MoreHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                </motion.span>
+                <span className="hidden sm:inline lowercase tracking-tight">more</span>
+              </motion.button>
+            </GlidingTabItem>
 
             {/* Desktop Popover: Directly anchored above the More button */}
             {!isMobile && (
@@ -288,7 +296,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
               </AnimatePresence>
             )}
           </div>
-        </div>
+        </GlidingTabGroup>
 
         <div className="h-4 w-px bg-black/10 dark:bg-white/10 mx-2 shrink-0" />
 

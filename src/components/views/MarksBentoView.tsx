@@ -15,6 +15,8 @@ import {
   AnimatedNumber,
   SpringPress,
   PerimeterWarningBorder,
+  GlidingTabGroup,
+  GlidingTabItem,
 } from '../common/motion';
 
 export const MarksBentoView: React.FC = () => {
@@ -302,28 +304,38 @@ export const MarksBentoView: React.FC = () => {
                           </span>
 
                           {/* View mode toggle: Bars vs Trend */}
-                          <div className="flex items-center p-0.5 rounded-lg bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]">
-                            <SpringPress
-                              onClick={() => setMode(course.courseCode, 'bars')}
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-medium lowercase transition-all ${
-                                (viewModes[course.courseCode] || 'bars') === 'bars'
-                                  ? 'bg-white dark:bg-[#202025] text-[#111111] dark:text-[#FAFAFA] shadow-xs font-bold'
-                                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                              }`}
-                            >
-                              bars
-                            </SpringPress>
-                            <SpringPress
-                              onClick={() => setMode(course.courseCode, 'trend')}
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-medium lowercase transition-all ${
-                                (viewModes[course.courseCode] || 'bars') === 'trend'
-                                  ? 'bg-white dark:bg-[#202025] text-[#111111] dark:text-[#FAFAFA] shadow-xs font-bold'
-                                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                              }`}
-                            >
-                              trend
-                            </SpringPress>
-                          </div>
+                          <GlidingTabGroup
+                            activeKey={viewModes[course.courseCode] || 'bars'}
+                            role="tablist"
+                            ariaLabel="Marks chart view mode"
+                            className="flex items-center p-0.5 rounded-lg bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]"
+                            pillClassName="rounded-md bg-white dark:bg-[#202025] shadow-xs"
+                          >
+                            <GlidingTabItem tabKey="bars">
+                              <SpringPress
+                                onClick={() => setMode(course.courseCode, 'bars')}
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-medium lowercase transition-colors ${
+                                  (viewModes[course.courseCode] || 'bars') === 'bars'
+                                    ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                                    : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                                }`}
+                              >
+                                bars
+                              </SpringPress>
+                            </GlidingTabItem>
+                            <GlidingTabItem tabKey="trend">
+                              <SpringPress
+                                onClick={() => setMode(course.courseCode, 'trend')}
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-medium lowercase transition-colors ${
+                                  (viewModes[course.courseCode] || 'bars') === 'trend'
+                                    ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                                    : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                                }`}
+                              >
+                                trend
+                              </SpringPress>
+                            </GlidingTabItem>
+                          </GlidingTabGroup>
                         </div>
 
                         {(() => {

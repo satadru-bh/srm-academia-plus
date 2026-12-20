@@ -25,6 +25,8 @@ import {
   StaggerContainer,
   StaggerItem,
   SpringPress,
+  GlidingTabGroup,
+  GlidingTabItem,
 } from '../common/motion';
 
 export const NotesBentoView: React.FC = () => {
@@ -197,52 +199,72 @@ export const NotesBentoView: React.FC = () => {
       {/* Filter Row: Category Tabs & Semester Chips (Clean Minimalist Monochrome) */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-black/[0.04] dark:border-white/[0.04]">
         {/* Category switcher */}
-        <div className="flex items-center space-x-1 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06] overflow-x-auto">
-          {[
-            { id: 'all', label: 'all resources' },
-            { id: 'notes', label: 'notes & ppts' },
-            { id: 'papers', label: 'past papers' },
-            { id: 'syllabus', label: 'syllabus' }
-          ].map((cat) => (
-            <SpringPress
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id as any)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium lowercase whitespace-nowrap transition-colors cursor-pointer ${
-                selectedCategory === cat.id
-                  ? 'bg-black/10 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA] font-bold'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-              }`}
-            >
-              <span>{cat.label}</span>
-            </SpringPress>
-          ))}
+        <div className="overflow-x-auto max-w-full">
+          <GlidingTabGroup
+            activeKey={selectedCategory}
+            role="tablist"
+            ariaLabel="Resource category filter"
+            className="inline-flex items-center space-x-1 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06]"
+            pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
+          >
+            {[
+              { id: 'all', label: 'all resources' },
+              { id: 'notes', label: 'notes & ppts' },
+              { id: 'papers', label: 'past papers' },
+              { id: 'syllabus', label: 'syllabus' }
+            ].map((cat) => (
+              <GlidingTabItem key={cat.id} tabKey={cat.id}>
+                <SpringPress
+                  onClick={() => setSelectedCategory(cat.id as any)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium lowercase whitespace-nowrap transition-colors cursor-pointer ${
+                    selectedCategory === cat.id
+                      ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                      : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  <span>{cat.label}</span>
+                </SpringPress>
+              </GlidingTabItem>
+            ))}
+          </GlidingTabGroup>
         </div>
 
         {/* Semester Chips */}
-        <div className="flex items-center space-x-1 p-1 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04] overflow-x-auto">
-          <SpringPress
-            onClick={() => setSelectedSemester('all')}
-            className={`px-2.5 py-1 rounded-xl text-xs lowercase transition-colors cursor-pointer ${
-              selectedSemester === 'all'
-                ? 'bg-[#FFFFFF] dark:bg-[#131316] text-[#111111] dark:text-[#FAFAFA] font-bold shadow-xs'
-                : 'text-[#71717A] dark:text-[#A1A1AA]'
-            }`}
+        <div className="overflow-x-auto max-w-full">
+          <GlidingTabGroup
+            activeKey={String(selectedSemester)}
+            role="tablist"
+            ariaLabel="Semester filter"
+            className="inline-flex items-center space-x-1 p-1 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]"
+            pillClassName="rounded-xl bg-[#FFFFFF] dark:bg-[#131316] shadow-xs"
           >
-            <span>all sem</span>
-          </SpringPress>
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-            <SpringPress
-              key={sem}
-              onClick={() => setSelectedSemester(sem)}
-              className={`px-2 py-1 rounded-xl text-xs lowercase transition-colors cursor-pointer ${
-                selectedSemester === sem
-                  ? 'bg-[#FFFFFF] dark:bg-[#131316] text-[#111111] dark:text-[#FAFAFA] font-bold shadow-xs'
-                  : 'text-[#71717A] dark:text-[#A1A1AA]'
-              }`}
-            >
-              <span>s{sem}</span>
-            </SpringPress>
-          ))}
+            <GlidingTabItem tabKey="all">
+              <SpringPress
+                onClick={() => setSelectedSemester('all')}
+                className={`px-2.5 py-1 rounded-xl text-xs lowercase whitespace-nowrap transition-colors cursor-pointer ${
+                  selectedSemester === 'all'
+                    ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                    : 'text-[#71717A] dark:text-[#A1A1AA]'
+                }`}
+              >
+                <span>all sem</span>
+              </SpringPress>
+            </GlidingTabItem>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+              <GlidingTabItem key={sem} tabKey={String(sem)}>
+                <SpringPress
+                  onClick={() => setSelectedSemester(sem)}
+                  className={`px-2 py-1 rounded-xl text-xs lowercase transition-colors cursor-pointer ${
+                    selectedSemester === sem
+                      ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                      : 'text-[#71717A] dark:text-[#A1A1AA]'
+                  }`}
+                >
+                  <span>s{sem}</span>
+                </SpringPress>
+              </GlidingTabItem>
+            ))}
+          </GlidingTabGroup>
         </div>
       </div>
 
@@ -424,26 +446,33 @@ export const NotesBentoView: React.FC = () => {
 
               {/* Sub-Filters: Category & Quick Search */}
               <div className="px-5 py-3 border-b border-black/[0.04] dark:border-white/[0.04] flex flex-wrap items-center justify-between gap-2.5 shrink-0 bg-black/[0.01] dark:bg-white/[0.01]">
-                <div className="flex items-center space-x-1 p-0.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs lowercase">
+                <GlidingTabGroup
+                  activeKey={inspectedSubFilter}
+                  role="tablist"
+                  ariaLabel="Subject file type filter"
+                  className="flex items-center space-x-1 p-0.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs lowercase"
+                  pillClassName="rounded-lg bg-[#FFFFFF] dark:bg-[#131316] shadow-xs"
+                >
                   {[
                     { id: 'all', label: `all (${inspectedSubject.counts.total})` },
                     { id: 'notes', label: `notes (${inspectedSubject.counts.notes})` },
                     { id: 'papers', label: `pyqs (${inspectedSubject.counts.papers})` },
                     { id: 'syllabus', label: `syllabus (${inspectedSubject.counts.syllabus})` }
                   ].map((tab) => (
-                    <SpringPress
-                      key={tab.id}
-                      onClick={() => setInspectedSubFilter(tab.id as any)}
-                      className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
-                        inspectedSubFilter === tab.id
-                          ? 'bg-[#FFFFFF] dark:bg-[#131316] text-[#111111] dark:text-[#FAFAFA] font-bold shadow-xs'
-                          : 'text-[#71717A] dark:text-[#A1A1AA]'
-                      }`}
-                    >
-                      <span>{tab.label}</span>
-                    </SpringPress>
+                    <GlidingTabItem key={tab.id} tabKey={tab.id}>
+                      <SpringPress
+                        onClick={() => setInspectedSubFilter(tab.id as any)}
+                        className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                          inspectedSubFilter === tab.id
+                            ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                            : 'text-[#71717A] dark:text-[#A1A1AA]'
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                      </SpringPress>
+                    </GlidingTabItem>
                   ))}
-                </div>
+                </GlidingTabGroup>
 
                 <div className="relative w-48 sm:w-56">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A] dark:text-[#A1A1AA]" />

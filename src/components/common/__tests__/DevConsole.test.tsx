@@ -17,19 +17,6 @@ vi.mock('../../../context/SessionContext', () => ({
   }),
 }));
 
-vi.mock('../../../context/NotificationContext', () => ({
-  useNotifications: () => ({
-    notifications: [],
-    unreadCount: 0,
-    activeToast: null,
-    addNotification: vi.fn(),
-    markAsRead: vi.fn(),
-    markAllAsRead: vi.fn(),
-    clearAll: vi.fn(),
-    dismissToast: vi.fn(),
-  }),
-}));
-
 describe('DevConsole (localhost exclusive)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -48,5 +35,14 @@ describe('DevConsole (localhost exclusive)', () => {
     // Check that dev toggle pill renders
     expect(html).toContain('dev');
     expect(html).toContain('12:45');
+  });
+
+  it('does not contain fake hardcoded notification triggers', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const source = fs.readFileSync(path.resolve(__dirname, '../DevConsole.tsx'), 'utf-8');
+    expect(source).not.toContain('addNotification');
+    expect(source).not.toContain('21CSC202J');
+    expect(source).not.toContain('21MAB201T');
   });
 });

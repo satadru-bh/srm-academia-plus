@@ -67,6 +67,12 @@ export interface CurrentTimeState {
   formattedTime: string;
 }
 
+export interface LiveSyncEvent {
+  version: number;
+  source: 'login' | 'revalidate' | 'refresh';
+  snapshot: StudentUserResponse;
+}
+
 interface SessionContextType {
   user: StudentUserResponse | null;
   timetable: TimetableResponse | null;
@@ -80,6 +86,7 @@ interface SessionContextType {
   isLoading: boolean;
   isSyncing: boolean;
   lastSyncedAt: Date | null;
+  syncEvent?: LiveSyncEvent | null;
   error: string | null;
   isAcademiaActive: boolean;
   isStudentPortalActive: boolean;
@@ -211,6 +218,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const cached = defaultCache.get<StudentUserResponse>('user_snapshot');
     return cached.lastFetched ? new Date(cached.lastFetched) : null;
   });
+  const [syncEvent, setSyncEvent] = useState<LiveSyncEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inspectedNotesSubjectId, setInspectedNotesSubjectId] = useState<string | null>(null);
   const [facultySearchQuery, setFacultySearchQuery] = useState<string | null>(null);
@@ -377,7 +385,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       try {
-        const userData = await apiClient.fetchUser(false);
+        // Fetch live snapshot on refresh so real marks/attendance updates are detected
+        const userData = await apiClient.fetchUser(true);
         const ttData = await apiClient.fetchTimetable(
           userData.profile?.batch ? Number(userData.profile.batch) : 2,
           false
@@ -385,6 +394,11 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setUser(userData);
         setTimetable(ttData);
         setLastSyncedAt(new Date());
+        setSyncEvent((prev) => ({
+          version: (prev?.version ?? 0) + 1,
+          source: 'revalidate',
+          snapshot: userData,
+        }));
       } catch (err: unknown) {
         // ONLY clear session if server explicitly rejected auth credentials (401 Unauthorized)
         if (err instanceof Error && err.message === 'UNAUTHORIZED') {
@@ -407,6 +421,11 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const res = await apiClient.login(netId, pass);
       if (res.success && res.user) {
         setUser(res.user);
+        setSyncEvent((prev) => ({
+          version: (prev?.version ?? 0) + 1,
+          source: 'login',
+          snapshot: res.user!,
+        }));
         const tt = await apiClient.fetchTimetable(res.user.profile.batch ? Number(res.user.profile.batch) : 2, false);
         setTimetable(tt);
         setLastSyncedAt(new Date());
@@ -446,6 +465,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setUser(null);
     setTimetable(null);
     setIsStudentPortalActive(false);
+    setSyncEvent(null);
     setActiveTab('overview');
     setError(null);
   };
@@ -460,6 +480,11 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setUser(userData);
       setTimetable(ttData);
       setLastSyncedAt(new Date());
+      setSyncEvent((prev) => ({
+        version: (prev?.version ?? 0) + 1,
+        source: 'refresh',
+        snapshot: userData,
+      }));
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'UNAUTHORIZED') {
         logout();
@@ -487,6 +512,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isLoading,
         isSyncing,
         lastSyncedAt,
+        syncEvent,
         error,
         isAcademiaActive: Boolean(user),
         isStudentPortalActive,

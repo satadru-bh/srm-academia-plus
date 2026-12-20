@@ -2,7 +2,7 @@ import { describe, it, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { GpaPredictorModal } from '../GpaPredictorModal';
-import { REAL_STUDENT_DATA } from '../../../data/studentData';
+import { REAL_STUDENT_DATA } from '../../../__tests__/fixtures/studentData';
 
 // Mock useSession hook
 vi.mock('../../../context/SessionContext', () => ({

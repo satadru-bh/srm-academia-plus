@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSession } from '../../context/SessionContext';
-import { useNotifications } from '../../context/NotificationContext';
-import { Wrench, X, RotateCcw, Clock, Calendar, Play, CheckCircle2, Bell, Trash2 } from 'lucide-react';
+import { Wrench, X, RotateCcw, Clock, Calendar, Play, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /**
@@ -27,43 +26,29 @@ interface PresetScenario {
 
 const PRESET_SCENARIOS: PresetScenario[] = [
   {
-    label: 'day 1 • period 6 (class live)',
-    desc: 'transforms & bvp lecture ongoing',
+    label: 'morning slot (period 2)',
+    desc: 'simulate morning class timing',
+    date: '2026-11-19',
+    time: '09:05',
+    badge: 'morning'
+  },
+  {
+    label: 'midday slot (period 6)',
+    desc: 'simulate early afternoon class timing',
     date: '2026-11-19',
     time: '12:45',
-    badge: 'live lecture'
+    badge: 'midday'
   },
   {
-    label: 'day 1 • period 8 (class live)',
-    desc: 'operating systems lecture ongoing',
+    label: 'afternoon slot (period 8)',
+    desc: 'simulate afternoon class timing',
     date: '2026-11-19',
     time: '14:30',
-    badge: 'live lecture'
+    badge: 'afternoon'
   },
   {
-    label: 'day 3 • period 8 (lab live)',
-    desc: 'advanced programming practice lab ongoing',
-    date: '2026-11-17',
-    time: '14:30',
-    badge: 'live lab'
-  },
-  {
-    label: 'study holiday (prep break)',
-    desc: 'official study holiday before end-sems',
-    date: '2026-11-24',
-    time: '10:00',
-    badge: 'study holiday'
-  },
-  {
-    label: 'end-sem exam day (slot a)',
-    desc: '21mab201t afternoon theory exam',
-    date: '2026-11-25',
-    time: '14:00',
-    badge: 'end-sem exam'
-  },
-  {
-    label: 'sunday weekend (holiday)',
-    desc: 'regular weekend university holiday',
+    label: 'weekend (sunday)',
+    desc: 'simulate non-working weekend day',
     date: '2026-11-22',
     time: '11:00',
     badge: 'holiday'
@@ -74,7 +59,6 @@ export const DevConsole: React.FC<{ forceShow?: boolean }> = ({ forceShow }) => 
   const [isOpen, setIsOpen] = useState(false);
 
   const session = useSession();
-  const { addNotification, clearAll } = useNotifications();
   const {
     todayDateStr,
     currentTime,
@@ -313,184 +297,6 @@ export const DevConsole: React.FC<{ forceShow?: boolean }> = ({ forceShow }) => 
                   </button>
                 </div>
               </form>
-
-              {/* Notification Testing Triggers */}
-              <div className="space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-                <div className="text-xs font-semibold lowercase text-[#71717A] dark:text-[#A1A1AA] flex items-center justify-between">
-                  <div className="flex items-center space-x-1.5">
-                    <Bell className="w-3.5 h-3.5 text-amber-500" />
-                    <span>simulate real-time notifications</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={clearAll}
-                    className="text-[10px] text-rose-500 hover:underline flex items-center space-x-1 cursor-pointer"
-                    title="Clear all notifications"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>clear queue</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2">
-                  {/* Marks Added: Cycle Test 2 */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addNotification({
-                        type: 'marks',
-                        title: 'evaluation marks released',
-                        courseCode: '21CSC202J',
-                        courseTitle: 'operating systems',
-                        componentName: 'cycle test 2',
-                        score: 48,
-                        maxScore: 50,
-                        message: 'scored 48/50 in cycle test 2 • projected grade a+'
-                      })
-                    }
-                    className="w-full text-left p-2.5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center justify-between group"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="text-xs font-semibold lowercase flex items-center space-x-1.5 text-[#111111] dark:text-[#FAFAFA]">
-                        <span>marks: 21csc202j</span>
-                        <span className="text-[#71717A] dark:text-[#A1A1AA] font-normal">
-                          • cycle test 2
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase truncate mt-0.5">
-                        scored 48/50 • projected grade a+
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-amber-500 shrink-0">test →</span>
-                  </button>
-
-                  {/* Marks Added: Assignment 1 */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addNotification({
-                        type: 'marks',
-                        title: 'assignment evaluation published',
-                        courseCode: '21CSC201J',
-                        courseTitle: 'data structures and algorithms',
-                        componentName: 'assignment 1',
-                        score: 19,
-                        maxScore: 20,
-                        message: 'scored 19/20 in assignment 1 (graph complexity analysis)'
-                      })
-                    }
-                    className="w-full text-left p-2.5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center justify-between group"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="text-xs font-semibold lowercase flex items-center space-x-1.5 text-[#111111] dark:text-[#FAFAFA]">
-                        <span>marks: 21csc201j</span>
-                        <span className="text-[#71717A] dark:text-[#A1A1AA] font-normal">
-                          • assignment 1
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase truncate mt-0.5">
-                        scored 19/20 • graph complexity
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-amber-500 shrink-0">test →</span>
-                  </button>
-
-                  {/* Marks Added: Surprise Test */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addNotification({
-                        type: 'marks',
-                        title: 'test marks recorded',
-                        courseCode: '21MAB201T',
-                        courseTitle: 'transforms and boundary value problems',
-                        componentName: 'surprise test',
-                        score: 10,
-                        maxScore: 10,
-                        message: 'scored 10/10 in surprise test (z-transforms)'
-                      })
-                    }
-                    className="w-full text-left p-2.5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center justify-between group"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="text-xs font-semibold lowercase flex items-center space-x-1.5 text-[#111111] dark:text-[#FAFAFA]">
-                        <span>marks: 21mab201t</span>
-                        <span className="text-[#71717A] dark:text-[#A1A1AA] font-normal">
-                          • surprise test
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase truncate mt-0.5">
-                        scored 10/10 • z-transforms
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-amber-500 shrink-0">test →</span>
-                  </button>
-
-                  {/* Attendance Present */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addNotification({
-                        type: 'attendance',
-                        title: 'attendance updated',
-                        courseCode: '21MAB201T',
-                        courseTitle: 'transforms and boundary value problems',
-                        hoursConducted: 33,
-                        hoursPresent: 29,
-                        attendancePercent: 87.9,
-                        changeType: 'increase',
-                        message: 'present recorded • 29/33 hrs (87.9% • +1 hr)'
-                      })
-                    }
-                    className="w-full text-left p-2.5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center justify-between group"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="text-xs font-semibold lowercase flex items-center space-x-1.5 text-[#111111] dark:text-[#FAFAFA]">
-                        <span>attendance: 21mab201t</span>
-                        <span className="text-[#71717A] dark:text-[#A1A1AA] font-normal">
-                          • +1 hr present
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase truncate mt-0.5">
-                        29/33 hrs • 87.9% attended
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-amber-500 shrink-0">test →</span>
-                  </button>
-
-                  {/* Attendance Critical Warning */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addNotification({
-                        type: 'attendance',
-                        title: 'critical attendance alert',
-                        courseCode: '21CSS201T',
-                        courseTitle: 'computer organization and architecture',
-                        hoursConducted: 30,
-                        hoursPresent: 22,
-                        attendancePercent: 73.3,
-                        changeType: 'warning',
-                        message: 'absent recorded • 22/30 hrs (73.3% • below 75% cutoff!)'
-                      })
-                    }
-                    className="w-full text-left p-2.5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center justify-between group"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="text-xs font-semibold lowercase flex items-center space-x-1.5 text-[#111111] dark:text-[#FAFAFA]">
-                        <span>attendance: 21css201t</span>
-                        <span className="text-rose-500 font-normal">
-                          • 73.3% warning
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase truncate mt-0.5">
-                        below mandatory 75% attendance cutoff
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-rose-500 shrink-0">test →</span>
-                  </button>
-                </div>
-              </div>
             </motion.div>
           </div>
         )}

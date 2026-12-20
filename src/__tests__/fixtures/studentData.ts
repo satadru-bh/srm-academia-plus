@@ -1,4 +1,4 @@
-import { StudentUserResponse, TimetableResponse } from '../api/types';
+import { StudentUserResponse, TimetableResponse } from '../../api/types';
 
 export const REAL_STUDENT_DATA: StudentUserResponse = {
     profile: {

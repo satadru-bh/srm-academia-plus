@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { REAL_STUDENT_DATA } from '../../../data/studentData';
+import { REAL_STUDENT_DATA } from '../../../__tests__/fixtures/studentData';
 import { calculateProjectedGrade } from '../../../api/grades';
 
 describe('GpaPredictorModal logic verification', () => {

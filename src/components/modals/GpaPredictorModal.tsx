@@ -12,6 +12,7 @@ import {
   GRADES_ORDER 
 } from '../../api/grades';
 import { X, RotateCcw } from 'lucide-react';
+import { GlidingTabGroup, GlidingTabItem } from '../common/motion/GlidingTabPill';
 
 interface GpaPredictorModalProps {
   isOpen: boolean;
@@ -200,35 +201,48 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                 <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase block">
                   pacing presets (default: best possible)
                 </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    onClick={() => applyPacing('best-possible')}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-medium lowercase transition-all cursor-pointer ${activePacing === 'best-possible'
-                      ? 'bg-black text-white dark:bg-white dark:text-black font-bold'
-                      : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                      }`}
-                  >
-                    best possible
-                  </button>
-                  <button
-                    onClick={() => applyPacing('steady')}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-medium lowercase transition-all cursor-pointer ${activePacing === 'steady'
-                      ? 'bg-black text-white dark:bg-white dark:text-black font-bold'
-                      : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                      }`}
-                  >
-                    steady push
-                  </button>
-                  <button
-                    onClick={() => applyPacing('ambitious')}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-medium lowercase transition-all cursor-pointer ${activePacing === 'ambitious'
-                      ? 'bg-black text-white dark:bg-white dark:text-black font-bold'
-                      : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                      }`}
-                  >
-                    ambitious (o targets)
-                  </button>
-                </div>
+                <GlidingTabGroup
+                  activeKey={activePacing}
+                  showPill={activePacing !== 'custom'}
+                  role="tablist"
+                  ariaLabel="GPA pacing presets"
+                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-black/5 dark:bg-white/5"
+                  pillClassName="rounded-xl bg-black dark:bg-white"
+                >
+                  <GlidingTabItem tabKey="best-possible">
+                    <button
+                      onClick={() => applyPacing('best-possible')}
+                      className={`px-2.5 py-1 rounded-xl text-xs font-medium lowercase transition-colors cursor-pointer ${activePacing === 'best-possible'
+                        ? 'text-white dark:text-black font-bold'
+                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                        }`}
+                    >
+                      best possible
+                    </button>
+                  </GlidingTabItem>
+                  <GlidingTabItem tabKey="steady">
+                    <button
+                      onClick={() => applyPacing('steady')}
+                      className={`px-2.5 py-1 rounded-xl text-xs font-medium lowercase transition-colors cursor-pointer ${activePacing === 'steady'
+                        ? 'text-white dark:text-black font-bold'
+                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                        }`}
+                    >
+                      steady push
+                    </button>
+                  </GlidingTabItem>
+                  <GlidingTabItem tabKey="ambitious">
+                    <button
+                      onClick={() => applyPacing('ambitious')}
+                      className={`px-2.5 py-1 rounded-xl text-xs font-medium lowercase transition-colors cursor-pointer ${activePacing === 'ambitious'
+                        ? 'text-white dark:text-black font-bold'
+                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                        }`}
+                    >
+                      ambitious (o targets)
+                    </button>
+                  </GlidingTabItem>
+                </GlidingTabGroup>
               </div>
             </div>
 

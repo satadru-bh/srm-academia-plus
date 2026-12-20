@@ -9,7 +9,6 @@ import {
 } from '../../api/grades';
 import { getUpcomingEvents } from '../../data/academicCalendar';
 import { stripEmployeeId } from '../../utils/facultyMatcher';
-import { REAL_TIMETABLE_DATA } from '../../data/studentData';
 import { TimetableSlot, hasAssignedVenue } from '../../api/types';
 import { GpaPredictorModal } from '../modals/GpaPredictorModal';
 import { 
@@ -54,10 +53,8 @@ export const AtAGlanceView: React.FC = () => {
     return calculateCreditWeightedGpa(user.marks);
   }, [user.marks]);
 
-  // Today's classes for current Day Order (empty if holiday/non-instructional, includes all 12 periods)
-  const activeTimetableDays = (timetable?.days?.[1]?.length === 12 && Object.values(timetable.days).some((slots) => slots.some((s) => s.courseCode && s.courseCode !== '-')))
-    ? timetable.days
-    : REAL_TIMETABLE_DATA.days;
+  // Today's classes for current Day Order strictly from the authenticated student's timetable
+  const activeTimetableDays = timetable?.days ?? {};
 
   const todayClasses = (!isHoliday && currentDayOrder > 0)
     ? (activeTimetableDays[currentDayOrder] || [])

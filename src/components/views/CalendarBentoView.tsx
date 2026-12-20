@@ -18,6 +18,8 @@ import {
   StaggerContainer,
   StaggerItem,
   SpringPress,
+  GlidingTabGroup,
+  GlidingTabItem,
 } from '../common/motion';
 
 export const CalendarBentoView: React.FC = () => {
@@ -148,21 +150,28 @@ export const CalendarBentoView: React.FC = () => {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06]">
+        <GlidingTabGroup
+          activeKey={selectedCategory}
+          role="tablist"
+          ariaLabel="Calendar category filter"
+          className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06]"
+          pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
+        >
           {(['all', 'exam', 'holiday', 'milestone', 'cultural'] as const).map(cat => (
-            <SpringPress
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl text-xs lowercase transition-colors cursor-pointer ${
-                selectedCategory === cat
-                  ? 'bg-black/10 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA] font-bold'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
-              }`}
-            >
-              <span>{cat}</span>
-            </SpringPress>
+            <GlidingTabItem key={cat} tabKey={cat}>
+              <SpringPress
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 rounded-xl text-xs lowercase transition-colors cursor-pointer ${
+                  selectedCategory === cat
+                    ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                    : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
+                }`}
+              >
+                <span>{cat}</span>
+              </SpringPress>
+            </GlidingTabItem>
           ))}
-        </div>
+        </GlidingTabGroup>
       </div>
 
       {/* Main Grid */}

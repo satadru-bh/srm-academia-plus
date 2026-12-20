@@ -5,3 +5,4 @@ export * from './SpringPress';
 export * from './InteractiveBentoCard';
 export * from './PerimeterWarningBorder';
 export * from './ScrollResistance';
+export * from './GlidingTabPill';

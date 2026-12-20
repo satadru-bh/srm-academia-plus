@@ -5,7 +5,7 @@ import { FacultyFinderBentoView } from '../FacultyFinderBentoView';
 import { SessionProvider, useSession } from '../../../context/SessionContext';
 import { FACULTY_DIRECTORY } from '../../../data/facultyDirectory';
 import { defaultCache } from '../../../api/cache';
-import { REAL_STUDENT_DATA } from '../../../data/studentData';
+import { REAL_STUDENT_DATA } from '../../../__tests__/fixtures/studentData';
 
 describe('FacultyFinderBentoView', () => {
   afterEach(() => {

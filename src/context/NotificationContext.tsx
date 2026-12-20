@@ -1,67 +1,112 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { AppNotification, NotificationContextType } from '../types/notifications';
+import { StudentUserResponse } from '../api/types';
+import { useSession } from './SessionContext';
+import { diffStudentSnapshots } from '../utils/notificationDiff';
 
-const STORAGE_KEY = 'srm_notifications_v2';
+const LEGACY_STORAGE_KEYS = ['srm_notifications_v1', 'srm_notifications_v2'];
+const NOTIF_STORAGE_PREFIX = 'srm_notifications_v3:';
+const BASELINE_STORAGE_PREFIX = 'srm_notif_baseline_v1:';
+const MAX_NOTIFICATIONS = 50;
 
-const INITIAL_SEED_NOTIFICATIONS: AppNotification[] = [
-  {
-    id: 'seed-notif-1',
-    type: 'marks',
-    title: 'new evaluation marks published',
-    courseCode: '21CSC202J',
-    courseTitle: 'operating systems',
-    componentName: 'cycle test 2',
-    score: 48,
-    maxScore: 50,
-    message: 'scored 48/50 in cycle test 2 • projected grade a+',
-    timestamp: '10m ago',
-    read: false
-  },
-  {
-    id: 'seed-notif-2',
-    type: 'attendance',
-    title: 'attendance update recorded',
-    courseCode: '21MAB201T',
-    courseTitle: 'transforms and boundary value problems',
-    hoursConducted: 32,
-    hoursPresent: 28,
-    attendancePercent: 87.5,
-    previousPercent: 84.4,
-    changeType: 'increase',
-    message: 'present recorded • 28/32 hrs (87.5% • +1 hr)',
-    timestamp: '1h ago',
-    read: true
+const getUserKey = (user: StudentUserResponse | null): string => {
+  const id = user?.profile?.regNo || user?.profile?.email || '';
+  return id.trim().toLowerCase() || 'anonymous';
+};
+
+const readStoredNotifications = (storageKey: string): AppNotification[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    if (saved === null) return [];
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is AppNotification =>
+          Boolean(item) &&
+          typeof item.id === 'string' &&
+          !item.id.startsWith('seed-notif-')
+      );
+    }
+  } catch {
+    // ignore corrupted storage
   }
-];
+  return [];
+};
+
+const writeStoredNotifications = (storageKey: string, items: AppNotification[]): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(items));
+  } catch {
+    // ignore quota errors
+  }
+};
+
+const readBaselineSnapshot = (baselineKey: string): StudentUserResponse | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(baselineKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && Array.isArray(parsed.attendance) && Array.isArray(parsed.marks)) {
+      return parsed as StudentUserResponse;
+    }
+  } catch {
+    // ignore corrupted baseline
+  }
+  return null;
+};
+
+const writeBaselineSnapshot = (baselineKey: string, snapshot: StudentUserResponse): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(baselineKey, JSON.stringify(snapshot));
+  } catch {
+    // ignore quota errors
+  }
+};
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch {
-        // ignore fallback
-      }
-    }
-    return INITIAL_SEED_NOTIFICATIONS;
-  });
+  const { user, attendanceTargetPercent, syncEvent } = useSession();
+  const userKey = getUserKey(user);
+  const storageKey = `${NOTIF_STORAGE_PREFIX}${userKey}`;
+  const processedVersionRef = useRef<number>(0);
 
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    readStoredNotifications(storageKey)
+  );
   const [activeToast, setActiveToast] = useState<AppNotification | null>(null);
 
-  // Sync to localStorage
+  // Purge legacy fake/seed storage keys once
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return;
+    LEGACY_STORAGE_KEYS.forEach((k) => {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
-      } catch { }
+        window.localStorage.removeItem(k);
+      } catch {
+        // ignore
+      }
+    });
+  }, []);
+
+  // Re-hydrate notifications cleanly when active user changes
+  const activeStorageKeyRef = useRef<string>(storageKey);
+  useEffect(() => {
+    if (activeStorageKeyRef.current !== storageKey) {
+      activeStorageKeyRef.current = storageKey;
+      setNotifications(readStoredNotifications(storageKey));
+      setActiveToast(null);
+      processedVersionRef.current = 0;
     }
-  }, [notifications]);
+  }, [storageKey]);
+
+  // Persist every change (including empty arrays) so clearing stays cleared on refresh
+  useEffect(() => {
+    writeStoredNotifications(storageKey, notifications);
+  }, [notifications, storageKey]);
 
   // Auto-dismiss active toast after 6.5s
   useEffect(() => {
@@ -72,17 +117,89 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return () => clearTimeout(timer);
   }, [activeToast]);
 
-  const addNotification = useCallback((payload: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => {
-    const newNotif: AppNotification = {
-      ...payload,
-      id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      timestamp: 'just now',
-      read: false
-    };
+  const addNotification = useCallback(
+    (payload: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => {
+      const now = Date.now();
+      const newNotif: AppNotification = {
+        ...payload,
+        id: `notif-${now}-${Math.random().toString(36).substring(2, 7)}`,
+        timestamp: 'just now',
+        createdAt: payload.createdAt ?? now,
+        read: false,
+      };
 
-    setNotifications((prev) => [newNotif, ...prev]);
-    setActiveToast(newNotif);
-  }, []);
+      setNotifications((prev) => [newNotif, ...prev].slice(0, MAX_NOTIFICATIONS));
+      setActiveToast(newNotif);
+    },
+    []
+  );
+
+  const processSnapshotUpdate = useCallback(
+    (snapshot: StudentUserResponse, source: 'login' | 'revalidate' | 'refresh') => {
+      const key = getUserKey(snapshot);
+      if (key === 'anonymous') return;
+
+      const userNotifKey = `${NOTIF_STORAGE_PREFIX}${key}`;
+      const userBaselineKey = `${BASELINE_STORAGE_PREFIX}${key}`;
+
+      // Fresh login establishes baseline silently without spamming historical records
+      if (source === 'login') {
+        writeBaselineSnapshot(userBaselineKey, snapshot);
+        return;
+      }
+
+      const baseline = readBaselineSnapshot(userBaselineKey);
+      if (!baseline) {
+        writeBaselineSnapshot(userBaselineKey, snapshot);
+        return;
+      }
+
+      const drafts = diffStudentSnapshots(baseline, snapshot, attendanceTargetPercent);
+      writeBaselineSnapshot(userBaselineKey, snapshot);
+
+      if (drafts.length === 0) return;
+
+      const now = Date.now();
+      const existing = readStoredNotifications(userNotifKey);
+      const existingDedupeKeys = new Set(
+        existing.map((n) => n.dedupeKey).filter((k): k is string => Boolean(k))
+      );
+
+      const newItems: AppNotification[] = [];
+      for (const draft of drafts) {
+        if (draft.dedupeKey && existingDedupeKeys.has(draft.dedupeKey)) {
+          continue;
+        }
+        newItems.push({
+          ...draft,
+          id: `notif-${now}-${Math.random().toString(36).substring(2, 7)}`,
+          timestamp: 'just now',
+          createdAt: now,
+          read: false,
+        });
+      }
+
+      if (newItems.length === 0) return;
+
+      setNotifications((prev) => {
+        const seen = new Set(
+          prev.map((n) => n.dedupeKey).filter((k): k is string => Boolean(k))
+        );
+        const filtered = newItems.filter((n) => !n.dedupeKey || !seen.has(n.dedupeKey));
+        if (filtered.length === 0) return prev;
+        return [...filtered, ...prev].slice(0, MAX_NOTIFICATIONS);
+      });
+      setActiveToast(newItems[0]);
+    },
+    [attendanceTargetPercent]
+  );
+
+  // React to live server sync events from SessionContext
+  useEffect(() => {
+    if (!syncEvent || syncEvent.version === processedVersionRef.current) return;
+    processedVersionRef.current = syncEvent.version;
+    processSnapshotUpdate(syncEvent.snapshot, syncEvent.source);
+  }, [syncEvent, processSnapshotUpdate]);
 
   const markAsRead = useCallback((id: string) => {
     setNotifications((prev) =>
@@ -94,15 +211,16 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   }, []);
 
+  const removeNotification = useCallback((id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    setActiveToast((curr) => (curr?.id === id ? null : curr));
+  }, []);
+
   const clearAll = useCallback(() => {
     setNotifications([]);
     setActiveToast(null);
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.removeItem(STORAGE_KEY);
-      } catch { }
-    }
-  }, []);
+    writeStoredNotifications(storageKey, []);
+  }, [storageKey]);
 
   const dismissToast = useCallback(() => {
     setActiveToast(null);
@@ -119,8 +237,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         addNotification,
         markAsRead,
         markAllAsRead,
+        removeNotification,
         clearAll,
-        dismissToast
+        dismissToast,
+        processSnapshotUpdate,
       }}
     >
       {children}

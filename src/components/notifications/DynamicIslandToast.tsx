@@ -4,6 +4,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { useSession } from '../../context/SessionContext';
 import { X, ArrowUpRight } from 'lucide-react';
 import { formatCourseTitle } from '../../api/grades';
+import { formatRelativeTime } from '../../utils/notificationDiff';
 
 export const DynamicIslandToast: React.FC = () => {
   const { activeToast, dismissToast, markAsRead } = useNotifications();
@@ -71,7 +72,7 @@ export const DynamicIslandToast: React.FC = () => {
                   )}
 
                   <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] ml-auto tabular-nums">
-                    {activeToast.timestamp}
+                    {formatRelativeTime(activeToast.createdAt, activeToast.timestamp)}
                   </span>
                 </div>
 
