@@ -64,7 +64,7 @@ export function computeSearchMorphTargets(
         top: Math.max(10, Math.min(anchor ? Math.round(anchor.top) : 12, 14)),
         left: 12,
         width: Math.max(240, viewportWidth - 24),
-        height: Math.max(260, Math.min(viewportHeight - 24, Math.round(viewportHeight * 0.72))),
+        height: Math.max(260, Math.min(viewportHeight - 36, Math.round(viewportHeight * 0.72))),
         borderRadius: 22,
       }
     : (() => {
@@ -73,7 +73,7 @@ export function computeSearchMorphTargets(
         const top = anchor
           ? Math.max(12, Math.min(Math.round(anchor.top), 28))
           : Math.max(48, Math.round(viewportHeight * 0.08));
-        const height = Math.max(280, Math.min(540, viewportHeight - top - 28));
+        const height = Math.max(280, Math.min(520, viewportHeight - top - 32));
         return { top, left, width, height, borderRadius: 22 };
       })();
 
@@ -165,17 +165,33 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const measureMorph = useCallback(() => {
-    if (typeof window === 'undefined') return;
+  // Measure synchronously when opened so frame 0 starts at exact search bar coords (no jump)
+  const computeCurrentMorph = useCallback((): SearchMorphTargets => {
+    if (typeof window === 'undefined') {
+      return computeSearchMorphTargets(null, 1280, 800);
+    }
     const anchorEl = anchorRef?.current ?? null;
     const anchorRect = anchorEl ? anchorEl.getBoundingClientRect() : null;
     const vv = window.visualViewport;
     const vw = vv ? vv.width : window.innerWidth;
     const vh = vv ? vv.height : window.innerHeight;
-    setMorphTargets(computeSearchMorphTargets(anchorRect, vw, vh));
+    return computeSearchMorphTargets(anchorRect, vw, vh);
   }, [anchorRef]);
 
-  // Measure the search bar origin synchronously before first paint and track resizes/keyboard
+  const wasOpenRef = useRef(false);
+  const activeMorphRef = useRef<SearchMorphTargets>(computeSearchMorphTargets(null, 1280, 800));
+  if (isOpen && !wasOpenRef.current) {
+    activeMorphRef.current = computeCurrentMorph();
+  }
+  wasOpenRef.current = isOpen;
+
+  const measureMorph = useCallback(() => {
+    const next = computeCurrentMorph();
+    activeMorphRef.current = next;
+    setMorphTargets(next);
+  }, [computeCurrentMorph]);
+
+  // Track resizes and mobile virtual keyboard viewport changes while open
   useIsomorphicLayoutEffect(() => {
     if (!isOpen) return;
     measureMorph();
@@ -830,12 +846,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   }, [selectedIndex]);
 
-  const fallbackMorph = computeSearchMorphTargets(
-    null,
-    typeof window !== 'undefined' ? window.innerWidth : 1280,
-    typeof window !== 'undefined' ? window.innerHeight : 800
-  );
-  const activeMorph = morphTargets ?? fallbackMorph;
+  const activeMorph = morphTargets ?? activeMorphRef.current;
+  const dx = activeMorph.origin.left - activeMorph.target.left;
+  const dy = activeMorph.origin.top - activeMorph.target.top;
+  const rightClip = Math.max(0, activeMorph.target.width - activeMorph.origin.width);
+  const bottomClip = Math.max(0, activeMorph.target.height - activeMorph.origin.height);
+  const initialClip = `inset(0px ${rightClip}px ${bottomClip}px 0px round ${activeMorph.origin.borderRadius}px)`;
+  const openClip = `inset(0px 0px 0px 0px round ${activeMorph.target.borderRadius}px)`;
 
   const modalContent = (
     <AnimatePresence>
@@ -844,109 +861,126 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           key="command-palette-layer"
           className="fixed inset-0 z-[99999]"
         >
-          {/* Backdrop */}
+          {/* Single lightweight blur layer (prevents double-blur GPU choppiness) */}
           <motion.div
             key="command-palette-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.24, ease: MORPH_EASE }}
+            transition={{ duration: 0.2, ease: MORPH_EASE }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/45 dark:bg-black/70 backdrop-blur-md z-[99999]"
+            className="fixed inset-0 bg-black/40 dark:bg-black/65 backdrop-blur-sm z-[99999]"
           />
 
-          {/* Morphing Command Sheet: originates from exact header search bar rect on mobile & PC */}
-          <motion.div
-            key="command-palette-sheet"
-            initial={
-              shouldReduceMotion
-                ? {
-                    opacity: 0,
-                    top: activeMorph.target.top,
-                    left: activeMorph.target.left,
-                    width: activeMorph.target.width,
-                    height: activeMorph.target.height,
-                    borderRadius: activeMorph.target.borderRadius,
-                  }
-                : {
-                    opacity: 1,
-                    top: activeMorph.origin.top,
-                    left: activeMorph.origin.left,
-                    width: activeMorph.origin.width,
-                    height: activeMorph.origin.height,
-                    borderRadius: activeMorph.origin.borderRadius,
-                  }
-            }
-            animate={{
-              opacity: 1,
+          {/* Positioning wrapper at fixed target coords (zero layout animation during morph) */}
+          <div
+            style={{
               top: activeMorph.target.top,
               left: activeMorph.target.left,
               width: activeMorph.target.width,
-              height: activeMorph.target.height,
-              borderRadius: activeMorph.target.borderRadius,
-              transition: shouldReduceMotion
-                ? { duration: 0.16 }
-                : { duration: 0.38, ease: MORPH_EASE },
+              maxHeight: activeMorph.target.height,
             }}
-            exit={
-              shouldReduceMotion
-                ? { opacity: 0, transition: { duration: 0.12 } }
-                : {
-                    opacity: 0,
-                    top: activeMorph.origin.top,
-                    left: activeMorph.origin.left,
-                    width: activeMorph.origin.width,
-                    height: activeMorph.origin.height,
-                    borderRadius: activeMorph.origin.borderRadius,
-                    transition: { duration: 0.26, ease: MORPH_EXIT_EASE },
-                  }
-            }
-            className="fixed bg-white/95 dark:bg-[#141417]/95 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.12] shadow-[0_24px_80px_-16px_rgba(0,0,0,0.32)] dark:shadow-[0_28px_90px_-16px_rgba(0,0,0,0.85)] z-[100000] flex flex-col overflow-hidden"
+            className="fixed z-[100000] pointer-events-none"
           >
-            {/* Search Input Bar */}
-            <div className="h-12 px-3.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center space-x-2.5 shrink-0 bg-black/[0.015] dark:bg-white/[0.015]">
-              <Search className="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] shrink-0" strokeWidth={1.85} />
-              <input
-                ref={inputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="search subjects, study material, attendance, marks, actions, themes..."
-                className="w-full bg-transparent text-sm text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none lowercase font-sans"
-              />
-              <button
-                type="button"
-                onClick={onClose}
-                className="sm:hidden p-1.5 rounded-lg text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                aria-label="close search"
-              >
-                <X className="w-4 h-4" strokeWidth={1.85} />
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="hidden sm:inline-flex items-center cursor-pointer shrink-0"
-                title="Press Esc to close"
-              >
-                <Keycap size="xs">esc</Keycap>
-              </button>
-            </div>
-
-            {/* Results List & Footer gracefully unfold after shell begins expanding */}
+            {/* Independent non-clipped shadow layer fades smoothly in with the morph */}
             <motion.div
-              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                transition: shouldReduceMotion
-                  ? { duration: 0.12 }
-                  : { duration: 0.24, delay: 0.08, ease: MORPH_EASE },
+              aria-hidden="true"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
+              transition={{ duration: 0.28, ease: MORPH_EASE }}
+              style={{ borderRadius: activeMorph.target.borderRadius }}
+              className="absolute inset-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28),0_8px_24px_-8px_rgba(0,0,0,0.12)] dark:shadow-[0_28px_76px_-12px_rgba(0,0,0,0.82),0_0_0_1px_rgba(255,255,255,0.06)]"
+            />
+
+            {/* Pure GPU-compositor morphing sheet: transform + clip-path only (zero top/left/width/height thrash) */}
+            <motion.div
+              key="command-palette-sheet"
+              initial={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : {
+                      opacity: 1,
+                      x: dx,
+                      y: dy,
+                      clipPath: initialClip,
+                    }
+              }
+              animate={
+                shouldReduceMotion
+                  ? { opacity: 1, transition: { duration: 0.14 } }
+                  : {
+                      opacity: 1,
+                      x: 0,
+                      y: 0,
+                      clipPath: openClip,
+                      transition: { duration: 0.28, ease: MORPH_EASE },
+                      transitionEnd: { clipPath: 'none' },
+                    }
+              }
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0, transition: { duration: 0.1 } }
+                  : {
+                      opacity: 0,
+                      y: -8,
+                      scale: 0.985,
+                      transition: { duration: 0.15, ease: MORPH_EXIT_EASE },
+                    }
+              }
+              style={{
+                borderRadius: activeMorph.target.borderRadius,
+                maxHeight: activeMorph.target.height,
+                willChange: 'transform, clip-path, opacity',
               }}
-              exit={{ opacity: 0, y: -4, transition: { duration: 0.09, ease: 'easeIn' } }}
-              className="flex-1 min-h-0 flex flex-col"
+              className="pointer-events-auto relative bg-white dark:bg-[#141417] border border-black/[0.08] dark:border-white/[0.12] flex flex-col overflow-hidden"
             >
-            {/* Results List */}
-            <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-0.5">
+              {/* Search Input Bar */}
+              <div className="h-12 px-3.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center space-x-2.5 shrink-0 bg-black/[0.015] dark:bg-white/[0.015]">
+                <Search className="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] shrink-0" strokeWidth={1.85} />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="search subjects, study material, attendance, marks, actions, themes..."
+                  className="w-full bg-transparent text-sm text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none lowercase font-sans"
+                />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="sm:hidden p-1.5 rounded-lg text-[#71717A] dark:text-[#A1A1AA] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                  aria-label="close search"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.85} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="hidden sm:inline-flex items-center cursor-pointer shrink-0"
+                  title="Press Esc to close"
+                >
+                  <Keycap size="xs">esc</Keycap>
+                </button>
+              </div>
+
+              {/* Results List & Footer gracefully fade in as sheet opens */}
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
+                animate={{
+                  opacity: 1,
+                  transition: shouldReduceMotion
+                    ? { duration: 0.1 }
+                    : { duration: 0.18, delay: 0.05, ease: MORPH_EASE },
+                }}
+                exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                className="flex-1 min-h-0 flex flex-col overflow-hidden"
+              >
+                {/* Results List with soft bottom fade mask so scrolled rows never look sliced */}
+                <div
+                  ref={listRef}
+                  className="flex-1 min-h-0 overflow-y-auto px-2 pt-2 pb-5 space-y-0.5 [mask-image:linear-gradient(to_bottom,black_0%,black_calc(100%-20px),transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_0%,black_calc(100%-20px),transparent_100%)]"
+                >
               {filteredItems.length === 0 ? (
                 <div className="p-12 text-center text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
                   no results found for "{searchQuery}"
@@ -1067,9 +1101,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               )}
             </div>
 
-            {/* Footer Navigation Hints */}
-            <div className="px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px] text-[#71717A] dark:text-[#A1A1AA]">
-              <div className="flex items-center space-x-3.5">
+            {/* Footer Navigation Hints (cleanly grounded, never crowded on mobile) */}
+            <div className="shrink-0 px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px] text-[#71717A] dark:text-[#A1A1AA] bg-white dark:bg-[#141417]">
+              <div className="hidden sm:flex items-center space-x-3.5">
                 <span className="flex items-center space-x-1">
                   <Keycap size="xs">↑</Keycap>
                   <Keycap size="xs">↓</Keycap>
@@ -1084,12 +1118,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   <span className="pl-0.5">close</span>
                 </span>
               </div>
-              <span className="lowercase">
-                academia plus command • {filteredItems.length} options
+              <span className="lowercase sm:ml-auto">
+                {filteredItems.length} {filteredItems.length === 1 ? 'option' : 'options'}
               </span>
             </div>
             </motion.div>
-          </motion.div>
+            </motion.div>
+          </div>
         </div>
       )}
     </AnimatePresence>
