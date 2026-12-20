@@ -10,12 +10,8 @@ import {
 import { formatCourseTitle } from '../../api/grades';
 import { 
   X, 
-  Calendar, 
   RotateCcw, 
   ArrowRight,
-  TrendingDown,
-  TrendingUp,
-  Layers,
   Check,
   Ban
 } from 'lucide-react';
@@ -203,17 +199,6 @@ export const AttendancePredictorModal: React.FC<AttendancePredictorModalProps> =
                     {predictionResult.predictedOverallPercent}%
                   </div>
                 </div>
-
-                <div className="pt-3 sm:pt-0">
-                  <span className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums ${
-                    predictionResult.deltaPercent >= 0 
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' 
-                      : 'bg-rose-500/15 text-rose-500 border border-rose-500/20'
-                  }`}>
-                    {predictionResult.deltaPercent >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                    <span>{predictionResult.deltaPercent >= 0 ? `+${predictionResult.deltaPercent}%` : `${predictionResult.deltaPercent}%`}</span>
-                  </span>
-                </div>
               </div>
 
               <div className="text-left sm:text-right">
@@ -230,24 +215,22 @@ export const AttendancePredictorModal: React.FC<AttendancePredictorModalProps> =
             <div className="flex items-center space-x-2 border-b border-black/[0.06] dark:border-white/[0.06] pb-3">
               <button
                 onClick={() => setActiveMode('dates')}
-                className={`px-3.5 py-2 rounded-xl text-xs lowercase flex items-center space-x-1.5 transition-colors ${
+                className={`px-3.5 py-2 rounded-xl text-xs lowercase transition-colors ${
                   activeMode === 'dates'
                     ? 'bg-black text-white dark:bg-white dark:text-black font-bold'
                     : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5" />
                 <span>forecast by date range</span>
               </button>
               <button
                 onClick={() => setActiveMode('courses')}
-                className={`px-3.5 py-2 rounded-xl text-xs lowercase flex items-center space-x-1.5 transition-colors ${
+                className={`px-3.5 py-2 rounded-xl text-xs lowercase transition-colors ${
                   activeMode === 'courses'
                     ? 'bg-black text-white dark:bg-white dark:text-black font-bold'
                     : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                 }`}
               >
-                <Layers className="w-3.5 h-3.5" />
                 <span>forecast by course counter</span>
               </button>
             </div>

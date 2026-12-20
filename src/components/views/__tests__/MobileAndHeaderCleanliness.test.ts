@@ -3,13 +3,17 @@ import fs from 'fs';
 import path from 'path';
 
 describe('Header Cleanliness and Design Verification', () => {
-  it('AttendancePredictorModal has clean header without ± symbol box or subtitle', () => {
+  it('AttendancePredictorModal has clean header without ± symbol box, subtitle, delta pill, or mode tab icons', () => {
     const fileContent = fs.readFileSync(
       path.resolve(__dirname, '../../common/AttendancePredictorModal.tsx'),
       'utf-8'
     );
     expect(fileContent).not.toContain('forecast how attending or missing future classes impacts your 75% margin');
     expect(fileContent).toContain('attendance predictor');
+    expect(fileContent).not.toContain('TrendingUp');
+    expect(fileContent).not.toContain('TrendingDown');
+    expect(fileContent).not.toContain('<Calendar');
+    expect(fileContent).not.toContain('<Layers');
   });
 
   it('GpaPredictorModal has clean header without SRM simulation eyebrow or auto credit weighted badge', () => {
