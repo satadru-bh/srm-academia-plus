@@ -11,8 +11,41 @@ import {
   GRADE_POINTS,
   GRADES_ORDER 
 } from '../../api/grades';
-import { X, RotateCcw } from 'lucide-react';
+import { X, RotateCcw, EyeOff, Eye } from 'lucide-react';
 import { GlidingTabGroup, GlidingTabItem } from '../common/motion/GlidingTabPill';
+
+export interface PredictedCourseEntry {
+  credit: number;
+  grade: string;
+  defaultGrade: string;
+  hasEndSem: boolean;
+  score: number;
+  maxScore: number;
+}
+
+export function calculatePredictedGpa(
+  courses: Record<string, PredictedCourseEntry>,
+  excludedCourses: Record<string, boolean> = {}
+): { gpa: number; totalCredits: number; excludedCount: number } {
+  let earnedPoints = 0;
+  let creditsSum = 0;
+  let excludedCount = 0;
+
+  Object.entries(courses).forEach(([code, data]) => {
+    if (excludedCourses[code]) {
+      excludedCount += 1;
+      return;
+    }
+    if (data && typeof data.credit === 'number' && data.credit > 0) {
+      const pts = GRADE_POINTS[data.grade] ?? 0;
+      earnedPoints += data.credit * pts;
+      creditsSum += data.credit;
+    }
+  });
+
+  const gpa = creditsSum > 0 ? Math.round((earnedPoints / creditsSum) * 100) / 100 : 0;
+  return { gpa, totalCredits: creditsSum, excludedCount };
+}
 
 interface GpaPredictorModalProps {
   isOpen: boolean;
@@ -54,13 +87,15 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
     return map;
   }, [user]);
 
-  const [courseState, setCourseState] = useState<Record<string, { credit: number; grade: string; defaultGrade: string; hasEndSem: boolean; score: number; maxScore: number }>>({});
+  const [courseState, setCourseState] = useState<Record<string, PredictedCourseEntry>>({});
+  const [excludedCourses, setExcludedCourses] = useState<Record<string, boolean>>({});
   const [activePacing, setActivePacing] = useState<'best-possible' | 'steady' | 'ambitious' | 'custom'>('best-possible');
 
   // Synchronize initial state when modal opens
   useEffect(() => {
     if (isOpen && Object.keys(initialCourseGrades).length > 0) {
       setCourseState(initialCourseGrades);
+      setExcludedCourses({});
       setActivePacing('best-possible');
     }
   }, [isOpen, initialCourseGrades]);
@@ -68,22 +103,22 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
   // Active state fallback
   const currentCourses = Object.keys(courseState).length > 0 ? courseState : initialCourseGrades;
 
-  // Calculate live credit-weighted GPA
-  const { gpa } = useMemo(() => {
-    let earnedPoints = 0;
-    let creditsSum = 0;
+  // Calculate live credit-weighted GPA (skipping excluded subjects)
+  const { gpa, excludedCount } = useMemo(
+    () => calculatePredictedGpa(currentCourses, excludedCourses),
+    [currentCourses, excludedCourses]
+  );
 
-    Object.entries(currentCourses).forEach(([_, data]) => {
-      if (data && typeof data.credit === 'number' && data.credit > 0) {
-        const pts = GRADE_POINTS[data.grade] ?? 0;
-        earnedPoints += data.credit * pts;
-        creditsSum += data.credit;
+  const toggleExcludeCourse = (courseCode: string) => {
+    setExcludedCourses((prev) => {
+      if (prev[courseCode]) {
+        const next = { ...prev };
+        delete next[courseCode];
+        return next;
       }
+      return { ...prev, [courseCode]: true };
     });
-
-    const calculatedGpa = creditsSum > 0 ? Math.round((earnedPoints / creditsSum) * 100) / 100 : 0;
-    return { gpa: calculatedGpa };
-  }, [currentCourses]);
+  };
 
   const handleGradeChange = (courseCode: string, grade: string) => {
     setCourseState((prev) => {
@@ -138,6 +173,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
   };
 
   const handleReset = () => {
+    setExcludedCourses({});
     applyPacing('best-possible');
   };
 
@@ -194,6 +230,21 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                     / 10.00
                   </span>
                 </div>
+                {excludedCount > 0 && (
+                  <div className="mt-1 flex items-center space-x-1.5 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    <span>
+                      {excludedCount} {excludedCount === 1 ? 'subject' : 'subjects'} excluded
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setExcludedCourses({})}
+                      className="hover:underline text-[#111111] dark:text-[#FAFAFA] font-medium cursor-pointer"
+                    >
+                      restore
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Pacing Trajectory Buttons */}
@@ -268,15 +319,18 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                 const hasEndSem = hasEndSemExam(m.courseCode, max);
                 // Calculate dynamic requirement out of 75 marks for the user's selected grade
                 const req75 = calculateEndSemRequirement(score, current.grade, hasEndSem);
+                const isExcluded = Boolean(excludedCourses[m.courseCode]);
 
                 return (
                   <div
                     key={m.courseCode}
-                    className="p-3.5 sm:p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] flex flex-col gap-2.5"
+                    className={`p-3.5 sm:p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] flex flex-col gap-2.5 transition-opacity ${
+                      isExcluded ? 'opacity-55' : ''
+                    }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA]">
                             {m.courseCode}
                           </span>
@@ -286,14 +340,32 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                           <span className="text-xs font-medium text-[#71717A] dark:text-[#A1A1AA]">
                             internals {score} / {max}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleExcludeCourse(m.courseCode)}
+                            aria-pressed={isExcluded}
+                            aria-label={isExcluded ? `include ${m.courseCode} in gpa` : `exclude ${m.courseCode} from gpa`}
+                            title={isExcluded ? 'Include in GPA' : 'Exclude from GPA'}
+                            className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                              isExcluded
+                                ? 'text-[#111111] dark:text-[#FAFAFA] bg-black/10 dark:bg-white/10'
+                                : 'text-[#71717A] dark:text-[#A1A1AA] opacity-55 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                            }`}
+                          >
+                            {isExcluded ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
                         </div>
-                        <div className="text-xs sm:text-sm font-bold text-[#111111] dark:text-[#FAFAFA] lowercase truncate mt-1">
+                        <div
+                          className={`text-xs sm:text-sm font-bold text-[#111111] dark:text-[#FAFAFA] lowercase truncate mt-1 ${
+                            isExcluded ? 'line-through decoration-black/30 dark:decoration-white/30' : ''
+                          }`}
+                        >
                           {formatCourseTitle(m.courseTitle)}
                         </div>
                       </div>
 
                       {/* Grade Selector Pills */}
-                      <div className="flex items-center space-x-1 shrink-0">
+                      <div className={`flex items-center space-x-1 shrink-0 transition-opacity ${isExcluded ? 'opacity-35 pointer-events-none' : ''}`}>
                         {GRADES_ORDER.map((g) => {
                           const isSelected = current.grade === g;
                           return (
@@ -321,35 +393,52 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
 
                     {/* End-Semester 75 Marks Requirement Status Bar */}
                     <div className="pt-2 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-xs">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                          requirement for grade {current.grade}:
-                        </span>
-                        {hasEndSem ? (
-                          !req75.isAchievable ? (
-                            <span className="text-[11px] font-medium text-rose-500 lowercase">
-                              {req75.displayText}
-                            </span>
-                          ) : req75.isAlreadySecured ? (
-                            <span className="text-[11px] font-medium text-emerald-500 dark:text-emerald-400 lowercase">
-                              {req75.displayText}
-                            </span>
-                          ) : (
-                            <span className="text-[11px] font-medium text-[#111111] dark:text-[#FAFAFA] lowercase">
-                              {req75.displayText}
-                            </span>
-                          )
-                        ) : (
+                      {isExcluded ? (
+                        <>
                           <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                            100% internal (no end sem exam)
+                            excluded from gpa calculation
                           </span>
-                        )}
-                      </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleExcludeCourse(m.courseCode)}
+                            className="text-[11px] font-medium text-[#111111] dark:text-[#FAFAFA] hover:underline lowercase cursor-pointer"
+                          >
+                            include
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center space-x-1.5">
+                            <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                              requirement for grade {current.grade}:
+                            </span>
+                            {hasEndSem ? (
+                              !req75.isAchievable ? (
+                                <span className="text-[11px] font-medium text-rose-500 lowercase">
+                                  {req75.displayText}
+                                </span>
+                              ) : req75.isAlreadySecured ? (
+                                <span className="text-[11px] font-medium text-emerald-500 dark:text-emerald-400 lowercase">
+                                  {req75.displayText}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-medium text-[#111111] dark:text-[#FAFAFA] lowercase">
+                                  {req75.displayText}
+                                </span>
+                              )
+                            ) : (
+                              <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                                100% internal (no end sem exam)
+                              </span>
+                            )}
+                          </div>
 
-                      {hasEndSem && req75.isAchievable && !req75.isAlreadySecured && (
-                        <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase hidden sm:inline">
-                          ({req75.marksNeededFromEndSem40}/40 converted)
-                        </span>
+                          {hasEndSem && req75.isAchievable && !req75.isAlreadySecured && (
+                            <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase hidden sm:inline">
+                              ({req75.marksNeededFromEndSem40}/40 converted)
+                            </span>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>

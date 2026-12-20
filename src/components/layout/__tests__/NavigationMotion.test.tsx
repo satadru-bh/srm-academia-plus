@@ -70,9 +70,14 @@ describe('Navigation Motion & Tactile Interactions', () => {
       expect(floatingDockContent).toContain('max-w-[calc(100vw-32px)]');
     });
 
-    it('anchors popover directly above more button on PC and horizontally centered on mobile', () => {
-      // Desktop: inside relative container directly above the more button
-      expect(floatingDockContent).toContain('absolute bottom-full mb-3.5 left-1/2 w-80');
+    it('anchors popover via createPortal + useAnchoredPopover outside GlidingTabGroup on PC and centered on mobile', () => {
+      // Desktop: portaled outside GlidingTabGroup and viewport-clamped via useAnchoredPopover
+      expect(floatingDockContent).toContain('createPortal');
+      expect(floatingDockContent).toContain('useAnchoredPopover');
+      expect(floatingDockContent).not.toContain('absolute bottom-full mb-3.5 left-1/2 w-80');
+      const tabGroupCloseIdx = floatingDockContent.indexOf('</GlidingTabGroup>');
+      const desktopPortalIdx = floatingDockContent.indexOf('createPortal(');
+      expect(desktopPortalIdx).toBeGreaterThan(tabGroupCloseIdx);
       // Mobile: centered in viewport with safe margins
       expect(floatingDockContent).toContain('fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100vw-32px)]');
       expect(floatingDockContent).toContain('isMobile');

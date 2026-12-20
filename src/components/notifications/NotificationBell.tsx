@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNotifications } from '../../context/NotificationContext';
 import { useSession } from '../../context/SessionContext';
@@ -6,14 +7,28 @@ import { Bell, ArrowUpRight, X } from 'lucide-react';
 import { SpringPress } from '../common/motion/SpringPress';
 import { formatCourseTitle } from '../../api/grades';
 import { formatRelativeTime } from '../../utils/notificationDiff';
+import { useAnchoredPopover } from '../../hooks/useAnchoredPopover';
 
 export const NotificationBell: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   const { notifications, unreadCount, markAsRead, markAllAsRead, removeNotification, clearAll } = useNotifications();
   const { openCourseAttendance, openCourseMarks } = useSession();
+
+  const popoverPosition = useAnchoredPopover({
+    isOpen,
+    triggerRef: containerRef,
+    popoverRef,
+    preferredSide: 'bottom',
+    align: 'end',
+    offset: 10,
+    margin: 12,
+    estimatedWidth: 384,
+    estimatedHeight: 320,
+  });
 
   // Keep relative timestamps accurate while popover is open
   useEffect(() => {
@@ -23,17 +38,29 @@ export const NotificationBell: React.FC = () => {
     return () => clearInterval(interval);
   }, [isOpen]);
 
-  // Close when clicking outside
+  // Close when clicking outside (aware of portaled popover) or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inTrigger = containerRef.current?.contains(target) ?? false;
+      const inPopover = popoverRef.current?.contains(target) ?? false;
+      if (!inTrigger && !inPopover) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         setIsOpen(false);
       }
     };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen]);
 
   const handleItemClick = (notif: typeof notifications[0]) => {
@@ -60,6 +87,7 @@ export const NotificationBell: React.FC = () => {
         }`}
         title="View notifications & updates"
         aria-label="View notifications"
+        aria-expanded={isOpen}
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
@@ -67,33 +95,44 @@ export const NotificationBell: React.FC = () => {
         )}
       </SpringPress>
 
-      {/* Floating Notification Drawer Popover: 100% SOLID OPAQUE, NEVER OPENS OFF-SCREEN ON MOBILE */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            key="mobile-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={() => setIsOpen(false)}
-            className="fixed inset-0 bg-black/20 z-40 sm:hidden"
-          />
-        )}
-        {isOpen && (
-          <motion.div
-            key="notification-popover"
-            initial={{ opacity: 0, y: -8, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{
-              opacity: 0,
-              y: -8,
-              scale: 0.95,
-              transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
-            }}
-            transition={{ type: 'spring', damping: 25, stiffness: 360 }}
-            className="fixed inset-x-3 top-16 max-w-sm mx-auto sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2.5 sm:w-96 sm:max-w-none rounded-2xl bg-white dark:bg-[#18181B] border border-black/10 dark:border-white/10 shadow-2xl p-4 z-50 text-[#111111] dark:text-[#FAFAFA]"
-          >
+      {/* Viewport-aware Floating Notification Drawer Popover: 100% solid opaque, portaled */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isOpen && (
+              <motion.div
+                key="mobile-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                onClick={() => setIsOpen(false)}
+                className="fixed inset-0 bg-black/20 z-40 sm:hidden"
+              />
+            )}
+            {isOpen && popoverPosition && (
+              <motion.div
+                ref={popoverRef}
+                key="notification-popover"
+                initial={{ opacity: 0, y: popoverPosition.side === 'top' ? 8 : -8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{
+                  opacity: 0,
+                  y: popoverPosition.side === 'top' ? 8 : -8,
+                  scale: 0.96,
+                  transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+                }}
+                transition={{ type: 'spring', damping: 25, stiffness: 360 }}
+                style={{
+                  left: popoverPosition.left,
+                  top: popoverPosition.top,
+                  bottom: popoverPosition.bottom,
+                  maxHeight: popoverPosition.maxHeight,
+                  maxWidth: popoverPosition.maxWidth,
+                  transformOrigin: popoverPosition.transformOrigin,
+                }}
+                className="fixed w-[calc(100vw-24px)] sm:w-96 flex flex-col rounded-2xl bg-white dark:bg-[#18181B] border border-black/10 dark:border-white/10 shadow-2xl p-4 z-50 text-[#111111] dark:text-[#FAFAFA]"
+              >
             {/* Popover Header (NO pills) */}
             <div className="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div className="flex items-center space-x-2">
@@ -130,7 +169,7 @@ export const NotificationBell: React.FC = () => {
             </div>
 
             {/* Notification Items List */}
-            <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04] max-h-80 overflow-y-auto my-1">
+            <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04] flex-1 min-h-0 max-h-80 overflow-y-auto my-1">
               {notifications.length === 0 ? (
                 /* Empty state: NO circular bell badge icon */
                 <div className="py-8 text-center space-y-1">
@@ -197,9 +236,11 @@ export const NotificationBell: React.FC = () => {
                 })
               )}
             </div>
-          </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 };

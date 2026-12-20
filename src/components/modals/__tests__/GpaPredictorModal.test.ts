@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { REAL_STUDENT_DATA } from '../../../__tests__/fixtures/studentData';
 import { calculateProjectedGrade } from '../../../api/grades';
+import { calculatePredictedGpa, type PredictedCourseEntry } from '../GpaPredictorModal';
 
 describe('GpaPredictorModal logic verification', () => {
   it('should process all user marks without throwing', () => {
@@ -66,5 +67,28 @@ describe('GpaPredictorModal logic verification', () => {
       }
     });
     expect(creditsSum).toBeGreaterThan(0);
+  });
+
+  it('excludes toggled subjects cleanly from projected GPA calculation', () => {
+    const sampleCourses: Record<string, PredictedCourseEntry> = {
+      CS101: { credit: 4, grade: 'O', defaultGrade: 'O', hasEndSem: true, score: 56, maxScore: 60 },
+      CS102: { credit: 4, grade: 'B', defaultGrade: 'B', hasEndSem: true, score: 30, maxScore: 60 },
+      CS103: { credit: 2, grade: 'A+', defaultGrade: 'A+', hasEndSem: true, score: 50, maxScore: 60 },
+    };
+
+    const all = calculatePredictedGpa(sampleCourses, {});
+    expect(all.gpa).toBe(8.2);
+    expect(all.totalCredits).toBe(10);
+    expect(all.excludedCount).toBe(0);
+
+    const withoutLow = calculatePredictedGpa(sampleCourses, { CS102: true });
+    expect(withoutLow.gpa).toBe(9.67);
+    expect(withoutLow.totalCredits).toBe(6);
+    expect(withoutLow.excludedCount).toBe(1);
+
+    const none = calculatePredictedGpa(sampleCourses, { CS101: true, CS102: true, CS103: true });
+    expect(none.gpa).toBe(0);
+    expect(none.totalCredits).toBe(0);
+    expect(none.excludedCount).toBe(3);
   });
 });

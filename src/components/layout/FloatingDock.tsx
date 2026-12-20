@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { useSession, THEME_DETAILS } from '../../context/SessionContext';
 import { GlidingTabGroup, GlidingTabItem } from '../common/motion/GlidingTabPill';
+import { useAnchoredPopover } from '../../hooks/useAnchoredPopover';
 import {
   LayoutGrid,
   CheckCircle,
@@ -22,6 +24,27 @@ interface FloatingDockProps {
 }
 
 const popoverVariants: Variants = {
+  hidden: { opacity: 0, y: 10, scale: 0.96 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.22,
+      ease: [0.16, 1, 0.3, 1],
+      staggerChildren: 0.04,
+      delayChildren: 0.03,
+    },
+  },
+  exit: {
+    opacity: 0,
+    y: 10,
+    scale: 0.96,
+    transition: { duration: 0.15 },
+  },
+};
+
+const mobilePopoverVariants: Variants = {
   hidden: { opacity: 0, y: 12, x: '-50%', scale: 0.95 },
   visible: {
     opacity: 1,
@@ -64,6 +87,20 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     typeof window !== 'undefined' ? window.innerWidth < 640 : false
   );
   const menuRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  const desktopPopoverPosition = useAnchoredPopover({
+    isOpen: isMenuOpen && !isMobile,
+    triggerRef: moreButtonRef,
+    popoverRef,
+    preferredSide: 'top',
+    align: 'center',
+    offset: 14,
+    margin: 16,
+    estimatedWidth: 320,
+    estimatedHeight: 340,
+  });
 
   // Responsive mobile viewport listener
   useEffect(() => {
@@ -75,20 +112,30 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Close menu on outside click or touch
+  // Close menu on outside click/touch or Escape (aware of portaled popover)
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inDock = menuRef.current?.contains(target) ?? false;
+      const inPopover = popoverRef.current?.contains(target) ?? false;
+      if (!inDock && !inPopover) {
+        setIsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         setIsMenuOpen(false);
       }
     };
     if (isMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('touchstart', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isMenuOpen]);
 
@@ -192,11 +239,12 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
         <AnimatePresence>
           {isMenuOpen && (
             <motion.div
-              variants={popoverVariants}
+              ref={popoverRef}
+              variants={mobilePopoverVariants}
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100vw-32px)] max-w-[calc(100vw-32px)] bento-card p-3 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
+              className="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100vw-32px)] max-w-[calc(100vw-32px)] max-h-[calc(100dvh-112px)] overflow-y-auto bento-card p-3 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
             >
               {renderMenuContent()}
             </motion.div>
@@ -251,52 +299,64 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
             );
           })}
 
-          {/* More Menu Pill Button & Desktop Popover Anchor */}
-          <div className="relative inline-flex items-center">
-            <GlidingTabItem tabKey="more">
-              <motion.button
-                role="tab"
-                aria-selected={isSecondaryActive || isMenuOpen}
-                onClick={() => setIsMenuOpen(prev => !prev)}
-                whileTap={{ scale: 0.95 }}
-                title="more views & options"
-                aria-label="more options"
-                className={`relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 leading-none cursor-pointer transition-colors ${
-                  isSecondaryActive || isMenuOpen
-                    ? 'text-[#09090B] dark:text-[#FAFAFA]'
-                    : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                }`}
+          {/* More Menu Pill Button (popover is portaled outside GlidingTabGroup so it never distorts pill geometry) */}
+          <GlidingTabItem tabKey="more">
+            <motion.button
+              ref={moreButtonRef}
+              role="tab"
+              aria-selected={isSecondaryActive || isMenuOpen}
+              aria-expanded={isMenuOpen}
+              onClick={() => setIsMenuOpen(prev => !prev)}
+              whileTap={{ scale: 0.95 }}
+              title="more views & options"
+              aria-label="more options"
+              className={`relative h-9 px-3 sm:px-4 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 leading-none cursor-pointer transition-colors ${
+                isSecondaryActive || isMenuOpen
+                  ? 'text-[#09090B] dark:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+              }`}
+            >
+              <motion.span
+                className="inline-flex items-center justify-center shrink-0"
+                whileHover={{ y: -2, scale: 1.05 }}
+                whileTap={{ scale: 0.94 }}
+                transition={{ type: 'spring', stiffness: 450, damping: 20 }}
               >
-                <motion.span
-                  className="inline-flex items-center justify-center shrink-0"
-                  whileHover={{ y: -2, scale: 1.05 }}
-                  whileTap={{ scale: 0.94 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-                >
-                  <MoreHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                </motion.span>
-                <span className="hidden sm:inline lowercase tracking-tight">more</span>
-              </motion.button>
-            </GlidingTabItem>
-
-            {/* Desktop Popover: Directly anchored above the More button */}
-            {!isMobile && (
-              <AnimatePresence>
-                {isMenuOpen && (
-                  <motion.div
-                    variants={popoverVariants}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                    className="absolute bottom-full mb-3.5 left-1/2 w-80 bento-card p-3 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
-                  >
-                    {renderMenuContent()}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            )}
-          </div>
+                <MoreHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              </motion.span>
+              <span className="hidden sm:inline lowercase tracking-tight">more</span>
+            </motion.button>
+          </GlidingTabItem>
         </GlidingTabGroup>
+
+        {/* Desktop Popover: Portaled outside GlidingTabGroup and clamped to viewport edges */}
+        {!isMobile &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <AnimatePresence>
+              {isMenuOpen && desktopPopoverPosition && (
+                <motion.div
+                  ref={popoverRef}
+                  variants={popoverVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  style={{
+                    left: desktopPopoverPosition.left,
+                    top: desktopPopoverPosition.top,
+                    bottom: desktopPopoverPosition.bottom,
+                    maxHeight: desktopPopoverPosition.maxHeight,
+                    maxWidth: desktopPopoverPosition.maxWidth,
+                    transformOrigin: desktopPopoverPosition.transformOrigin,
+                  }}
+                  className="fixed w-80 overflow-y-auto bento-card p-3 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
+                >
+                  {renderMenuContent()}
+                </motion.div>
+              )}
+            </AnimatePresence>,
+            document.body
+          )}
 
         <div className="h-4 w-px bg-black/10 dark:bg-white/10 mx-2 shrink-0" />
 

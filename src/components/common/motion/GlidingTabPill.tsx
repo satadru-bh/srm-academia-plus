@@ -102,13 +102,27 @@ export const GlidingTabGroup: React.FC<GlidingTabGroupProps> = ({
 
     const containerRect = container.getBoundingClientRect();
     const tabRect = activeEl.getBoundingClientRect();
-    // Use scrollLeft + scrollWidth so horizontally scrollable tab rows stay exact
-    const left = tabRect.left - containerRect.left + container.scrollLeft;
-    const top = tabRect.top - containerRect.top + container.scrollTop;
+    const borderLeft = container.clientLeft || 0;
+    const borderTop = container.clientTop || 0;
+
+    // Derive total bounds from the container's own inner box and registered tabs only,
+    // so overflowing absolute children (like popovers or tooltips) never distort the pill.
+    let maxTabRight = container.clientWidth;
+    let maxTabBottom = container.clientHeight;
+    tabElementsRef.current.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const relRight = r.right - containerRect.left - borderLeft + container.scrollLeft;
+      const relBottom = r.bottom - containerRect.top - borderTop + container.scrollTop;
+      if (relRight > maxTabRight) maxTabRight = relRight;
+      if (relBottom > maxTabBottom) maxTabBottom = relBottom;
+    });
+
+    const left = Math.max(0, tabRect.left - containerRect.left - borderLeft + container.scrollLeft);
+    const top = Math.max(0, tabRect.top - containerRect.top - borderTop + container.scrollTop);
     const width = tabRect.width;
     const height = tabRect.height;
-    const totalWidth = Math.max(container.scrollWidth, containerRect.width);
-    const totalHeight = Math.max(container.scrollHeight, containerRect.height);
+    const totalWidth = Math.max(maxTabRight, left + width);
+    const totalHeight = Math.max(maxTabBottom, top + height);
 
     return {
       left,
