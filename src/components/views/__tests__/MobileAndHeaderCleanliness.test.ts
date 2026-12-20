@@ -155,11 +155,13 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(dock).toContain('w-[calc(100vw-32px)]');
   });
 
-  it('NotesBentoView portals subject file browser to document.body and has removed Layers icon from all university subjects', () => {
+  it('NotesBentoView portals subject file browser to document.body with fixed height and no Layers icon', () => {
     const notes = fs.readFileSync(path.resolve(__dirname, '../NotesBentoView.tsx'), 'utf-8');
     expect(notes).toContain('createPortal');
     expect(notes).toContain('document.body');
     expect(notes).not.toContain('<Layers');
+    expect(notes).toContain('h-[min(640px,84vh)]');
+    expect(notes).toContain('flex-1 min-h-0');
   });
 
   it('FacultyFinderBentoView has removed university directory eyebrow text and icon', () => {
