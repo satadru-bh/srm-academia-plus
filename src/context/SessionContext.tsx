@@ -73,11 +73,21 @@ export interface LiveSyncEvent {
   snapshot: StudentUserResponse;
 }
 
+export type AppTab = 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty';
+
+export interface NavRequest {
+  tab: AppTab;
+  seq: number;
+  skipSectionScroll?: boolean;
+}
+
 interface SessionContextType {
   user: StudentUserResponse | null;
   timetable: TimetableResponse | null;
-  activeTab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty';
-  setActiveTab: (tab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
+  setActiveTabFromScroll: (tab: AppTab) => void;
+  navRequest: NavRequest | null;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   cycleTheme: () => void;
@@ -166,7 +176,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return false;
   });
 
-  const [activeTab, setActiveTabState] = useState<'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty'>('overview');
+  const [activeTab, setActiveTabState] = useState<AppTab>('overview');
+  const [navRequest, setNavRequest] = useState<NavRequest | null>(null);
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = window.localStorage.getItem('cw_theme_v3') as ThemeMode;
@@ -245,24 +256,32 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
-  const setActiveTab = useCallback((tab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty') => {
+  const setActiveTab = useCallback((tab: AppTab) => {
     setActiveTabState(tab);
     setFocusedCourseCode(null);
+    setNavRequest((prev) => ({ tab, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
+  const setActiveTabFromScroll = useCallback((tab: AppTab) => {
+    setActiveTabState(tab);
   }, []);
 
   const openNotesSubject = useCallback((subjectIdOrCode: string) => {
     setActiveTabState('notes');
     setInspectedNotesSubjectId(subjectIdOrCode);
+    setNavRequest((prev) => ({ tab: 'notes', seq: (prev?.seq ?? 0) + 1 }));
   }, []);
 
   const openCourseAttendance = useCallback((courseCode: string) => {
     setActiveTabState('attendance');
     setFocusedCourseCode(courseCode);
+    setNavRequest((prev) => ({ tab: 'attendance', seq: (prev?.seq ?? 0) + 1, skipSectionScroll: true }));
   }, []);
 
   const openCourseMarks = useCallback((courseCode: string) => {
     setActiveTabState('marks');
     setFocusedCourseCode(courseCode);
+    setNavRequest((prev) => ({ tab: 'marks', seq: (prev?.seq ?? 0) + 1, skipSectionScroll: true }));
   }, []);
 
   const openFaculty = useCallback((facultyName: string) => {
@@ -272,6 +291,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       .trim();
     setFacultySearchQuery(cleanName);
     setActiveTabState('faculty');
+    setNavRequest((prev) => ({ tab: 'faculty', seq: (prev?.seq ?? 0) + 1 }));
   }, []);
 
   // Developer simulation state for testing specific dates, times and scenarios (persists in sessionStorage)
@@ -504,6 +524,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         timetable,
         activeTab,
         setActiveTab,
+        setActiveTabFromScroll,
+        navRequest,
         theme,
         setTheme,
         cycleTheme,

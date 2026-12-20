@@ -1,6 +1,6 @@
-import React, { useRef, useEffect } from 'react';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
-import { SessionProvider, useSession } from './context/SessionContext';
+import React, { useEffect, useRef } from 'react';
+import { SessionProvider, useSession, type AppTab } from './context/SessionContext';
+import { useScrollSpy } from './hooks/useScrollSpy';
 import { NotificationProvider } from './context/NotificationContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { SignInBentoView } from './components/views/SignInBentoView';
@@ -26,28 +26,16 @@ export const ORDERED_TABS = [
   'profile'
 ] as const;
 
-// Buttery smooth Apple-grade spring slide without heavy blur hitches
-const pageMotionVariants: Variants = {
-  enter: (dir: number) => ({
-    x: dir > 0 ? 32 : -32,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-    transition: {
-      x: { type: 'spring' as const, stiffness: 380, damping: 34, mass: 0.8 },
-      opacity: { duration: 0.15, ease: 'easeOut' },
-    },
-  },
-  exit: (dir: number) => ({
-    x: dir > 0 ? -32 : 32,
-    opacity: 0,
-    transition: {
-      x: { duration: 0.12, ease: [0.25, 1, 0.5, 1] },
-      opacity: { duration: 0.12, ease: 'easeIn' },
-    },
-  }),
+const SECTION_LABELS: Record<AppTab, string> = {
+  overview: 'at a glance',
+  attendance: 'attendance',
+  timetable: 'timetable',
+  marks: 'marks',
+  notes: 'notes & pyqs',
+  faculty: 'faculty finder',
+  'exam-timetable': 'exam timetable',
+  calendar: 'academic calendar',
+  profile: 'profile',
 };
 
 interface ErrorBoundaryProps {
@@ -99,90 +87,39 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 }
 
 const MainApp: React.FC = () => {
-  const { user, activeTab, setActiveTab, isLoading } = useSession();
+  const { user, activeTab, setActiveTabFromScroll, navRequest, isLoading } = useSession();
+  const lastHandledSeqRef = useRef<number>(0);
 
-  // Track page transition direction
-  const prevTabRef = useRef(activeTab);
-  const prevIndex = ORDERED_TABS.indexOf(prevTabRef.current as any);
-  const currentIndex = ORDERED_TABS.indexOf(activeTab as any);
-  const direction = currentIndex >= prevIndex ? 1 : -1;
+  const { lockToSection } = useScrollSpy<AppTab>({
+    sectionIds: ORDERED_TABS,
+    activeId: activeTab,
+    onActiveChange: setActiveTabFromScroll,
+    enabled: Boolean(user && !isLoading),
+  });
 
+  // Smoothly scroll to the requested section when navigating via navbar or in-page shortcuts
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    prevTabRef.current = activeTab;
-  }, [activeTab]);
+    if (!navRequest || navRequest.seq === lastHandledSeqRef.current) return;
+    lastHandledSeqRef.current = navRequest.seq;
 
-  // Mobile horizontal swipe navigation (buttery smooth with directional spring)
-  const touchStartRef = useRef<{
-    startX: number;
-    startY: number;
-    currentX: number;
-    currentY: number;
-    time: number;
-  } | null>(null);
+    lockToSection(navRequest.tab);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return;
-    const touch = e.touches[0];
-    const target = touch.target as HTMLElement | null;
-
-    // Only exclude active form inputs where dragging selects text or slides
-    if (target && target.closest('input, textarea, select, [contenteditable="true"], [data-no-swipe]')) {
-      touchStartRef.current = null;
+    if (navRequest.skipSectionScroll || typeof document === 'undefined') {
       return;
     }
 
-    touchStartRef.current = {
-      startX: touch.clientX,
-      startY: touch.clientY,
-      currentX: touch.clientX,
-      currentY: touch.clientY,
-      time: Date.now()
-    };
-  };
+    const sectionEl = document.getElementById(`section-${navRequest.tab}`);
+    if (!sectionEl) return;
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!touchStartRef.current || e.touches.length !== 1) return;
-    const touch = e.touches[0];
-    touchStartRef.current.currentX = touch.clientX;
-    touchStartRef.current.currentY = touch.clientY;
-  };
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  const processSwipe = () => {
-    if (!touchStartRef.current) return;
-    const { startX, startY, currentX, currentY, time } = touchStartRef.current;
-    touchStartRef.current = null;
-
-    const deltaX = currentX - startX;
-    const deltaY = currentY - startY;
-    const deltaTime = Date.now() - time;
-
-    // Minimum 38px horizontal flick, predominantly horizontal vs vertical (dx > dy * 1.15), under 600ms
-    if (Math.abs(deltaX) >= 38 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15 && deltaTime < 600) {
-      const currIdx = ORDERED_TABS.indexOf(activeTab as any);
-      if (currIdx === -1) return;
-
-      if (deltaX < 0) {
-        // Swiped Left -> Move forward
-        if (currIdx < ORDERED_TABS.length - 1) {
-          setActiveTab(ORDERED_TABS[currIdx + 1]);
-        }
-      } else {
-        // Swiped Right -> Move backward
-        if (currIdx > 0) {
-          setActiveTab(ORDERED_TABS[currIdx - 1]);
-        }
-      }
-    }
-  };
-
-  const handleTouchEnd = () => {
-    processSwipe();
-  };
-
-  const handleTouchCancel = () => {
-    processSwipe();
-  };
+    sectionEl.scrollIntoView({
+      behavior: prefersReducedMotion ? 'instant' : 'smooth',
+      block: 'start',
+    });
+  }, [navRequest, lockToSection]);
 
   if (isLoading && !user) {
     return (
@@ -201,53 +138,98 @@ const MainApp: React.FC = () => {
     return <SignInBentoView />;
   }
 
-  const renderActiveView = () => {
-    switch (activeTab) {
-      case 'overview':
-        return <AtAGlanceView key="overview" />;
-      case 'attendance':
-        return <AttendanceBentoView key="attendance" />;
-      case 'timetable':
-        return <TimetableBentoView key="timetable" />;
-      case 'marks':
-        return <MarksBentoView key="marks" />;
-      case 'calendar':
-        return <CalendarBentoView key="calendar" />;
-      case 'exam-timetable':
-        return <ExamTimetableBentoView key="exam-timetable" />;
-      case 'notes':
-        return <NotesBentoView key="notes" />;
-      case 'faculty':
-        return <FacultyFinderBentoView key="faculty" />;
-      case 'profile':
-        return <ProfileBentoView key="profile" />;
-      default:
-        return <AtAGlanceView key="default" />;
-    }
-  };
-
   return (
     <AppLayout>
-      <div
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchCancel}
-        className="w-full min-h-[calc(100vh-64px)] overflow-x-clip"
-      >
-        <AnimatePresence mode="wait" custom={direction} initial={false}>
-          <motion.div
-            key={activeTab}
-            custom={direction}
-            variants={pageMotionVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            className="w-full overflow-x-clip"
-          >
-            {renderActiveView()}
-          </motion.div>
-        </AnimatePresence>
+      <div className="w-full overflow-x-clip">
+        <section
+          id="section-overview"
+          data-section="overview"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.overview}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <AtAGlanceView />
+        </section>
+
+        <section
+          id="section-attendance"
+          data-section="attendance"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.attendance}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <AttendanceBentoView />
+        </section>
+
+        <section
+          id="section-timetable"
+          data-section="timetable"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.timetable}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <TimetableBentoView />
+        </section>
+
+        <section
+          id="section-marks"
+          data-section="marks"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.marks}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <MarksBentoView />
+        </section>
+
+        <section
+          id="section-notes"
+          data-section="notes"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.notes}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <NotesBentoView />
+        </section>
+
+        <section
+          id="section-faculty"
+          data-section="faculty"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.faculty}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <FacultyFinderBentoView />
+        </section>
+
+        <section
+          id="section-exam-timetable"
+          data-section="exam-timetable"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS['exam-timetable']}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <ExamTimetableBentoView />
+        </section>
+
+        <section
+          id="section-calendar"
+          data-section="calendar"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.calendar}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <CalendarBentoView />
+        </section>
+
+        <section
+          id="section-profile"
+          data-section="profile"
+          tabIndex={-1}
+          aria-label={SECTION_LABELS.profile}
+          className="w-full scroll-mt-16 focus:outline-none"
+        >
+          <ProfileBentoView />
+        </section>
       </div>
     </AppLayout>
   );

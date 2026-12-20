@@ -59,6 +59,12 @@ describe('Living Overview, Attendance, Timetable & Marks Bento Views Suite', () 
       expect(html).toContain('study material &amp; past papers');
       expect(html).toContain('faculty finder');
       expect(html).toContain('academic milestones');
+
+      // Combined side-by-side spotlight card
+      expect(html).toContain('data-testid="combined-spotlight-card"');
+      expect(html).toContain('attendance margin spotlight');
+      expect(html).toContain('internal marks spotlight');
+      expect(html).toContain('lg:grid-cols-2');
     });
   });
 

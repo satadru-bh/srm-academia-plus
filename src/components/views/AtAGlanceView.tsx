@@ -145,7 +145,7 @@ export const AtAGlanceView: React.FC = () => {
   const studentFirstName = (user.profile.name || 'student').toLowerCase().split(' ')[0];
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 pb-48 max-w-7xl mx-auto w-full space-y-5">
+    <div className="p-4 sm:p-6 lg:p-8 pb-6 sm:pb-8 max-w-7xl mx-auto w-full space-y-5">
       {/* Interlocking Bento Grid with grid-auto-flow: dense */}
       <StaggerContainer className="grid grid-cols-12 gap-5 [grid-auto-flow:dense]">
         
@@ -533,177 +533,204 @@ export const AtAGlanceView: React.FC = () => {
           </InteractiveBentoCard>
         </StaggerItem>
 
-        {/* 7. Attendance Margin Spotlight */}
-        {attentionCourses.length > 0 && (
+        {/* 7. Combined Spotlight Card: Attendance Margin & Internal Marks Side by Side */}
+        {(attentionCourses.length > 0 || attentionMarksCourses.length > 0) && (
           <StaggerItem className="col-span-12">
             <InteractiveBentoCard className="w-full h-full p-6 sm:p-8" enableTilt={false}>
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
-                <div>
-                  <h2 className="text-base font-bold lowercase text-[#111111] dark:text-[#FAFAFA]">
-                    attendance margin spotlight
-                  </h2>
-                  <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
-                    courses closest to the 75% cutoff threshold
-                  </p>
-                </div>
-                <SpringPress
-                  onClick={() => setActiveTab('attendance')}
-                  className="text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center space-x-1 transition-colors cursor-pointer group"
-                >
-                  <span className="lowercase">all subjects ({user.attendance.length})</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </SpringPress>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {attentionCourses.map((c) => {
-                  const isDanger = c.attendancePercent < 75;
-                  const isBorderline = c.attendancePercent >= 75 && c.attendancePercent < 80;
-                  const marginLabel = isDanger 
-                    ? `${c.marginInfo.required} needed` 
-                    : (c.marginInfo.margin > 0 ? `+${c.marginInfo.margin} margin` : '0 margin');
-
-                  return (
-                    <div
-                      key={c.courseCode}
-                      onClick={() => openCourseAttendance(c.courseCode)}
-                      className={`p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border transition-all cursor-pointer hover:border-black/20 dark:hover:border-white/20 hover:scale-[1.01] active:scale-[0.99] ${
-                        isDanger 
-                          ? 'border-rose-500/20 glow-rose' 
-                          : isBorderline 
-                          ? 'border-amber-500/20 glow-amber' 
-                          : 'border-black/[0.06] dark:border-white/[0.06]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
-                          {c.courseCode}
-                        </span>
-                        <span className={`text-sm font-extrabold tabular-nums ${
-                          isDanger ? 'text-rose-500 dark:text-rose-400' : 'text-[#111111] dark:text-[#FAFAFA]'
-                        }`}>
-                          <AnimatedNumber value={c.attendancePercent} decimals={1} suffix="%" />
-                        </span>
+              <div
+                data-testid="combined-spotlight-card"
+                className={`grid grid-cols-1 ${
+                  attentionCourses.length > 0 && attentionMarksCourses.length > 0
+                    ? 'lg:grid-cols-2 gap-6 lg:gap-0'
+                    : ''
+                }`}
+              >
+                {/* Left Column: Attendance Margin Spotlight */}
+                {attentionCourses.length > 0 && (
+                  <div
+                    className={`flex flex-col min-w-0 ${
+                      attentionMarksCourses.length > 0 ? 'lg:pr-7' : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3 pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+                      <div className="min-w-0">
+                        <h2 className="text-base font-bold lowercase text-[#111111] dark:text-[#FAFAFA]">
+                          attendance margin spotlight
+                        </h2>
+                        <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
+                          courses closest to the 75% cutoff threshold
+                        </p>
                       </div>
-
-                      <div className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase mt-2">
-                        {formatCourseTitle(c.courseTitle)}
-                      </div>
-
-                      <div className="mt-3 pt-3 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-[11px]">
-                        <span className="text-[#71717A] dark:text-[#A1A1AA] tabular-nums">
-                          {c.hoursPresent}/{c.hoursConducted} hrs
-                        </span>
-                        <span className={`font-bold text-xs ${
-                          isDanger 
-                            ? 'text-rose-500 dark:text-rose-400' 
-                            : isBorderline 
-                            ? 'text-amber-500 dark:text-amber-400' 
-                            : 'text-[#111111] dark:text-[#FAFAFA]'
-                        }`}>
-                          {marginLabel}
-                        </span>
-                      </div>
+                      <SpringPress
+                        onClick={() => setActiveTab('attendance')}
+                        className="shrink-0 whitespace-nowrap text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center space-x-1 transition-colors cursor-pointer group pt-0.5"
+                      >
+                        <span className="lowercase">all subjects ({user.attendance.length})</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                      </SpringPress>
                     </div>
-                  );
-                })}
-              </div>
-            </InteractiveBentoCard>
-          </StaggerItem>
-        )}
 
-        {/* 8. Internal Marks Spotlight (Subjects Needing Attention) */}
-        {attentionMarksCourses.length > 0 && (
-          <StaggerItem className="col-span-12">
-            <InteractiveBentoCard className="w-full h-full p-6 sm:p-8" enableTilt={false}>
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
-                <div>
-                  <h2 className="text-base font-bold lowercase text-[#111111] dark:text-[#FAFAFA]">
-                    internal marks spotlight
-                  </h2>
-                  <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
-                    courses with lowest internal score calibration
-                  </p>
-                </div>
-                <SpringPress
-                  onClick={() => setActiveTab('marks')}
-                  className="text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center space-x-1 transition-colors cursor-pointer group"
-                >
-                  <span className="lowercase">all courses ({user.marks.length})</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </SpringPress>
-              </div>
+                    <div className="flex flex-col gap-3 flex-1">
+                      {attentionCourses.map((c) => {
+                        const isDanger = c.attendancePercent < 75;
+                        const isBorderline = c.attendancePercent >= 75 && c.attendancePercent < 80;
+                        const marginLabel = isDanger
+                          ? `${c.marginInfo.required} needed`
+                          : (c.marginInfo.margin > 0 ? `+${c.marginInfo.margin} margin` : '0 margin');
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {attentionMarksCourses.map((m) => {
-                  const isDanger = m.bestGrade.status === 'danger';
-                  const isBorderline = m.bestGrade.status === 'borderline';
-                  const gradeCode = m.bestGrade.grade;
-                  const req = m.bestGrade.requirement75ForBestGrade;
+                        return (
+                          <div
+                            key={c.courseCode}
+                            onClick={() => openCourseAttendance(c.courseCode)}
+                            className={`flex-1 p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border transition-all cursor-pointer flex flex-col justify-between hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.035] dark:hover:bg-white/[0.05] hover:scale-[1.008] active:scale-[0.992] ${
+                              isDanger
+                                ? 'border-rose-500/20 glow-rose'
+                                : isBorderline
+                                ? 'border-amber-500/20 glow-amber'
+                                : 'border-black/[0.06] dark:border-white/[0.06]'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+                                  {c.courseCode}
+                                </span>
+                                <div className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase mt-2">
+                                  {formatCourseTitle(c.courseTitle)}
+                                </div>
+                              </div>
+                              <span
+                                className={`shrink-0 text-base font-extrabold tabular-nums leading-none pt-0.5 ${
+                                  isDanger ? 'text-rose-500 dark:text-rose-400' : 'text-[#111111] dark:text-[#FAFAFA]'
+                                }`}
+                              >
+                                <AnimatedNumber value={c.attendancePercent} decimals={1} suffix="%" />
+                              </span>
+                            </div>
 
-                  return (
-                    <div
-                      key={m.courseCode}
-                      onClick={() => openCourseMarks(m.courseCode)}
-                      className={`p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04] transition-all cursor-pointer hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:scale-[1.01] active:scale-[0.99] shadow-xs dark:shadow-md ${
-                        isDanger 
-                          ? 'glow-rose' 
-                          : isBorderline 
-                          ? 'glow-amber' 
-                          : ''
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center space-x-1.5">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
-                            {m.courseCode}
-                          </span>
-                          <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA]">
-                            {m.credits} cr
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA] lowercase">
-                          grade {gradeCode.toLowerCase()}
-                        </span>
-                      </div>
-
-                      <div className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase mt-2">
-                        {formatCourseTitle(m.courseTitle)}
-                      </div>
-
-                      {/* Score Bar */}
-                      <div className="mt-3 space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-[#111111] dark:text-[#FAFAFA] tabular-nums">
-                            {m.totalScore} / {m.maxTotalScore}
-                          </span>
-                          <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] tabular-nums">
-                            <AnimatedNumber value={m.percentage} decimals={1} suffix="% internal" />
-                          </span>
-                        </div>
-                        <AnimatedProgressBar
-                          value={m.percentage}
-                          max={100}
-                          colorClass={
-                            m.percentage >= 75
-                              ? 'bg-emerald-500 dark:bg-emerald-400'
-                              : m.percentage >= 50
-                              ? 'bg-amber-500 dark:bg-amber-400'
-                              : 'bg-rose-500 dark:bg-rose-400'
-                          }
-                          className="h-1.5"
-                        />
-                      </div>
-
-                      <div className="mt-3 pt-2.5 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-[10px] text-[#71717A] dark:text-[#A1A1AA]">
-                        <span className="lowercase">best: {m.bestGrade.bestPossibleTotal}/100</span>
-                        <span className="font-bold text-[#111111] dark:text-[#FAFAFA] tabular-nums lowercase">
-                          {req.displayText}
-                        </span>
-                      </div>
+                            <div className="mt-3 pt-2.5 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-[11px]">
+                              <span className="text-[#71717A] dark:text-[#A1A1AA] tabular-nums">
+                                {c.hoursPresent}/{c.hoursConducted} hrs
+                              </span>
+                              <span
+                                className={`font-bold text-xs ${
+                                  isDanger
+                                    ? 'text-rose-500 dark:text-rose-400'
+                                    : isBorderline
+                                    ? 'text-amber-500 dark:text-amber-400'
+                                    : 'text-[#111111] dark:text-[#FAFAFA]'
+                                }`}
+                              >
+                                {marginLabel}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                  </div>
+                )}
+
+                {/* Right Column: Internal Marks Spotlight */}
+                {attentionMarksCourses.length > 0 && (
+                  <div
+                    className={`flex flex-col min-w-0 ${
+                      attentionCourses.length > 0
+                        ? 'pt-6 lg:pt-0 lg:pl-7 border-t lg:border-t-0 lg:border-l border-black/[0.06] dark:border-white/[0.06]'
+                        : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3 pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+                      <div className="min-w-0">
+                        <h2 className="text-base font-bold lowercase text-[#111111] dark:text-[#FAFAFA]">
+                          internal marks spotlight
+                        </h2>
+                        <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
+                          courses with lowest internal score calibration
+                        </p>
+                      </div>
+                      <SpringPress
+                        onClick={() => setActiveTab('marks')}
+                        className="shrink-0 whitespace-nowrap text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center space-x-1 transition-colors cursor-pointer group pt-0.5"
+                      >
+                        <span className="lowercase">all courses ({user.marks.length})</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                      </SpringPress>
+                    </div>
+
+                    <div className="flex flex-col gap-3 flex-1">
+                      {attentionMarksCourses.map((m) => {
+                        const isDanger = m.bestGrade.status === 'danger';
+                        const isBorderline = m.bestGrade.status === 'borderline';
+                        const gradeCode = m.bestGrade.grade;
+                        const req = m.bestGrade.requirement75ForBestGrade;
+
+                        return (
+                          <div
+                            key={m.courseCode}
+                            onClick={() => openCourseMarks(m.courseCode)}
+                            className={`flex-1 p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border transition-all cursor-pointer flex flex-col justify-between hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.035] dark:hover:bg-white/[0.05] hover:scale-[1.008] active:scale-[0.992] ${
+                              isDanger
+                                ? 'border-rose-500/20 glow-rose'
+                                : isBorderline
+                                ? 'border-amber-500/20 glow-amber'
+                                : 'border-black/[0.06] dark:border-white/[0.06]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center space-x-1.5 min-w-0">
+                                <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+                                  {m.courseCode}
+                                </span>
+                                <span className="shrink-0 text-[10px] text-[#71717A] dark:text-[#A1A1AA]">
+                                  {m.credits} cr
+                                </span>
+                              </div>
+                              <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA] lowercase">
+                                grade {gradeCode.toLowerCase()}
+                              </span>
+                            </div>
+
+                            <div className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase mt-2">
+                              {formatCourseTitle(m.courseTitle)}
+                            </div>
+
+                            {/* Score Bar */}
+                            <div className="mt-2.5 space-y-1">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-bold text-[#111111] dark:text-[#FAFAFA] tabular-nums">
+                                  {m.totalScore} / {m.maxTotalScore}
+                                </span>
+                                <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] tabular-nums">
+                                  <AnimatedNumber value={m.percentage} decimals={1} suffix="% internal" />
+                                </span>
+                              </div>
+                              <AnimatedProgressBar
+                                value={m.percentage}
+                                max={100}
+                                colorClass={
+                                  m.percentage >= 75
+                                    ? 'bg-emerald-500 dark:bg-emerald-400'
+                                    : m.percentage >= 50
+                                    ? 'bg-amber-500 dark:bg-amber-400'
+                                    : 'bg-rose-500 dark:bg-rose-400'
+                                }
+                                className="h-1.5"
+                              />
+                            </div>
+
+                            <div className="mt-2.5 pt-2.5 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between gap-2 text-[10px] text-[#71717A] dark:text-[#A1A1AA]">
+                              <span className="lowercase shrink-0">best: {m.bestGrade.bestPossibleTotal}/100</span>
+                              <span className="font-bold text-[#111111] dark:text-[#FAFAFA] tabular-nums lowercase truncate">
+                                {req.displayText}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </InteractiveBentoCard>
           </StaggerItem>

@@ -178,6 +178,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
               variants={itemVariants}
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.14, ease: LUXURY_EASE }}
+              aria-current={isSelected ? 'true' : undefined}
               onClick={() => {
                 setActiveTab(item.id);
                 setIsMenuOpen(false);
@@ -271,6 +272,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
                 <motion.button
                   role="tab"
                   aria-selected={isActive}
+                  aria-current={isActive ? 'true' : undefined}
                   aria-label={item.label}
                   onClick={() => {
                     setActiveTab(item.id);

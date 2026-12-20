@@ -62,7 +62,7 @@ export const ProfileBentoView: React.FC = () => {
   const officialEmail = user.profile.email || `${netId}@srmist.edu.in`;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 pb-48 max-w-7xl mx-auto w-full space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 pb-6 sm:pb-8 max-w-7xl mx-auto w-full space-y-6">
       {/* Page Title */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase">

@@ -97,7 +97,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       </header>
 
       {/* Main Page Content with Physical Spring Resistance at Limits */}
-      <main className="w-full pb-32 sm:pb-24">
+      <main className="w-full pb-32 sm:pb-28">
         <WindowScrollResistance>
           {children}
         </WindowScrollResistance>

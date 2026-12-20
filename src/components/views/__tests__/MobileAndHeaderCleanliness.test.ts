@@ -72,9 +72,19 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(signIn).toContain('src="/logo.png"');
   });
 
-  it('App uses snappy mode="wait" transition without layout thrashing', () => {
+  it('App renders all sections continuously in order with scrollspy and smooth section navigation', () => {
     const appTsx = fs.readFileSync(path.resolve(__dirname, '../../../App.tsx'), 'utf-8');
-    expect(appTsx).toContain('mode="wait"');
+    expect(appTsx).toContain('useScrollSpy');
+    expect(appTsx).toContain('id="section-overview"');
+    expect(appTsx).toContain('id="section-attendance"');
+    expect(appTsx).toContain('id="section-timetable"');
+    expect(appTsx).toContain('id="section-marks"');
+    expect(appTsx).toContain('id="section-notes"');
+    expect(appTsx).toContain('id="section-faculty"');
+    expect(appTsx).toContain('id="section-exam-timetable"');
+    expect(appTsx).toContain('id="section-calendar"');
+    expect(appTsx).toContain('id="section-profile"');
+    expect(appTsx).toContain('scrollIntoView');
     expect(appTsx).not.toContain('mode="popLayout"');
   });
 
@@ -124,13 +134,12 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(css).not.toMatch(/body\s*\{[^}]*overflow-x:\s*hidden/);
   });
 
-  it('App implements mobile swipe navigation with spring physics and jitter-free layout', () => {
+  it('App preserves ORDERED_TABS and jitter-free overflow-x-clip in continuous scroll layout', () => {
     const appTsx = fs.readFileSync(path.resolve(__dirname, '../../../App.tsx'), 'utf-8');
-    expect(appTsx).toContain('handleTouchStart');
-    expect(appTsx).toContain('handleTouchEnd');
-    expect(appTsx).toContain('handleTouchCancel');
     expect(appTsx).toContain('ORDERED_TABS');
     expect(appTsx).toContain('overflow-x-clip');
+    expect(appTsx).toContain('scroll-mt-16');
+    expect(appTsx).toContain('tabIndex={-1}');
   });
 
   it('purges all user-facing references to campusweb', () => {
