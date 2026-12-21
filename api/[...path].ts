@@ -1,4 +1,4 @@
-import { parseFacultyProfileHtml, isValidFacultySlug } from '../src/utils/facultyProfileParser.ts';
+import { parseFacultyProfileHtml, isValidFacultySlug } from './facultyProfileParser.js';
 
 export const config = {
   runtime: 'edge',
