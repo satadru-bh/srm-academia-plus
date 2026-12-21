@@ -2,7 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallba
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useSession, THEME_LIST, THEME_DETAILS } from '../../context/SessionContext';
-import { formatCourseTitle } from '../../api/grades';
+import { formatCourseTitle, getGradingScheme } from '../../api/grades';
 import { calculateAttendanceMargin } from '../../api/margin';
 import { getAllSubjects, getCatalogueStats, findNotesForCourse } from '../../api/notes';
 import { FACULTY_DIRECTORY } from '../../data/facultyDirectory';
@@ -280,7 +280,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         id: 'action-gpa',
         category: 'quick actions',
         title: 'open gpa predictor',
-        subtitle: 'simulate end-semester score requirements out of 75',
+        subtitle: `simulate end-semester score requirements out of ${getGradingScheme(user?.profile).endSemOutOf}`,
         icon: Calculator,
         badge: 'simulate',
         keywords: ['gpa predictor', 'calculator', 'simulate', 'target', 'end sem', 'calculate'],

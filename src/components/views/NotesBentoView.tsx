@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
@@ -13,7 +13,7 @@ import {
   NoteResource,
   ResourceKind
 } from '../../api/notes';
-import { formatCourseTitle } from '../../api/grades';
+import { formatCourseTitle, isFirstYearStudent } from '../../api/grades';
 import { 
   Search, 
   ChevronRight,
@@ -37,9 +37,28 @@ export const NotesBentoView: React.FC = () => {
   const { user, inspectedNotesSubjectId, setInspectedNotesSubjectId } = useSession();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSemester, setSelectedSemester] = useState<number | 'all' | 'electives'>('all');
-  const [selectedRegulation, setSelectedRegulation] = useState<'all' | '2026' | 'legacy'>('all');
+  const [selectedRegulation, setSelectedRegulation] = useState<'all' | '2026' | 'legacy'>(() =>
+    isFirstYearStudent(user?.profile) ? '2026' : 'all'
+  );
+  const lastStudentKeyRef = useRef<string>(
+    `${user?.profile?.regNo || ''}|${user?.profile?.semester || ''}`
+  );
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies'>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Default to 2026 regulation materials when a first-year student (RA26 / sem 1-2) signs in
+  useEffect(() => {
+    const key = `${user?.profile?.regNo || ''}|${user?.profile?.semester || ''}`;
+    if (key !== lastStudentKeyRef.current) {
+      lastStudentKeyRef.current = key;
+      if (isFirstYearStudent(user?.profile)) {
+        setSelectedRegulation('2026');
+        setSelectedSemester('all');
+      } else {
+        setSelectedRegulation('all');
+      }
+    }
+  }, [user?.profile?.regNo, user?.profile?.semester]);
 
   // Reset pagination when filters change
   useEffect(() => {

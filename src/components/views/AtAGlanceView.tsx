@@ -4,6 +4,7 @@ import { calculateAttendanceMargin } from '../../api/margin';
 import { 
   calculateCreditWeightedGpa, 
   calculateBestPossibleGrade,
+  getGradingScheme,
   inferCourseCredits,
   formatCourseTitle 
 } from '../../api/grades';
@@ -48,10 +49,13 @@ export const AtAGlanceView: React.FC = () => {
   const overallPercent = totalConducted > 0 ? Math.round((totalPresent / totalConducted) * 1000) / 10 : 100;
   const overallMargin = calculateAttendanceMargin(totalConducted, totalPresent);
 
+  // Active regulation grading scheme (50/50 from 100 for RA26 / sem 1-2, 60/40 from 75 otherwise)
+  const gradingScheme = useMemo(() => getGradingScheme(user.profile), [user.profile]);
+
   // Credit-weighted GPA and internal marks aggregate
   const gpaData = useMemo(() => {
-    return calculateCreditWeightedGpa(user.marks);
-  }, [user.marks]);
+    return calculateCreditWeightedGpa(user.marks, 'best-possible', gradingScheme);
+  }, [user.marks, gradingScheme]);
 
   // Today's classes for current Day Order strictly from the authenticated student's timetable
   const activeTimetableDays = timetable?.days ?? {};
@@ -125,8 +129,8 @@ export const AtAGlanceView: React.FC = () => {
     return (user.marks || [])
       .map((m) => {
         const total = typeof m.totalScore === 'number' ? m.totalScore : 0;
-        const maxTotal = typeof m.maxTotalScore === 'number' && m.maxTotalScore > 0 ? m.maxTotalScore : 60;
-        const bestGrade = calculateBestPossibleGrade(m.courseCode, total, maxTotal);
+        const maxTotal = typeof m.maxTotalScore === 'number' && m.maxTotalScore > 0 ? m.maxTotalScore : gradingScheme.internalWeight;
+        const bestGrade = calculateBestPossibleGrade(m.courseCode, total, maxTotal, gradingScheme);
         const credits = inferCourseCredits(m.courseCode, m.credit);
         const percentage = (total / maxTotal) * 100;
         return {
@@ -140,7 +144,7 @@ export const AtAGlanceView: React.FC = () => {
       })
       .sort((a, b) => a.percentage - b.percentage)
       .slice(0, 3);
-  }, [user.marks]);
+  }, [user.marks, gradingScheme]);
 
   const studentFirstName = (user.profile.name || 'student').toLowerCase().split(' ')[0];
 

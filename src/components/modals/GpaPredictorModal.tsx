@@ -5,6 +5,7 @@ import { useSession } from '../../context/SessionContext';
 import { 
   calculateBestPossibleGrade, 
   calculateEndSemRequirement, 
+  getGradingScheme,
   inferCourseCredits, 
   hasEndSemExam,
   formatCourseTitle,
@@ -54,6 +55,7 @@ interface GpaPredictorModalProps {
 
 export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, onClose }) => {
   const { user } = useSession();
+  const gradingScheme = useMemo(() => getGradingScheme(user?.profile), [user?.profile]);
 
   // Initial grades mapped from best possible scenario based on continuous internals
   const initialCourseGrades = useMemo(() => {
@@ -72,7 +74,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
         : (m.marks?.reduce((acc, c) => acc + (c.maxScore || 0), 0) ?? 100);
 
       const hasEndSem = hasEndSemExam(m.courseCode, maxScore);
-      const best = calculateBestPossibleGrade(m.courseCode, totalScore, maxScore);
+      const best = calculateBestPossibleGrade(m.courseCode, totalScore, maxScore, gradingScheme);
 
       map[m.courseCode] = {
         credit,
@@ -85,7 +87,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
     });
 
     return map;
-  }, [user]);
+  }, [user, gradingScheme]);
 
   const [courseState, setCourseState] = useState<Record<string, PredictedCourseEntry>>({});
   const [excludedCourses, setExcludedCourses] = useState<Record<string, boolean>>({});
@@ -128,7 +130,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
         defaultGrade: 'A',
         hasEndSem: true,
         score: 0,
-        maxScore: 60
+        maxScore: gradingScheme.internalWeight
       };
       return {
         ...prev,
@@ -159,7 +161,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
         else if (g === 'B+') g = 'B';
       } else if (pacing === 'ambitious') {
         // Push all to O if achievable, otherwise best achievable
-        const reqForO = calculateEndSemRequirement(data.score, 'O', data.hasEndSem);
+        const reqForO = calculateEndSemRequirement(data.score, 'O', data.hasEndSem, gradingScheme);
         g = reqForO.isAchievable ? 'O' : data.defaultGrade;
       }
 
@@ -306,7 +308,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                   defaultGrade: 'A',
                   hasEndSem: true,
                   score: 0,
-                  maxScore: 60
+                  maxScore: gradingScheme.internalWeight
                 };
 
                 const score = typeof m.totalScore === 'number'
@@ -317,8 +319,8 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                   : (m.marks?.reduce((acc, c) => acc + (c.maxScore || 0), 0) ?? 100);
 
                 const hasEndSem = hasEndSemExam(m.courseCode, max);
-                // Calculate dynamic requirement out of 75 marks for the user's selected grade
-                const req75 = calculateEndSemRequirement(score, current.grade, hasEndSem);
+                // Calculate dynamic end-sem requirement for the student's regulation scale
+                const req75 = calculateEndSemRequirement(score, current.grade, hasEndSem, gradingScheme);
                 const isExcluded = Boolean(excludedCourses[m.courseCode]);
 
                 return (
@@ -435,7 +437,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
 
                           {hasEndSem && req75.isAchievable && !req75.isAlreadySecured && (
                             <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase hidden sm:inline">
-                              ({req75.marksNeededFromEndSem40}/40 converted)
+                              ({req75.marksNeededFromEndSem}/{gradingScheme.endSemWeight} converted)
                             </span>
                           )}
                         </>

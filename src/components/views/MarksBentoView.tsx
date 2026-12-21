@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
 import { 
   calculateBestPossibleGrade, 
+  getGradingScheme,
   inferCourseCredits,
   formatCourseTitle
 } from '../../api/grades';
@@ -41,6 +42,8 @@ export const MarksBentoView: React.FC = () => {
   }, [focusedCourseCode, setFocusedCourseCode]);
 
   if (!user) return null;
+
+  const gradingScheme = getGradingScheme(user.profile);
 
   const toggleExpand = (courseCode: string) => {
     setExpandedCourses((prev) => ({
@@ -94,7 +97,7 @@ export const MarksBentoView: React.FC = () => {
             internal marks & projected grades
           </h1>
           <p className="text-xs sm:text-sm text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1">
-            best possible grades calibrated against srm's 100-mark scale (60 internal + 40 end sem)
+            best possible grades calibrated against srm's 100-mark scale ({gradingScheme.internalWeight} internal + {gradingScheme.endSemWeight} end sem)
           </p>
         </div>
 
@@ -128,8 +131,8 @@ export const MarksBentoView: React.FC = () => {
           const isBelow50 = maxTotalScore > 0 && (totalScore / maxTotalScore) < 0.5;
           // Automatically fetch course credits from source
           const credits = inferCourseCredits(course.courseCode, course.credit);
-          // Calculate best possible scenario grade based on 100-mark SRM scale
-          const bestGrade = calculateBestPossibleGrade(course.courseCode, totalScore, maxTotalScore);
+          // Calculate best possible scenario grade based on student's regulation scale
+          const bestGrade = calculateBestPossibleGrade(course.courseCode, totalScore, maxTotalScore, gradingScheme);
           const req75 = bestGrade.requirement75ForBestGrade;
           const isExpanded = Boolean(expandedCourses[course.courseCode]);
 

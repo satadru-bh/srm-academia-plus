@@ -6,7 +6,11 @@ import {
   hasEndSemExam,
   inferCourseCredits, 
   calculateCreditWeightedGpa,
-  formatCourseTitle
+  formatCourseTitle,
+  isFirstYearStudent,
+  getGradingScheme,
+  GRADING_SCHEME_2021,
+  GRADING_SCHEME_2026
 } from '../grades';
 import { CourseMarks } from '../types';
 
@@ -263,5 +267,77 @@ describe('formatCourseTitle (Dynamic Title Shortener on the Fly)', () => {
 
   it('handles empty and null strings safely', () => {
     expect(formatCourseTitle('')).toBe('');
+  });
+});
+
+describe('first-year 2026 regulation detection and grading scheme (50 internal + 50 end-sem from 100)', () => {
+  it('detects RA26 and semester 1/2 students accurately', () => {
+    expect(isFirstYearStudent({ regNo: 'RA2611003010123', semester: '1' })).toBe(true);
+    expect(isFirstYearStudent({ regNo: 'ra2611003010123', semester: '3' })).toBe(true);
+    expect(isFirstYearStudent({ regNo: 'RA2511033010043', semester: '2' })).toBe(true);
+    expect(isFirstYearStudent({ regNo: 'RA2511033010043', semester: 1 })).toBe(true);
+    expect(isFirstYearStudent({ regNo: 'RA2511033010043', semester: 'Semester 2' })).toBe(true);
+    expect(isFirstYearStudent({ regNo: 'RA2511033010043', semester: 'II' })).toBe(true);
+
+    expect(isFirstYearStudent({ regNo: 'RA2511033010043', semester: '3' })).toBe(false);
+    expect(isFirstYearStudent({ regNo: 'RA2411003010099', semester: '5' })).toBe(false);
+    expect(isFirstYearStudent({ regNo: 'RA2411003010099', semester: '12' })).toBe(false);
+    expect(isFirstYearStudent(null)).toBe(false);
+
+    expect(getGradingScheme({ regNo: 'RA2611003010001', semester: '1' })).toEqual(GRADING_SCHEME_2026);
+    expect(getGradingScheme({ regNo: 'RA2511033010043', semester: '3' })).toEqual(GRADING_SCHEME_2021);
+  });
+
+  it('calculates end-sem requirements out of 100 (50 weight) for 2026 first-year scheme', () => {
+    // 42 / 50 internal -> to reach O (91), need 49 / 50 = 98 / 100
+    const reqO = calculateEndSemRequirement(42, 'O', true, GRADING_SCHEME_2026);
+    expect(reqO.isAchievable).toBe(true);
+    expect(reqO.marksNeededFromEndSem).toBe(49);
+    expect(reqO.requiredMarksOutOf).toBe(98);
+    expect(reqO.displayText).toBe('needs 98 / 100 in end sem');
+
+    // 35 / 50 internal -> to reach O (91), need 56 / 50 = 112 / 100 > 100
+    const reqUnachievable = calculateEndSemRequirement(35, 'O', true, GRADING_SCHEME_2026);
+    expect(reqUnachievable.isAchievable).toBe(false);
+    expect(reqUnachievable.displayText).toBe('> 100 / 100 (not achievable)');
+
+    // 50 / 50 internal -> C (50) already secured
+    const reqSecured = calculateEndSemRequirement(50, 'C', true, GRADING_SCHEME_2026);
+    expect(reqSecured.isAlreadySecured).toBe(true);
+    expect(reqSecured.displayText).toBe('0 / 100 (secured)');
+  });
+
+  it('calculates best-possible grades by adding 50 end-sem marks for first-year theory courses', () => {
+    // 42 / 50 + 50 = 92 / 100 -> O
+    const beee = calculateBestPossibleGrade('26EEE1001T', 42, 50, GRADING_SCHEME_2026);
+    expect(beee.bestPossibleTotal).toBe(92);
+    expect(beee.grade).toBe('O');
+    expect(beee.gradePoint).toBe(10);
+    expect(beee.requirement75ForBestGrade.displayText).toBe('needs 98 / 100 in end sem');
+
+    // 35 / 50 + 50 = 85 / 100 -> A+
+    const chem = calculateBestPossibleGrade('26CYB1002J', 35, 50, GRADING_SCHEME_2026);
+    expect(chem.bestPossibleTotal).toBe(85);
+    expect(chem.grade).toBe('A+');
+    expect(chem.requirement75ForBestGrade.displayText).toBe('needs 92 / 100 in end sem');
+
+    // 100% internal course remains 100% internal
+    const eg = calculateBestPossibleGrade('26MEE1002L', 82, 100, GRADING_SCHEME_2026);
+    expect(eg.hasEndSem).toBe(false);
+    expect(eg.grade).toBe('A+');
+    expect(eg.requirement75ForBestGrade.displayText).toBe('100% internal');
+  });
+
+  it('calculates credit-weighted GPA using the 50/50 scheme when passed', () => {
+    const firstYearCourses: CourseMarks[] = [
+      { courseCode: '26EEE1001T', courseTitle: 'BEEE', totalScore: 42, maxTotalScore: 50, credit: 3, marks: [] },
+      { courseCode: '26CYB1002J', courseTitle: 'Chemistry', totalScore: 35, maxTotalScore: 50, credit: 4, marks: [] }
+    ];
+    // 2026 scheme: (42+50=92 -> O=10)*3 + (35+50=85 -> A+=9)*4 = 30 + 36 = 66 / 7 = 9.43
+    const res26 = calculateCreditWeightedGpa(firstYearCourses, 'best-possible', GRADING_SCHEME_2026);
+    expect(res26.gpa).toBe(9.43);
+    // 2021 scheme: (42+40=82 -> A+=9)*3 + (35+40=75 -> A=8)*4 = 27 + 32 = 59 / 7 = 8.43
+    const res21 = calculateCreditWeightedGpa(firstYearCourses, 'best-possible', GRADING_SCHEME_2021);
+    expect(res21.gpa).toBe(8.43);
   });
 });

@@ -10,13 +10,70 @@ export interface ProjectedGradeResult {
   label: string;
 }
 
+export interface GradingScheme {
+  regulation: '2026' | '2021';
+  internalWeight: number;
+  endSemWeight: number;
+  endSemOutOf: number;
+}
+
+export const GRADING_SCHEME_2021: GradingScheme = {
+  regulation: '2021',
+  internalWeight: 60,
+  endSemWeight: 40,
+  endSemOutOf: 75,
+};
+
+export const GRADING_SCHEME_2026: GradingScheme = {
+  regulation: '2026',
+  internalWeight: 50,
+  endSemWeight: 50,
+  endSemOutOf: 100,
+};
+
+/**
+ * Returns true if the signed-in student is a first-year student
+ * (registration number starting with RA26, or enrolled in semester 1 / 2).
+ */
+export function isFirstYearStudent(
+  profile?: { regNo?: string | null; semester?: number | string | null } | null
+): boolean {
+  if (!profile) return false;
+  const regNo = String(profile.regNo || '').trim().toUpperCase();
+  if (regNo.startsWith('RA26')) return true;
+
+  const semRaw = String(profile.semester ?? '').trim().toLowerCase();
+  const semMatch = semRaw.match(/\d+/);
+  if (semMatch) {
+    const semNum = parseInt(semMatch[0], 10);
+    if (semNum === 1 || semNum === 2) return true;
+  }
+  if (semRaw === 'i' || semRaw === 'ii') return true;
+  return false;
+}
+
+/**
+ * Resolves the active grading scheme for a student profile:
+ * - First-year (RA26 / sem 1 or 2): 50 internal + 50 end-sem (out of 100)
+ * - Others: 60 internal + 40 end-sem (out of 75)
+ */
+export function getGradingScheme(
+  profile?: { regNo?: string | null; semester?: number | string | null } | null
+): GradingScheme {
+  return isFirstYearStudent(profile) ? GRADING_SCHEME_2026 : GRADING_SCHEME_2021;
+}
+
 export interface EndSemRequirement {
   hasEndSem: boolean;
   targetGrade: string;
   minMarksNeeded: number; // out of 100
   internalScore: number;
-  marksNeededFromEndSem40: number; // out of 40
-  requiredMarksOutOf75: number; // out of 75
+  marksNeededFromEndSem: number; // out of scheme.endSemWeight (40 or 50)
+  requiredMarksOutOf: number; // out of scheme.endSemOutOf (75 or 100)
+  endSemWeight: number; // 40 or 50
+  endSemOutOf: number; // 75 or 100
+  marksNeededFromEndSem40: number; // legacy alias for marksNeededFromEndSem
+  requiredMarksOutOf75: number; // legacy alias for requiredMarksOutOf
   isAchievable: boolean;
   isAlreadySecured: boolean;
   displayText: string;
@@ -147,21 +204,17 @@ export function hasEndSemExam(courseCode: string, maxTotalScore?: number): boole
 }
 
 /**
- * Calculates the required marks out of 75 in the end-semester exam
- * to achieve a specified target grade (out of 100).
- * 
- * Formula:
- *   - Target total out of 100: T = GRADE_MIN_MARKS[targetGrade]
- *   - Internal score out of 60: I = internalScore
- *   - Marks needed from 40: E_40 = max(0, T - I)
- *   - Converted to 75 scale: E_75 = ceil(E_40 * (75 / 40)) = ceil(E_40 * 1.875)
+ * Calculates the required marks in the end-semester exam (out of 75 for 60/40,
+ * or out of 100 for 50/50 first-year scheme) to achieve a specified target grade.
  */
 export function calculateEndSemRequirement(
   internalScore: number,
   targetGrade: string,
-  hasEndSem = true
+  hasEndSem = true,
+  scheme: GradingScheme = GRADING_SCHEME_2021
 ): EndSemRequirement {
   const target = GRADE_MIN_MARKS[targetGrade] ?? 50;
+  const { endSemWeight, endSemOutOf } = scheme;
 
   if (!hasEndSem) {
     return {
@@ -169,6 +222,10 @@ export function calculateEndSemRequirement(
       targetGrade,
       minMarksNeeded: target,
       internalScore,
+      marksNeededFromEndSem: 0,
+      requiredMarksOutOf: 0,
+      endSemWeight,
+      endSemOutOf,
       marksNeededFromEndSem40: 0,
       requiredMarksOutOf75: 0,
       isAchievable: true,
@@ -177,34 +234,43 @@ export function calculateEndSemRequirement(
     };
   }
 
-  const marksNeededFromEndSem40 = Math.max(0, target - internalScore);
-  const requiredMarksOutOf75 = Math.ceil(marksNeededFromEndSem40 * 1.875);
+  const marksNeededFromEndSem = Math.max(0, target - internalScore);
+  const scaleFactor = endSemOutOf / endSemWeight;
+  const requiredMarksOutOf = Math.ceil(marksNeededFromEndSem * scaleFactor);
 
-  if (marksNeededFromEndSem40 <= 0) {
+  if (marksNeededFromEndSem <= 0) {
     return {
       hasEndSem: true,
       targetGrade,
       minMarksNeeded: target,
       internalScore,
+      marksNeededFromEndSem: 0,
+      requiredMarksOutOf: 0,
+      endSemWeight,
+      endSemOutOf,
       marksNeededFromEndSem40: 0,
       requiredMarksOutOf75: 0,
       isAchievable: true,
       isAlreadySecured: true,
-      displayText: '0 / 75 (secured)'
+      displayText: `0 / ${endSemOutOf} (secured)`
     };
   }
 
-  if (requiredMarksOutOf75 > 75) {
+  if (requiredMarksOutOf > endSemOutOf) {
     return {
       hasEndSem: true,
       targetGrade,
       minMarksNeeded: target,
       internalScore,
-      marksNeededFromEndSem40,
-      requiredMarksOutOf75,
+      marksNeededFromEndSem,
+      requiredMarksOutOf,
+      endSemWeight,
+      endSemOutOf,
+      marksNeededFromEndSem40: marksNeededFromEndSem,
+      requiredMarksOutOf75: requiredMarksOutOf,
       isAchievable: false,
       isAlreadySecured: false,
-      displayText: `> 75 / 75 (not achievable)`
+      displayText: `> ${endSemOutOf} / ${endSemOutOf} (not achievable)`
     };
   }
 
@@ -213,31 +279,35 @@ export function calculateEndSemRequirement(
     targetGrade,
     minMarksNeeded: target,
     internalScore,
-    marksNeededFromEndSem40,
-    requiredMarksOutOf75,
+    marksNeededFromEndSem,
+    requiredMarksOutOf,
+    endSemWeight,
+    endSemOutOf,
+    marksNeededFromEndSem40: marksNeededFromEndSem,
+    requiredMarksOutOf75: requiredMarksOutOf,
     isAchievable: true,
     isAlreadySecured: false,
-    displayText: `needs ${requiredMarksOutOf75} / 75 in end sem`
+    displayText: `needs ${requiredMarksOutOf} / ${endSemOutOf} in end sem`
   };
 }
 
 /**
  * Calculates the best POSSIBLE scenario grade for a course:
- * - 60 internal + 40 end-sem: student can score 75/75 in end sem (40/40),
- *   yielding best possible total = internalScore + 40 (out of 100).
- * - 100% internal: best possible total = internalScore + remaining (up to 100).
- * Decided strictly on marks out of 100 using SRM's official 10-point scale.
+ * - Standard (60/40): internalScore + 40 (from 75/75 end sem)
+ * - First-year 2026 (50/50): internalScore + 50 (from 100/100 end sem)
+ * - 100% internal: internalScore + remaining (up to 100)
  */
 export function calculateBestPossibleGrade(
   courseCode: string,
   internalScore: number,
-  maxInternalScore: number
+  maxInternalScore: number,
+  scheme: GradingScheme = GRADING_SCHEME_2021
 ): BestPossibleGradeResult {
   const hasEndSem = hasEndSemExam(courseCode, maxInternalScore);
 
   let bestPossibleTotal: number;
   if (hasEndSem) {
-    bestPossibleTotal = Math.min(100, Math.round((internalScore + 40) * 10) / 10);
+    bestPossibleTotal = Math.min(100, Math.round((internalScore + scheme.endSemWeight) * 10) / 10);
   } else {
     const remaining = Math.max(0, 100 - maxInternalScore);
     bestPossibleTotal = Math.min(100, Math.round((internalScore + remaining) * 10) / 10);
@@ -285,7 +355,7 @@ export function calculateBestPossibleGrade(
     label = 'needs recovery';
   }
 
-  const req = calculateEndSemRequirement(internalScore, grade, hasEndSem);
+  const req = calculateEndSemRequirement(internalScore, grade, hasEndSem, scheme);
 
   return {
     grade,
@@ -303,7 +373,12 @@ export function calculateBestPossibleGrade(
 /**
  * Calculates continuous evaluation projected grade on raw percentage.
  */
-export function calculateProjectedGrade(score: number, maxScore: number, courseCode = ''): ProjectedGradeResult {
+export function calculateProjectedGrade(
+  score: number,
+  maxScore: number,
+  courseCode = '',
+  scheme: GradingScheme = GRADING_SCHEME_2021
+): ProjectedGradeResult {
   if (maxScore <= 0) {
     return {
       grade: 'O',
@@ -319,7 +394,7 @@ export function calculateProjectedGrade(score: number, maxScore: number, courseC
   const rawPercentage = (score / maxScore) * 100;
   const projectedScore = Math.round(rawPercentage * 10) / 10;
   const hasEndSem = hasEndSemExam(courseCode, maxScore);
-  const best = calculateBestPossibleGrade(courseCode, score, maxScore);
+  const best = calculateBestPossibleGrade(courseCode, score, maxScore, scheme);
 
   let grade: 'O' | 'A+' | 'A' | 'B+' | 'B' | 'C' | 'F' = 'F';
   let gradePoint = 0;
@@ -380,7 +455,8 @@ export function calculateProjectedGrade(score: number, maxScore: number, courseC
  */
 export function calculateCreditWeightedGpa(
   courseMarksList: CourseMarks[],
-  mode: 'best-possible' | 'current-ratio' = 'best-possible'
+  mode: 'best-possible' | 'current-ratio' = 'best-possible',
+  scheme: GradingScheme = GRADING_SCHEME_2021
 ): CreditWeightedGpaResult {
   if (!courseMarksList || courseMarksList.length === 0) {
     return {
@@ -413,19 +489,19 @@ export function calculateCreditWeightedGpa(
     let bestPossibleTotal: number;
 
     if (mode === 'best-possible') {
-      const best = calculateBestPossibleGrade(c.courseCode, score, maxScore);
+      const best = calculateBestPossibleGrade(c.courseCode, score, maxScore, scheme);
       grade = best.grade;
       gradePoint = best.gradePoint;
       bestPossibleTotal = best.bestPossibleTotal;
     } else {
       bestPossibleTotal = percentage;
-      const proj = calculateProjectedGrade(score, maxScore, c.courseCode);
+      const proj = calculateProjectedGrade(score, maxScore, c.courseCode, scheme);
       grade = proj.grade;
       gradePoint = proj.gradePoint;
     }
 
     const weightedPoints = gradePoint * credits;
-    const endSemReq = calculateEndSemRequirement(score, grade, hasEndSem);
+    const endSemReq = calculateEndSemRequirement(score, grade, hasEndSem, scheme);
 
     aggregateScore += score;
     aggregateMax += maxScore;
