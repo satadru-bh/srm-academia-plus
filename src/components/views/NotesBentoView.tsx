@@ -5,10 +5,14 @@ import { useSession } from '../../context/SessionContext';
 import { 
   searchNotes, 
   getAllSubjects,
+  getCatalogueStats,
   findNotesForCourse,
   formatResourceTitle,
+  getExternalResourceUrl,
+  getExternalResourceLabel,
   SubjectCatalogue, 
-  NoteResource 
+  NoteResource,
+  ResourceKind
 } from '../../api/notes';
 import { formatCourseTitle } from '../../api/grades';
 import { 
@@ -29,15 +33,26 @@ import {
   GlidingTabItem,
 } from '../common/motion';
 
+const PAGE_SIZE = 48;
+
 export const NotesBentoView: React.FC = () => {
   const { user, inspectedNotesSubjectId, setInspectedNotesSubjectId } = useSession();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSemester, setSelectedSemester] = useState<number | 'all'>('all');
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'notes' | 'papers' | 'syllabus'>('all');
+  const [selectedRegulation, setSelectedRegulation] = useState<'all' | '2026' | 'legacy'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies'>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const stats = useMemo(() => getCatalogueStats(), []);
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [searchQuery, selectedSemester, selectedRegulation, selectedCategory]);
 
   // Currently inspected subject in the File Explorer modal
   const [inspectedSubject, setInspectedSubject] = useState<SubjectCatalogue | null>(null);
-  const [inspectedSubFilter, setInspectedSubFilter] = useState<'all' | 'notes' | 'papers' | 'syllabus'>('all');
+  const [inspectedSubFilter, setInspectedSubFilter] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies'>('all');
   const [inspectedSearch, setInspectedSearch] = useState('');
 
   // Automatically open inspected subject when targeted externally (from Ctrl+K, Glance tile, etc.)
@@ -67,7 +82,7 @@ export const NotesBentoView: React.FC = () => {
     isOpen: boolean;
     title: string;
     subjectName: string;
-    resourceKind: 'note' | 'paper' | 'syllabus';
+    resourceKind: ResourceKind;
     url: string;
   }>({
     isOpen: false,
@@ -81,7 +96,7 @@ export const NotesBentoView: React.FC = () => {
     title: string, 
     subjectName: string, 
     url: string, 
-    resourceKind: 'note' | 'paper' | 'syllabus' = 'note'
+    resourceKind: ResourceKind = 'note'
   ) => {
     setViewerState({
       isOpen: true,
@@ -127,8 +142,12 @@ export const NotesBentoView: React.FC = () => {
 
   // 2. Filtered catalogue of all subjects
   const filteredSubjects = useMemo(() => {
-    return searchNotes(searchQuery, selectedSemester, selectedCategory);
-  }, [searchQuery, selectedSemester, selectedCategory]);
+    return searchNotes(searchQuery, selectedSemester, selectedCategory, selectedRegulation);
+  }, [searchQuery, selectedSemester, selectedCategory, selectedRegulation]);
+
+  const displayedSubjects = useMemo(() => {
+    return filteredSubjects.slice(0, visibleCount);
+  }, [filteredSubjects, visibleCount]);
 
   // 3. Files of the inspected subject filtered by type & local search
   const inspectedFiles = useMemo(() => {
@@ -136,7 +155,7 @@ export const NotesBentoView: React.FC = () => {
 
     const list: Array<{
       file: NoteResource;
-      kind: 'note' | 'paper' | 'syllabus';
+      kind: ResourceKind;
       formattedTitle: string;
     }> = [];
 
@@ -158,6 +177,12 @@ export const NotesBentoView: React.FC = () => {
       });
     }
 
+    if (inspectedSubFilter === 'all' || inspectedSubFilter === 'strategies') {
+      (inspectedSubject.strategies || []).forEach((f) => {
+        list.push({ file: f, kind: 'strategy', formattedTitle: formatResourceTitle(f.name, 'strategy') });
+      });
+    }
+
     if (!inspectedSearch.trim()) return list;
 
     const q = inspectedSearch.trim().toLowerCase();
@@ -173,7 +198,9 @@ export const NotesBentoView: React.FC = () => {
             <span className="p-1 rounded-md bg-black/5 dark:bg-white/5">
               <BookOpen className="w-3.5 h-3.5" />
             </span>
-            <span>academic intelligence • 98 subjects • 838 files</span>
+            <span>
+              academic intelligence • {stats.totalSubjects} subjects • {stats.totalFiles} files • {stats.reg26Subjects} reg 2026
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase">
             notes & past papers
@@ -211,7 +238,8 @@ export const NotesBentoView: React.FC = () => {
               { id: 'all', label: 'all resources' },
               { id: 'notes', label: 'notes & ppts' },
               { id: 'papers', label: 'past papers' },
-              { id: 'syllabus', label: 'syllabus' }
+              { id: 'syllabus', label: 'syllabus' },
+              { id: 'strategies', label: 'strategies' }
             ].map((cat) => (
               <GlidingTabItem key={cat.id} tabKey={cat.id}>
                 <SpringPress
@@ -229,47 +257,84 @@ export const NotesBentoView: React.FC = () => {
           </GlidingTabGroup>
         </div>
 
-        {/* Semester Chips */}
-        <div className="overflow-x-auto max-w-full">
-          <GlidingTabGroup
-            activeKey={String(selectedSemester)}
-            role="tablist"
-            ariaLabel="Semester filter"
-            className="inline-flex items-center space-x-1 p-1 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]"
-            pillClassName="rounded-xl bg-[#FFFFFF] dark:bg-[#131316] shadow-xs"
-          >
-            <GlidingTabItem tabKey="all">
-              <SpringPress
-                onClick={() => setSelectedSemester('all')}
-                className={`px-2.5 py-1 rounded-xl text-xs lowercase whitespace-nowrap transition-colors cursor-pointer ${
-                  selectedSemester === 'all'
-                    ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
-                    : 'text-[#71717A] dark:text-[#A1A1AA]'
-                }`}
-              >
-                <span>all sem</span>
-              </SpringPress>
-            </GlidingTabItem>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-              <GlidingTabItem key={sem} tabKey={String(sem)}>
+        {/* Regulation + Semester Chips */}
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
+          <div className="overflow-x-auto max-w-full">
+            <GlidingTabGroup
+              activeKey={selectedRegulation}
+              role="tablist"
+              ariaLabel="Regulation filter"
+              className="inline-flex items-center space-x-1 p-1 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]"
+              pillClassName="rounded-xl bg-[#FFFFFF] dark:bg-[#131316] shadow-xs"
+            >
+              {[
+                { id: 'all', label: 'all reg' },
+                { id: '2026', label: '2026 reg' }
+              ].map((reg) => (
+                <GlidingTabItem key={reg.id} tabKey={reg.id}>
+                  <SpringPress
+                    onClick={() => {
+                      const next = reg.id as 'all' | '2026';
+                      setSelectedRegulation(next);
+                      if (next === '2026') setSelectedSemester('all');
+                    }}
+                    className={`px-2.5 py-1 rounded-xl text-xs lowercase whitespace-nowrap transition-colors cursor-pointer ${
+                      selectedRegulation === reg.id
+                        ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                        : 'text-[#71717A] dark:text-[#A1A1AA]'
+                    }`}
+                  >
+                    <span>{reg.label}</span>
+                  </SpringPress>
+                </GlidingTabItem>
+              ))}
+            </GlidingTabGroup>
+          </div>
+
+          <div className="overflow-x-auto max-w-full">
+            <GlidingTabGroup
+              activeKey={String(selectedSemester)}
+              role="tablist"
+              ariaLabel="Semester filter"
+              className="inline-flex items-center space-x-1 p-1 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]"
+              pillClassName="rounded-xl bg-[#FFFFFF] dark:bg-[#131316] shadow-xs"
+            >
+              <GlidingTabItem tabKey="all">
                 <SpringPress
-                  onClick={() => setSelectedSemester(sem)}
-                  className={`px-2 py-1 rounded-xl text-xs lowercase transition-colors cursor-pointer ${
-                    selectedSemester === sem
+                  onClick={() => setSelectedSemester('all')}
+                  className={`px-2.5 py-1 rounded-xl text-xs lowercase whitespace-nowrap transition-colors cursor-pointer ${
+                    selectedSemester === 'all'
                       ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
                       : 'text-[#71717A] dark:text-[#A1A1AA]'
                   }`}
                 >
-                  <span>s{sem}</span>
+                  <span>all sem</span>
                 </SpringPress>
               </GlidingTabItem>
-            ))}
-          </GlidingTabGroup>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                <GlidingTabItem key={sem} tabKey={String(sem)}>
+                  <SpringPress
+                    onClick={() => {
+                      setSelectedSemester(sem);
+                      if (sem !== 1) setSelectedRegulation('all');
+                    }}
+                    className={`px-2 py-1 rounded-xl text-xs lowercase transition-colors cursor-pointer ${
+                      selectedSemester === sem
+                        ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                        : 'text-[#71717A] dark:text-[#A1A1AA]'
+                    }`}
+                  >
+                    <span>s{sem}</span>
+                  </SpringPress>
+                </GlidingTabItem>
+              ))}
+            </GlidingTabGroup>
+          </div>
         </div>
       </div>
 
       {/* SECTION 1: Pinned "Enrolled in your semester" Shelf */}
-      {!searchQuery && selectedSemester === 'all' && enrolledSubjectMatches.length > 0 && (
+      {!searchQuery && selectedSemester === 'all' && selectedRegulation === 'all' && enrolledSubjectMatches.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#111111] dark:text-[#FAFAFA] lowercase">
@@ -356,41 +421,69 @@ export const NotesBentoView: React.FC = () => {
             no subjects match your current search query or semester filter.
           </div>
         ) : (
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredSubjects.map((subject) => (
-              <StaggerItem key={subject.id}>
-                <InteractiveBentoCard
-                  onClick={() => {
-                    setInspectedSubject(subject);
-                    setInspectedSubFilter('all');
-                    setInspectedSearch('');
-                  }}
-                  className="p-5 flex flex-col justify-between space-y-3.5 hover:border-black/20 dark:hover:border-white/20 transition-all cursor-pointer group h-full"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
-                        {subject.semester ? `sem ${subject.semester}` : 'core / elective'}
-                      </span>
+          <>
+            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {displayedSubjects.map((subject) => (
+                <StaggerItem key={subject.id}>
+                  <InteractiveBentoCard
+                    onClick={() => {
+                      setInspectedSubject(subject);
+                      setInspectedSubFilter('all');
+                      setInspectedSearch('');
+                    }}
+                    className="p-5 flex flex-col justify-between space-y-3.5 hover:border-black/20 dark:hover:border-white/20 transition-all cursor-pointer group h-full"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] shrink-0">
+                            {subject.semester ? `sem ${subject.semester}` : 'core / elective'}
+                          </span>
+                          {subject.regulation === '2026' && (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#111111] text-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#111111] shrink-0">
+                              2026 reg
+                            </span>
+                          )}
+                          {subject.courseCode && (
+                            <span className="text-[10px] font-medium text-[#71717A] dark:text-[#A1A1AA] truncate">
+                              {subject.courseCode}
+                            </span>
+                          )}
+                        </div>
 
-                      <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA]">
-                        {subject.counts.total} files
-                      </span>
+                        <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] shrink-0">
+                          {subject.counts.total} {subject.counts.total === 1 ? 'file' : 'files'}
+                        </span>
+                      </div>
+
+                      <h3 className="font-bold text-sm text-[#111111] dark:text-[#FAFAFA] lowercase leading-snug group-hover:underline underline-offset-2">
+                        {subject.name}
+                      </h3>
                     </div>
 
-                    <h3 className="font-bold text-sm text-[#111111] dark:text-[#FAFAFA] lowercase leading-snug group-hover:underline underline-offset-2">
-                      {subject.name}
-                    </h3>
-                  </div>
+                    <div className="pt-3 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-xs text-[#71717A] dark:text-[#A1A1AA]">
+                      <span>
+                        {subject.counts.notes} notes • {subject.counts.papers} pyqs
+                        {subject.counts.syllabus > 0 ? ` • ${subject.counts.syllabus} syl` : ''}
+                      </span>
+                      <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </InteractiveBentoCard>
+                </StaggerItem>
+              ))}
+            </StaggerContainer>
 
-                  <div className="pt-3 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-xs text-[#71717A] dark:text-[#A1A1AA]">
-                    <span>{subject.counts.notes} notes • {subject.counts.papers} pyqs</span>
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </InteractiveBentoCard>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
+            {filteredSubjects.length > visibleCount && (
+              <div className="flex justify-center pt-2">
+                <SpringPress
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="px-5 py-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase transition-colors cursor-pointer"
+                >
+                  <span>show more subjects ({filteredSubjects.length - visibleCount} remaining)</span>
+                </SpringPress>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -419,14 +512,24 @@ export const NotesBentoView: React.FC = () => {
               {/* Header */}
               <div className="p-5 sm:p-6 border-b border-black/[0.06] dark:border-white/[0.06] flex items-start justify-between gap-4 shrink-0">
                 <div className="space-y-1">
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {inspectedSubject.semester && (
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
                         semester {inspectedSubject.semester}
                       </span>
                     )}
+                    {inspectedSubject.regulation === '2026' && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#111111] text-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#111111]">
+                        2026 regulation
+                      </span>
+                    )}
+                    {inspectedSubject.courseCode && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA]">
+                        {inspectedSubject.courseCode}
+                      </span>
+                    )}
                     <span className="text-xs text-[#71717A] dark:text-[#A1A1AA]">
-                      {inspectedSubject.counts.total} verified files
+                      {inspectedSubject.counts.total} files
                     </span>
                   </div>
 
@@ -457,7 +560,10 @@ export const NotesBentoView: React.FC = () => {
                     { id: 'all', label: `all (${inspectedSubject.counts.total})` },
                     { id: 'notes', label: `notes (${inspectedSubject.counts.notes})` },
                     { id: 'papers', label: `pyqs (${inspectedSubject.counts.papers})` },
-                    { id: 'syllabus', label: `syllabus (${inspectedSubject.counts.syllabus})` }
+                    { id: 'syllabus', label: `syllabus (${inspectedSubject.counts.syllabus})` },
+                    ...((inspectedSubject.counts.strategies || 0) > 0
+                      ? [{ id: 'strategies', label: `strategies (${inspectedSubject.counts.strategies})` }]
+                      : [])
                   ].map((tab) => (
                     <GlidingTabItem key={tab.id} tabKey={tab.id}>
                       <SpringPress
@@ -511,7 +617,13 @@ export const NotesBentoView: React.FC = () => {
                           </div>
                           <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] flex items-center space-x-2 mt-0.5">
                             <span className="lowercase">
-                              {item.kind === 'note' ? 'lecture resource' : item.kind === 'paper' ? 'university pyq' : 'syllabus'}
+                              {item.kind === 'note'
+                                ? 'lecture resource'
+                                : item.kind === 'paper'
+                                  ? 'university pyq'
+                                  : item.kind === 'strategy'
+                                    ? 'exam strategy'
+                                    : 'syllabus'}
                             </span>
                             {item.file.unit && <span>• unit {item.file.unit}</span>}
                           </div>
@@ -532,11 +644,11 @@ export const NotesBentoView: React.FC = () => {
                           whileHover={{ scale: 1.08 }}
                           whileTap={{ scale: 0.94 }}
                           transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                          href={item.file.url.replace('/preview', '/view')}
+                          href={getExternalResourceUrl(item.file.url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors"
-                          title="Open in Google Drive"
+                          title={getExternalResourceLabel(item.file.url)}
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </motion.a>

@@ -26,6 +26,25 @@ describe('PdfViewerModal', () => {
     expect(html).not.toContain('uppercase tracking-wider');
   });
 
+  it('renders modal with direct thehelpers.tech PDF URL and open pdf label', () => {
+    const pdfUrl = 'https://files.thehelpers.tech/Semester%201/BEEE%20(2026%20Regulation)/PYQs/CT2%202026%20Set%20A.pdf';
+    const html = renderToString(
+      React.createElement(PdfViewerModal, {
+        isOpen: true,
+        onClose: () => {},
+        title: 'CT2 2026 Set A',
+        subjectName: 'Basic Electrical and Electronics Engineering',
+        resourceKind: 'paper',
+        url: pdfUrl
+      })
+    );
+
+    expect(html).toContain('CT2 2026 Set A');
+    expect(html).toContain(pdfUrl);
+    expect(html).toContain('open pdf');
+    expect(html).not.toContain('open in drive');
+  });
+
   it('renders null when isOpen is false', () => {
     const html = renderToString(
       React.createElement(PdfViewerModal, {

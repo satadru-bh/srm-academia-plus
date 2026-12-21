@@ -15,28 +15,58 @@ export interface NoteResource {
   publisher?: string | null;
 }
 
+export type ResourceKind = 'note' | 'paper' | 'syllabus' | 'strategy';
+
 export interface SubjectCatalogue {
   id: string;
   name: string;
   semester: number | null;
+  regulation?: '2026' | 'legacy';
+  courseCode?: string;
   notes: NoteResource[];
   papers: NoteResource[];
   syllabus: NoteResource[];
+  strategies?: NoteResource[];
   counts: {
     notes: number;
     papers: number;
     syllabus: number;
+    strategies?: number;
     total: number;
   };
 }
 
 export interface NotesCatalogueData {
   updatedAt: string;
+  source?: string;
   totalSubjects: number;
+  totalFiles?: number;
+  uniqueFiles?: number;
+  reg26Subjects?: number;
   subjects: SubjectCatalogue[];
 }
 
 const catalogue: NotesCatalogueData = notesData as NotesCatalogueData;
+
+/**
+ * Returns aggregate catalogue statistics computed from the loaded dataset
+ */
+export function getCatalogueStats() {
+  const subjects = catalogue.subjects || [];
+  const totalFiles =
+    catalogue.totalFiles ??
+    subjects.reduce((acc, s) => acc + (s.counts?.total || 0), 0);
+  const reg26Subjects =
+    catalogue.reg26Subjects ??
+    subjects.filter((s) => s.regulation === '2026').length;
+  return {
+    totalSubjects: subjects.length,
+    totalFiles,
+    uniqueFiles: catalogue.uniqueFiles ?? totalFiles,
+    reg26Subjects,
+    updatedAt: catalogue.updatedAt,
+  };
+}
 
 /**
  * Returns all catalogued subjects across all semesters
@@ -69,32 +99,47 @@ function normalizeText(text: string): string {
 export function searchNotes(
   query: string,
   semester?: number | 'all',
-  category?: 'all' | 'notes' | 'papers' | 'syllabus'
+  category?: 'all' | 'notes' | 'papers' | 'syllabus' | 'strategies',
+  regulation?: 'all' | '2026' | 'legacy'
 ): SubjectCatalogue[] {
   const normQuery = normalizeText(query);
   const tokens = normQuery ? normQuery.split(' ').filter(Boolean) : [];
 
   return catalogue.subjects.filter((subject) => {
-    // 1. Filter by semester
+    // 1. Filter by regulation
+    if (regulation && regulation !== 'all') {
+      const subReg = subject.regulation || 'legacy';
+      if (subReg !== regulation) return false;
+    }
+
+    // 2. Filter by semester
     if (typeof semester === 'number') {
       if (subject.semester !== semester) return false;
     }
 
-    // 2. Filter by category
+    // 3. Filter by category
     if (category && category !== 'all') {
       if (category === 'notes' && subject.counts.notes === 0) return false;
       if (category === 'papers' && subject.counts.papers === 0) return false;
       if (category === 'syllabus' && subject.counts.syllabus === 0) return false;
+      if (category === 'strategies' && (subject.counts.strategies || 0) === 0) return false;
     }
 
-    // 3. Match query tokens against subject name, notes titles, and paper names
+    // 4. Match query tokens against subject name, code, regulation, and resource titles
     if (tokens.length === 0) return true;
 
-    const subjectNormName = normalizeText(subject.name);
+    const subjectNormName = normalizeText(
+      [
+        subject.name,
+        subject.courseCode || '',
+        subject.regulation === '2026' ? '2026 regulation reg26' : '',
+      ].join(' ')
+    );
     const allMatches = tokens.every((token) => {
       if (subjectNormName.includes(token)) return true;
       if (subject.notes.some((n) => normalizeText(n.name).includes(token))) return true;
       if (subject.papers.some((p) => normalizeText(p.name).includes(token))) return true;
+      if ((subject.strategies || []).some((st) => normalizeText(st.name).includes(token))) return true;
       return false;
     });
 
@@ -106,11 +151,11 @@ export function searchNotes(
  * Maps known course acronyms and titles to catalogue subject names
  */
 export const COURSE_ALIASES: Record<string, string> = {
-  '21mab201t': 'Transforms and Boundary Value Problems (TBVP)',
-  '21csc201j': 'Data Structures and Algorithms (DSA)',
-  '21csc202j': 'Operating Systems (OS)',
-  '21css201t': 'Computer Organization and Architecture (COA)',
-  '21csc203p': 'Advanced Programming Practice (APP)',
+  '21mab201t': 'Transforms And Boundary Value Problems',
+  '21csc201j': 'Data Structures And Algorithm',
+  '21csc202j': 'Operating Systems',
+  '21css201t': 'Computer Organization And Architecture',
+  '21csc203p': 'Advanced Programming Practice',
   '21lem202t': 'Universal Human Values',
   '21lem201t': 'Professional Ethics'
 };
@@ -122,13 +167,25 @@ export function getCourseCodeForSubject(subjectIdOrName: string): string | undef
   if (!subjectIdOrName) return undefined;
   const norm = normalizeText(subjectIdOrName);
 
-  // 1. Check direct code match in alias keys
+  // 1. Direct catalogue courseCode match (e.g. 2026 regulation subjects)
+  const exactCodeSubject = catalogue.subjects.find(
+    (s) =>
+      s.courseCode &&
+      (s.courseCode.toLowerCase() === subjectIdOrName.trim().toLowerCase() ||
+        s.id === subjectIdOrName ||
+        normalizeText(s.name) === norm)
+  );
+  if (exactCodeSubject?.courseCode) {
+    return exactCodeSubject.courseCode.toUpperCase();
+  }
+
+  // 2. Check direct code match in alias keys
   const upper = subjectIdOrName.trim().toUpperCase();
   if (COURSE_ALIASES[upper.toLowerCase()]) {
     return upper;
   }
 
-  // 2. Match against alias values
+  // 3. Match against alias values
   for (const [code, alias] of Object.entries(COURSE_ALIASES)) {
     const normAlias = normalizeText(alias);
     if (normAlias.includes(norm) || norm.includes(normAlias)) {
@@ -136,7 +193,7 @@ export function getCourseCodeForSubject(subjectIdOrName: string): string | undef
     }
   }
 
-  // 3. Fallback: match by subject name in catalogue
+  // 4. Fallback: match by subject name in catalogue
   const subject = catalogue.subjects.find(
     (s) => s.id === subjectIdOrName || normalizeText(s.name) === norm
   );
@@ -157,22 +214,33 @@ export function getCourseCodeForSubject(subjectIdOrName: string): string | undef
  */
 export function findNotesForCourse(courseCode: string, courseTitle: string): SubjectCatalogue | undefined {
   const codeNorm = courseCode.trim().toLowerCase();
-  
-  // 1. Check direct alias
-  const aliasTarget = COURSE_ALIASES[codeNorm];
-  if (aliasTarget) {
-    const directMatch = catalogue.subjects.find((s) => s.name.toLowerCase() === aliasTarget.toLowerCase());
-    if (directMatch) return directMatch;
+
+  // 1. Exact courseCode match (covers all 55 Regulation 2026 courses)
+  if (codeNorm) {
+    const codeMatch = catalogue.subjects.find(
+      (s) => s.courseCode && s.courseCode.toLowerCase() === codeNorm
+    );
+    if (codeMatch) return codeMatch;
   }
 
-  // 2. Match by course title tokens
+  // 2. Check direct alias (prefer entry with most files if duplicates exist across semesters)
+  const aliasTarget = COURSE_ALIASES[codeNorm];
+  if (aliasTarget) {
+    const normTarget = normalizeText(aliasTarget);
+    const aliasMatches = catalogue.subjects
+      .filter((s) => normalizeText(s.name) === normTarget)
+      .sort((a, b) => b.counts.total - a.counts.total);
+    if (aliasMatches.length > 0) return aliasMatches[0];
+  }
+
+  // 3. Match by course title tokens (tie-break by total files)
   const cleanTitle = normalizeText(courseTitle);
   if (!cleanTitle) return undefined;
 
   const titleTokens = cleanTitle.split(' ').filter((t) => t.length > 2);
 
-  // Score match by token overlap
   let bestScore = 0;
+  let bestCount = -1;
   let bestMatch: SubjectCatalogue | undefined = undefined;
 
   for (const subject of catalogue.subjects) {
@@ -186,8 +254,12 @@ export function findNotesForCourse(courseCode: string, courseTitle: string): Sub
     }
 
     const score = matchedTokens / (titleTokens.length || 1);
-    if (score > 0.5 && score > bestScore) {
+    if (
+      score > 0.5 &&
+      (score > bestScore || (score === bestScore && subject.counts.total > bestCount))
+    ) {
       bestScore = score;
+      bestCount = subject.counts.total;
       bestMatch = subject;
     }
   }
@@ -196,24 +268,33 @@ export function findNotesForCourse(courseCode: string, courseTitle: string): Sub
 }
 
 /**
- * Generates an embeddable Google Drive preview link from fileId or direct URL
+ * Generates an embeddable preview URL from a Drive fileId or preserves direct PDF/Docs/Slides URLs
  */
 export function extractGoogleDrivePreviewUrl(urlOrFileId: string): string {
   if (!urlOrFileId) return '';
 
-  // Direct Cloudflare R2 / PDF stream URLs
-  if (urlOrFileId.includes('.pdf') || urlOrFileId.includes('r2.dev') || urlOrFileId.includes('r2.cloudflarestorage.com')) {
-    return urlOrFileId;
+  const trimmed = urlOrFileId.trim();
+
+  // Preserve direct PDF / R2 / thehelpers / official syllabus / Google Docs & Slides preview URLs
+  if (
+    trimmed.includes('files.thehelpers.tech') ||
+    trimmed.includes('webstor.srmist.edu.in') ||
+    trimmed.includes('docs.google.com/') ||
+    trimmed.includes('.pdf') ||
+    trimmed.includes('r2.dev') ||
+    trimmed.includes('r2.cloudflarestorage.com')
+  ) {
+    return trimmed;
   }
 
-  // Extract ID if raw fileId or URL with /d/{id} or id={id}
-  let fileId = urlOrFileId.trim();
+  // Extract ID if raw fileId or Google Drive URL with /d/{id} or id={id}
+  let fileId = trimmed;
 
-  const idMatch = urlOrFileId.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  const idMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
   if (idMatch) {
     fileId = idMatch[1];
   } else {
-    const queryMatch = urlOrFileId.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    const queryMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
     if (queryMatch) {
       fileId = queryMatch[1];
     }
@@ -223,12 +304,33 @@ export function extractGoogleDrivePreviewUrl(urlOrFileId: string): string {
 }
 
 /**
- * Formats raw resource filenames (e.g. "Unit 5||Dijkstras Algorithm", "2024_Nov") into clean, elegant titles
+ * Returns the external "open in new tab" URL for a resource
  */
-export function formatResourceTitle(rawName: string, kind?: 'note' | 'paper' | 'syllabus'): string {
+export function getExternalResourceUrl(url: string): string {
+  if (!url) return '';
+  if (url.includes('drive.google.com/file/d/')) {
+    return url.replace('/preview', '/view');
+  }
+  return url;
+}
+
+/**
+ * Returns a human-readable external link label for a resource host
+ */
+export function getExternalResourceLabel(url: string): string {
+  if (!url) return 'open link';
+  if (url.includes('drive.google.com')) return 'open in drive';
+  if (url.includes('docs.google.com')) return 'open in docs';
+  return 'open pdf';
+}
+
+/**
+ * Formats raw resource filenames into clean, readable titles
+ */
+export function formatResourceTitle(rawName: string, kind?: ResourceKind): string {
   if (!rawName) return 'untitled resource';
 
-  let cleaned = rawName.replace(/\|\|/g, ' – ').replace(/_/g, ' ').trim();
+  const cleaned = rawName.replace(/\|\|/g, ' – ').replace(/_/g, ' ').trim();
 
   // If question paper like "2024 Nov" or "2023 May"
   const pyqMatch = cleaned.match(/^(\d{4})\s+([a-zA-Z]+)$/);
@@ -238,7 +340,10 @@ export function formatResourceTitle(rawName: string, kind?: 'note' | 'paper' | '
     return `${month} ${year} exam paper`.toLowerCase();
   }
 
-  if (kind === 'paper' && !cleaned.toLowerCase().includes('paper') && !cleaned.toLowerCase().includes('exam')) {
+  if (
+    kind === 'paper' &&
+    !/\b(paper|exam|pyq|ct\d|ft\d|question|qb|mcq|set|key|important|topics|bank)\b/i.test(cleaned)
+  ) {
     return `${cleaned} exam paper`.toLowerCase();
   }
 

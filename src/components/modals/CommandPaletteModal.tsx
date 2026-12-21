@@ -4,7 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useSession, THEME_LIST, THEME_DETAILS } from '../../context/SessionContext';
 import { formatCourseTitle } from '../../api/grades';
 import { calculateAttendanceMargin } from '../../api/margin';
-import { getAllSubjects, findNotesForCourse } from '../../api/notes';
+import { getAllSubjects, getCatalogueStats, findNotesForCourse } from '../../api/notes';
 import { FACULTY_DIRECTORY } from '../../data/facultyDirectory';
 import { matchStudentFaculty } from '../../utils/facultyMatcher';
 import { Keycap } from '../common/Keycap';
@@ -498,7 +498,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         id: 'view-notes',
         category: 'views',
         title: 'notes & past papers repository',
-        subtitle: 'unit-wise notes, slide decks & pyqs across 98 subjects',
+        subtitle: (() => {
+          const st = getCatalogueStats();
+          return `unit-wise notes, pyqs & syllabus across ${st.totalSubjects} subjects (${st.reg26Subjects} reg 2026)`;
+        })(),
         icon: BookOpen,
         keywords: ['notes', 'pyq', 'exam', 'paper', 'ppt', 'slides', 'syllabus', 'study', 'resources'],
         action: () => {
@@ -636,10 +639,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       });
     }
 
-    // 5. Complete University Notes Repository (All 98 Subjects)
+    // 5. Complete University Notes Repository
     getAllSubjects().forEach((s) => {
       const isAlreadyInEnrolled = user?.attendance.some(
         (c) => c.courseCode.toLowerCase() === s.id.toLowerCase() || 
+               (s.courseCode && c.courseCode.toLowerCase() === s.courseCode.toLowerCase()) ||
                formatCourseTitle(c.courseTitle).toLowerCase() === s.name.toLowerCase()
       );
 
@@ -648,9 +652,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           id: `repo-notes-${s.id}`,
           category: 'repository',
           title: s.name.toLowerCase(),
-          subtitle: `notes repository • ${s.counts.notes} notes • ${s.counts.papers} pyqs ${s.semester ? `• sem ${s.semester}` : ''}`,
+          subtitle: `${s.courseCode ? `${s.courseCode} • ` : ''}${s.counts.notes} notes • ${s.counts.papers} pyqs ${s.semester ? `• sem ${s.semester}` : ''}`,
           icon: BookOpen,
-          badge: s.semester ? `sem ${s.semester}` : 'open material',
+          badge: s.regulation === '2026' ? '2026 reg' : (s.semester ? `sem ${s.semester}` : 'open material'),
           keywords: [
             'notes',
             'pyq',
@@ -658,6 +662,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             'paper',
             'syllabus',
             'study',
+            ...(s.regulation === '2026' ? ['2026', 'regulation', 'reg26'] : []),
+            ...(s.courseCode ? [s.courseCode.toLowerCase()] : []),
             s.id.toLowerCase(),
             s.name.toLowerCase()
           ],
@@ -745,7 +751,16 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         }
       });
 
-      return [...recentItems, ...allItems];
+      // Keep initial palette fast by showing only the first 12 repository items (Regulation 2026 first)
+      let repoShown = 0;
+      const initialItems = allItems.filter((item) => {
+        if (item.category !== 'repository') return true;
+        if (repoShown >= 12) return false;
+        repoShown++;
+        return true;
+      });
+
+      return [...recentItems, ...initialItems];
     }
 
     // Filter core actions

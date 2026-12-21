@@ -2,14 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ExternalLink, Loader2 } from 'lucide-react';
-import { extractGoogleDrivePreviewUrl } from '../../api/notes';
+import {
+  extractGoogleDrivePreviewUrl,
+  getExternalResourceUrl,
+  getExternalResourceLabel,
+  type ResourceKind
+} from '../../api/notes';
 
 interface PdfViewerModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
   subjectName?: string;
-  resourceKind?: 'note' | 'paper' | 'syllabus';
+  resourceKind?: ResourceKind;
   url: string;
 }
 
@@ -22,6 +27,8 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(true);
   const previewUrl = extractGoogleDrivePreviewUrl(url);
+  const externalUrl = getExternalResourceUrl(previewUrl);
+  const externalLabel = getExternalResourceLabel(previewUrl);
 
   // Close on Escape key
   useEffect(() => {
@@ -75,14 +82,14 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
               {/* Actions */}
               <div className="flex items-center space-x-1.5 shrink-0">
                 <a
-                  href={previewUrl.replace('/preview', '/view')}
+                  href={externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors"
-                  title="Open full file in Google Drive"
+                  title={externalLabel}
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline lowercase">open in drive</span>
+                  <span className="hidden sm:inline lowercase">{externalLabel}</span>
                 </a>
 
                 <button
