@@ -21,7 +21,6 @@ import {
 } from '../../utils/examSchedule';
 import { getLocalTodayDateStr } from '../../api/predictor';
 import {
-  Clock,
   AlertCircle,
   Edit3,
   X,
@@ -29,7 +28,6 @@ import {
   Plus,
   Upload,
   Search,
-  MapPin,
   RefreshCw,
   Lock,
 } from 'lucide-react';
@@ -443,8 +441,12 @@ export const ExamTimetableBentoView: React.FC = () => {
   };
 
   const renderExamCard = (entry: (typeof enrichedExams)[number]) => {
-    const { exam: ex, key, isBacklog, isScheduled, seatStatus, countdown, isEnrolled, matchedBy } = entry;
+    const { exam: ex, key, isBacklog, isScheduled, seatStatus, countdown } = entry;
     const semLabel = ex.semester ? `sem ${String(ex.semester).toLowerCase()}` : '';
+    const cleanHall = seatStatus.formattedHall.replace(/\s*·\s*/g, ', ');
+    const hallSeatText = [cleanHall, seatStatus.seat ? `seat ${seatStatus.seat}` : '']
+      .filter(Boolean)
+      .join(', ');
     return (
       <motion.div
         key={key}
@@ -460,13 +462,13 @@ export const ExamTimetableBentoView: React.FC = () => {
         >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
+              <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5">
                 <span className="text-[11px] font-bold text-[#111111] dark:text-[#FAFAFA]">
                   {ex.courseCode}
                 </span>
                 {isBacklog && (
-                  <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 lowercase">
-                    • backlog
+                  <span className="text-[10px] font-normal text-[#71717A]/60 dark:text-[#A1A1AA]/60 lowercase">
+                    backlog
                   </span>
                 )}
               </div>
@@ -489,51 +491,18 @@ export const ExamTimetableBentoView: React.FC = () => {
               {ex.courseTitle}
             </h3>
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-2 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-2 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
               <span>{getExamDisplayDate(ex)}</span>
-              {semLabel && (
-                <>
-                  <span>•</span>
-                  <span>{semLabel}</span>
-                </>
-              )}
-              {ex.slot && ex.slot !== '-' && (
-                <>
-                  <span>•</span>
-                  <span>slot {ex.slot.toLowerCase()}</span>
-                </>
-              )}
-              {ex.examType === 'Practical' && (
-                <>
-                  <span>•</span>
-                  <span>practical</span>
-                </>
-              )}
-              {isEnrolled && !isBacklog && (
-                <span className="text-emerald-500 dark:text-emerald-400 font-medium">
-                  • {matchedBy === 'slot' ? 'slot match' : 'enrolled'}
-                </span>
-              )}
+              {semLabel && <span>{semLabel}</span>}
+              {ex.slot && ex.slot !== '-' && <span>slot {ex.slot.toLowerCase()}</span>}
+              {ex.examType === 'Practical' && <span>practical</span>}
             </div>
 
             {/* Seat & Hall Status (tracks 1-2 day publication window) */}
-            <div className="mt-2.5 flex items-start space-x-1.5 text-[11px] lowercase">
-              <MapPin
-                className={`w-3 h-3 mt-0.5 shrink-0 ${
-                  seatStatus.isPublished
-                    ? 'text-amber-500'
-                    : seatStatus.state === 'missing'
-                      ? 'text-rose-500'
-                      : seatStatus.state === 'expected'
-                        ? 'text-amber-500'
-                        : 'text-[#71717A] dark:text-[#A1A1AA]'
-                }`}
-              />
+            <div className="mt-2.5 text-[11px] lowercase">
               {seatStatus.isPublished ? (
                 <span className="font-medium text-[#111111] dark:text-[#FAFAFA] leading-snug">
-                  {[seatStatus.formattedHall, seatStatus.seat ? `seat ${seatStatus.seat}` : '']
-                    .filter(Boolean)
-                    .join(' • ')}
+                  {hallSeatText}
                 </span>
               ) : (
                 <span className={`font-medium leading-snug ${seatBannerClass(seatStatus.state)}`}>
@@ -545,9 +514,8 @@ export const ExamTimetableBentoView: React.FC = () => {
           </div>
 
           <div className="pt-3 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-xs gap-2">
-            <span className="text-[#71717A] dark:text-[#A1A1AA] flex items-center space-x-1 lowercase">
-              <Clock className="w-3 h-3 shrink-0" />
-              <span>{isScheduled && ex.session ? `${ex.session} session` : 'schedule tba'}</span>
+            <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase">
+              {isScheduled && ex.session ? `${ex.session} session` : 'schedule tba'}
             </span>
             <span className="text-[#111111] dark:text-[#FAFAFA] font-bold lowercase shrink-0">
               {isScheduled ? ex.timeRange : 'tba'}
