@@ -371,7 +371,7 @@ export const ExamTimetableBentoView: React.FC = () => {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase">examination center</span>
-              <span className="font-bold text-emerald-400 lowercase">srmist, kattankulathur</span>
+              <span className="font-bold text-emerald-600 dark:text-emerald-400 lowercase">srmist, kattankulathur</span>
             </div>
           </div>
         </InteractiveBentoCard>
@@ -389,7 +389,7 @@ export const ExamTimetableBentoView: React.FC = () => {
             </div>
           </div>
 
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
+          <StaggerContainer viewportReveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
             {validExams.map(({ exam: ex, isEnrolled, matchedBy }) => {
               const countdown = getExamCountdown(ex.examDate, baseDateStr);
               const note = venueNotes[ex.courseCode];
@@ -413,7 +413,7 @@ export const ExamTimetableBentoView: React.FC = () => {
                             ? 'text-rose-500'
                             : countdown.isPast
                               ? 'text-[#71717A] dark:text-[#A1A1AA]'
-                              : 'text-emerald-400'
+                              : 'text-emerald-600 dark:text-emerald-400'
                         }`}>
                           {countdown.label}
                         </span>

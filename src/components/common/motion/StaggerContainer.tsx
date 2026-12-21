@@ -5,6 +5,9 @@ export interface StaggerContainerProps {
   children?: React.ReactNode;
   className?: string;
   delay?: number;
+  stagger?: number;
+  /** Reveal when scrolled into viewport (amount: 'some' handles tall mobile grids safely) */
+  viewportReveal?: boolean;
 }
 
 export interface StaggerItemProps {
@@ -13,12 +16,12 @@ export interface StaggerItemProps {
   layout?: boolean | 'position' | 'size' | 'preserve-aspect';
 }
 
-const getContainerVariants = (delay: number = 0, reduceMotion: boolean): Variants => ({
+const getContainerVariants = (delay: number = 0, stagger: number = 0.04, reduceMotion: boolean): Variants => ({
   hidden: { opacity: reduceMotion ? 1 : 0 },
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: reduceMotion ? 0 : 0.05,
+      staggerChildren: reduceMotion ? 0 : stagger,
       delayChildren: delay,
     },
   },
@@ -34,8 +37,8 @@ const getItemVariants = (reduceMotion: boolean): Variants => ({
     y: 0,
     transition: {
       type: 'spring',
-      stiffness: 300,
-      damping: 24,
+      stiffness: 320,
+      damping: 26,
     },
   },
 });
@@ -44,9 +47,25 @@ export const StaggerContainer: React.FC<StaggerContainerProps> = ({
   children,
   className = '',
   delay = 0,
+  stagger = 0.04,
+  viewportReveal = false,
 }) => {
   const shouldReduceMotion = !!useReducedMotion();
-  const variants = getContainerVariants(delay, shouldReduceMotion);
+  const variants = getContainerVariants(delay, stagger, shouldReduceMotion);
+
+  if (viewportReveal && !shouldReduceMotion) {
+    return (
+      <motion.div
+        variants={variants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 'some' }}
+        className={className}
+      >
+        {children}
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div

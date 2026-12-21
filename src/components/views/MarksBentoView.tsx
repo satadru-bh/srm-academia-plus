@@ -117,14 +117,15 @@ export const MarksBentoView: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="filter evaluations..."
-              className="w-full pl-9 pr-4 py-2 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none focus:border-white/20 transition-all lowercase"
+              className="w-full pl-9 pr-4 py-2 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/15 dark:focus-visible:ring-white/20 transition-all lowercase"
             />
           </div>
         </div>
       </div>
 
       {/* Dynamic Bento Grid - items-start ensures expanding one card expands ONLY that card */}
-      <StaggerContainer className="grid grid-cols-12 gap-5 items-start">
+      <StaggerContainer viewportReveal className="grid grid-cols-12 gap-5 items-start">
+        <AnimatePresence mode="popLayout">
         {filteredMarks.map((course) => {
           const totalScore = course.totalScore || 0;
           const maxTotalScore = course.maxTotalScore || 100;
@@ -223,19 +224,18 @@ export const MarksBentoView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Single Sleek Overall Progress Bar with Strong Track Contrast */}
-                  <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 dark:bg-zinc-800 overflow-hidden mt-2">
+                  {/* Single Sleek Overall Progress Bar (GPU-composited scaleX) */}
+                  <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden mt-2">
                     <motion.div
-                      className={`h-full rounded-full ${
+                      className={`h-full w-full rounded-full origin-left ${
                         bestGrade.status === 'outstanding' || bestGrade.status === 'safe'
                           ? 'bg-emerald-500 dark:bg-emerald-400'
                           : bestGrade.status === 'borderline'
                           ? 'bg-amber-500 dark:bg-amber-400'
                           : 'bg-rose-500 dark:bg-rose-400'
                       }`}
-                      initial={{ width: `${Math.min(100, Math.max(0, bestGrade.bestPossibleTotal))}%` }}
-                      animate={{ width: `${Math.min(100, Math.max(0, bestGrade.bestPossibleTotal))}%` }}
-                      style={{ width: `${Math.min(100, Math.max(0, bestGrade.bestPossibleTotal))}%` }}
+                      initial={false}
+                      animate={{ scaleX: Math.min(1, Math.max(0, bestGrade.bestPossibleTotal / 100)) }}
                       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                     />
                   </div>
@@ -361,153 +361,171 @@ export const MarksBentoView: React.FC = () => {
 
                           const mode = viewModes[course.courseCode] || 'bars';
 
-                          return mode === 'bars' ? (
-                            <div className="space-y-2.5">
-                              {course.marks.map((test, idx) => {
-                                const pct = testPercentages[idx] ?? 0;
-                                const isHigh = pct >= 80;
-                                const isMid = pct >= 60 && pct < 80;
+                          return (
+                            <AnimatePresence mode="wait" initial={false}>
+                              {mode === 'bars' ? (
+                                <motion.div
+                                  key="bars"
+                                  initial={{ opacity: 0, y: 4 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: -4 }}
+                                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                                  className="space-y-2.5"
+                                >
+                                  {course.marks.map((test, idx) => {
+                                    const pct = testPercentages[idx] ?? 0;
+                                    const isHigh = pct >= 80;
+                                    const isMid = pct >= 60 && pct < 80;
 
-                                return (
-                                  <motion.div
-                                    key={idx}
-                                    whileHover={{ scale: 1.01 }}
-                                    whileTap={{ scale: 0.99 }}
-                                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                                    className="space-y-1 p-1 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
-                                  >
-                                    <div className="flex items-center justify-between text-xs">
-                                      <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                                        {test.testName}
-                                      </span>
-                                      <div className="flex items-center space-x-2 tabular-nums">
-                                        <span className="text-[#111111] dark:text-[#FAFAFA] font-medium">
-                                          <AnimatedNumber value={test.score} decimals={0} />/{test.maxScore}
-                                        </span>
-                                        <AnimatedNumber
-                                          value={pct}
-                                          decimals={0}
-                                          suffix="%"
-                                          className={`text-[10px] font-bold ${
-                                            isHigh
-                                              ? 'text-emerald-400'
-                                              : isMid
-                                              ? 'text-amber-400'
-                                              : 'text-rose-400'
-                                          }`}
-                                        />
-                                      </div>
-                                    </div>
-
-                                    {/* Hairline Component Bar */}
-                                    <div className="w-full h-1 rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
+                                    return (
                                       <motion.div
-                                        className={`h-full rounded-full ${
-                                          isHigh
-                                            ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                                            : isMid
-                                            ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
-                                            : 'bg-gradient-to-r from-rose-500 to-pink-400'
-                                        }`}
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-                                        transition={{ type: 'spring', stiffness: 300, damping: 28, delay: idx * 0.03 }}
-                                      />
-                                    </div>
-                                  </motion.div>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div className="pt-2 pb-1 space-y-2">
-                              {/* Histogram Header: Trajectory Direction & Averages */}
-                              <div className="flex items-center justify-between text-[11px] px-0.5">
-                                <div className="flex items-center space-x-1.5">
-                                  {trendDirection === 'up' && (
-                                    <span className="inline-flex items-center space-x-1 font-semibold text-emerald-500 dark:text-emerald-400">
-                                      <TrendingUp className="w-3.5 h-3.5" />
-                                      <span>+{trendDelta}% upward trend</span>
-                                    </span>
-                                  )}
-                                  {trendDirection === 'down' && (
-                                    <span className="inline-flex items-center space-x-1 font-semibold text-rose-500 dark:text-rose-400">
-                                      <TrendingDown className="w-3.5 h-3.5" />
-                                      <span>{trendDelta}% score dip</span>
-                                    </span>
-                                  )}
-                                  {trendDirection === 'steady' && (
-                                    <span className="inline-flex items-center space-x-1 text-[#71717A] dark:text-[#A1A1AA]">
-                                      <Minus className="w-3.5 h-3.5" />
-                                      <span>steady performance</span>
-                                    </span>
-                                  )}
-                                </div>
+                                        key={idx}
+                                        whileHover={{ scale: 1.01 }}
+                                        whileTap={{ scale: 0.99 }}
+                                        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                                        className="space-y-1 p-1 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+                                      >
+                                        <div className="flex items-center justify-between text-xs">
+                                          <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                                            {test.testName}
+                                          </span>
+                                          <div className="flex items-center space-x-2 tabular-nums">
+                                            <span className="text-[#111111] dark:text-[#FAFAFA] font-medium">
+                                              <AnimatedNumber value={test.score} decimals={0} />/{test.maxScore}
+                                            </span>
+                                            <AnimatedNumber
+                                              value={pct}
+                                              decimals={0}
+                                              suffix="%"
+                                              className={`text-[10px] font-bold ${
+                                                isHigh
+                                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                                  : isMid
+                                                  ? 'text-amber-600 dark:text-amber-400'
+                                                  : 'text-rose-600 dark:text-rose-400'
+                                              }`}
+                                            />
+                                          </div>
+                                        </div>
 
-                                <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase flex items-center space-x-1">
-                                  <span>avg</span>
-                                  <AnimatedNumber value={avgPct} decimals={0} suffix="%" />
-                                  <span>• {marksCount} tests</span>
-                                </span>
-                              </div>
-
-                              {/* Clean, Apple-Grade Histogram Grid */}
-                              <div className="relative w-full h-36 pt-4 pb-4 px-3 bg-black/[0.02] dark:bg-white/[0.02] rounded-2xl border border-black/[0.04] dark:border-white/[0.04] flex items-end justify-between gap-2.5">
-                                {/* Histogram Columns */}
-                                {course.marks.map((test, idx) => {
-                                  const pct = testPercentages[idx] ?? 0;
-                                  const isHigh = pct >= 80;
-                                  const isMid = pct >= 60 && pct < 80;
-
-                                  return (
-                                    <motion.div
-                                      key={idx}
-                                      whileHover={{ scale: 1.05, y: -2 }}
-                                      whileTap={{ scale: 0.95 }}
-                                      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                                      className="flex-1 flex flex-col items-center h-full justify-end group z-10 cursor-pointer select-none"
-                                    >
-                                      {/* Score */}
-                                      <AnimatedNumber
-                                        value={test.score}
-                                        decimals={0}
-                                        className="text-[10px] font-medium text-[#71717A] dark:text-[#A1A1AA] mb-1.5 tabular-nums group-hover:text-[#111111] dark:group-hover:text-[#FAFAFA] transition-colors"
-                                      />
-
-                                      {/* Vertical Bar Capsule */}
-                                      <div className="w-full max-w-[32px] h-20 rounded-full bg-black/5 dark:bg-white/5 relative flex items-end overflow-hidden p-0.5 border border-black/[0.03] dark:border-white/[0.03]">
-                                        <motion.div
-                                          initial={{ height: 0 }}
-                                          animate={{ height: `${Math.max(8, Math.min(100, pct))}%` }}
-                                          transition={{ type: 'spring', stiffness: 300, damping: 26, delay: idx * 0.04 }}
-                                          className={`w-full rounded-full transition-all ${
-                                            isHigh
-                                              ? 'bg-emerald-500 dark:bg-emerald-400'
-                                              : isMid
-                                              ? 'bg-amber-500 dark:bg-amber-400'
-                                              : 'bg-rose-500 dark:bg-rose-400'
-                                          }`}
-                                        />
-                                      </div>
-
-                                      {/* Test Name & Percentage */}
-                                      <div className="mt-1.5 flex flex-col items-center">
-                                        <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] truncate max-w-full text-center">
-                                          {test.testName.toLowerCase()}
+                                        {/* Hairline Component Bar (GPU-composited scaleX) */}
+                                        <div className="w-full h-1 rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
+                                          <motion.div
+                                            className={`h-full w-full rounded-full origin-left ${
+                                              isHigh
+                                                ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                                                : isMid
+                                                ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+                                                : 'bg-gradient-to-r from-rose-500 to-pink-400'
+                                            }`}
+                                            initial={{ scaleX: 0 }}
+                                            animate={{ scaleX: Math.min(1, Math.max(0, pct / 100)) }}
+                                            transition={{ type: 'spring', stiffness: 300, damping: 28, delay: Math.min(idx, 6) * 0.025 }}
+                                          />
+                                        </div>
+                                      </motion.div>
+                                    );
+                                  })}
+                                </motion.div>
+                              ) : (
+                                <motion.div
+                                  key="trend"
+                                  initial={{ opacity: 0, y: 4 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: -4 }}
+                                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                                  className="pt-2 pb-1 space-y-2"
+                                >
+                                  {/* Histogram Header: Trajectory Direction & Averages */}
+                                  <div className="flex items-center justify-between text-[11px] px-0.5">
+                                    <div className="flex items-center space-x-1.5">
+                                      {trendDirection === 'up' && (
+                                        <span className="inline-flex items-center space-x-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                                          <TrendingUp className="w-3.5 h-3.5" />
+                                          <span>+{trendDelta}% upward trend</span>
                                         </span>
-                                        <AnimatedNumber
-                                          value={pct}
-                                          decimals={0}
-                                          suffix="%"
-                                          className={`text-[9px] font-bold ${
-                                            isHigh ? 'text-emerald-500 dark:text-emerald-400' : isMid ? 'text-amber-500 dark:text-amber-400' : 'text-rose-500 dark:text-rose-400'
-                                          }`}
-                                        />
-                                      </div>
-                                    </motion.div>
-                                  );
-                                })}
-                              </div>
-                            </div>
+                                      )}
+                                      {trendDirection === 'down' && (
+                                        <span className="inline-flex items-center space-x-1 font-semibold text-rose-600 dark:text-rose-400">
+                                          <TrendingDown className="w-3.5 h-3.5" />
+                                          <span>{trendDelta}% score dip</span>
+                                        </span>
+                                      )}
+                                      {trendDirection === 'steady' && (
+                                        <span className="inline-flex items-center space-x-1 text-[#71717A] dark:text-[#A1A1AA]">
+                                          <Minus className="w-3.5 h-3.5" />
+                                          <span>steady performance</span>
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase flex items-center space-x-1">
+                                      <span>avg</span>
+                                      <AnimatedNumber value={avgPct} decimals={0} suffix="%" />
+                                      <span>• {marksCount} tests</span>
+                                    </span>
+                                  </div>
+
+                                  {/* Clean, Apple-Grade Histogram Grid */}
+                                  <div className="relative w-full h-36 pt-4 pb-4 px-3 bg-black/[0.02] dark:bg-white/[0.02] rounded-2xl border border-black/[0.04] dark:border-white/[0.04] flex items-end justify-between gap-2.5">
+                                    {/* Histogram Columns */}
+                                    {course.marks.map((test, idx) => {
+                                      const pct = testPercentages[idx] ?? 0;
+                                      const isHigh = pct >= 80;
+                                      const isMid = pct >= 60 && pct < 80;
+
+                                      return (
+                                        <motion.div
+                                          key={idx}
+                                          whileHover={{ scale: 1.05, y: -2 }}
+                                          whileTap={{ scale: 0.95 }}
+                                          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                                          className="flex-1 flex flex-col items-center h-full justify-end group z-10 cursor-pointer select-none"
+                                        >
+                                          {/* Score */}
+                                          <AnimatedNumber
+                                            value={test.score}
+                                            decimals={0}
+                                            className="text-[10px] font-medium text-[#71717A] dark:text-[#A1A1AA] mb-1.5 tabular-nums group-hover:text-[#111111] dark:group-hover:text-[#FAFAFA] transition-colors"
+                                          />
+
+                                          {/* Vertical Bar Capsule (GPU-composited scaleY) */}
+                                          <div className="w-full max-w-[32px] h-20 rounded-full bg-black/5 dark:bg-white/5 relative flex items-end overflow-hidden p-0.5 border border-black/[0.03] dark:border-white/[0.03]">
+                                            <motion.div
+                                              initial={{ scaleY: 0 }}
+                                              animate={{ scaleY: Math.max(0.08, Math.min(1, pct / 100)) }}
+                                              transition={{ type: 'spring', stiffness: 300, damping: 26, delay: Math.min(idx, 6) * 0.03 }}
+                                              className={`w-full h-full rounded-full origin-bottom ${
+                                                isHigh
+                                                  ? 'bg-emerald-500 dark:bg-emerald-400'
+                                                  : isMid
+                                                  ? 'bg-amber-500 dark:bg-amber-400'
+                                                  : 'bg-rose-500 dark:bg-rose-400'
+                                              }`}
+                                            />
+                                          </div>
+
+                                          {/* Test Name & Percentage */}
+                                          <div className="mt-1.5 flex flex-col items-center">
+                                            <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] truncate max-w-full text-center">
+                                              {test.testName.toLowerCase()}
+                                            </span>
+                                            <AnimatedNumber
+                                              value={pct}
+                                              decimals={0}
+                                              suffix="%"
+                                              className={`text-[9px] font-bold ${
+                                                isHigh ? 'text-emerald-600 dark:text-emerald-400' : isMid ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
+                                              }`}
+                                            />
+                                          </div>
+                                        </motion.div>
+                                      );
+                                    })}
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
                           );
                         })()}
                       </motion.div>
@@ -518,6 +536,7 @@ export const MarksBentoView: React.FC = () => {
             </StaggerItem>
           );
         })}
+        </AnimatePresence>
       </StaggerContainer>
 
       {/* GPA Predictor Modal */}

@@ -26,20 +26,19 @@ export const DynamicIslandToast: React.FC = () => {
 
   return (
     <div className="fixed top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {activeToast && (
           <motion.div
             key={activeToast.id}
-            initial={{ opacity: 0, y: -28, scale: 0.92, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+            initial={{ opacity: 0, y: -24, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{
               opacity: 0,
-              y: -24,
-              scale: 0.92,
-              filter: 'blur(8px)',
-              transition: { duration: 0.24, ease: [0.16, 1, 0.3, 1] }
+              y: -20,
+              scale: 0.96,
+              transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
             }}
-            transition={{ type: 'spring', damping: 25, stiffness: 350, mass: 0.8 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 380, mass: 0.8 }}
             drag="y"
             dragConstraints={{ top: -80, bottom: 0 }}
             dragElastic={0.25}

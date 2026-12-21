@@ -133,7 +133,7 @@ export const FacultyFinderBentoView: React.FC = () => {
   }, [filteredFaculty, visibleCount]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-6 sm:pb-8 w-full space-y-6">
       {/* 1. Header Banner */}
       <div className="bento-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
@@ -176,7 +176,7 @@ export const FacultyFinderBentoView: React.FC = () => {
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
             placeholder="search by professor name, course code (e.g. 21csc201j), department, or designation..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] text-xs lowercase text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none focus:border-black/20 dark:focus:border-white/20 transition-all"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] text-xs lowercase text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/15 dark:focus-visible:ring-white/20 transition-all"
           />
           {searchQuery && (
             <button
@@ -267,8 +267,8 @@ export const FacultyFinderBentoView: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Faculty Grid */}
-      <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* 3. Faculty Grid (zero per-card stagger tail on 60+ item lists) */}
+      <StaggerContainer viewportReveal stagger={0} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredFaculty.length === 0 ? (
           <div className="col-span-full bento-card p-12 text-center text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
             no faculty members found matching "{searchQuery}".

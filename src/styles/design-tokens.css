@@ -1,8 +1,8 @@
 :root,
 .theme-light {
   --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Space Grotesk", sans-serif;
-  --font-mono: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Monaco, Consolas, monospace;
   
   /* Baseline Minimal Light */
   --color-canvas: #FAFAFA;
@@ -25,6 +25,9 @@
   --color-emerald: #10B981;
   --color-amber: #F59E0B;
   --color-rose: #F43F5E;
+
+  --color-card-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --color-card-shadow-hover: 0 16px 36px -8px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
 
   /* Motion & Spotlight Tokens */
   --mouse-x: 50%;
@@ -91,8 +94,12 @@
   --spotlight-color: rgba(255, 255, 255, 0.05);
 }
 
-/* Batman full-system monochrome filter: strictly no colour anywhere in badges, icons, or text */
-html.theme-batman {
+/* Batman monochrome scope: apply grayscale to content surfaces without placing filter on <html>,
+   so position: fixed and backdrop-filter remain intact for dock, headers, and modals. */
+.theme-batman #root > div,
+.theme-batman .bento-card,
+.theme-batman .glass-dock,
+.theme-batman [data-selected="true"] {
   filter: grayscale(100%) contrast(105%);
 }
 
@@ -147,6 +154,9 @@ html.theme-batman {
   --color-emerald: #10B981;
   --color-amber: #F59E0B;
   --color-rose: #EC4899;
+
+  --color-card-shadow: 0 10px 28px -6px rgba(236, 72, 153, 0.16), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --color-card-shadow-hover: 0 16px 36px -8px rgba(236, 72, 153, 0.26), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
 }
 
 /* Color all elements in Barbie Theme */
@@ -195,6 +205,9 @@ html.theme-batman {
   --color-emerald: #10B981;
   --color-amber: #F97316;
   --color-rose: #F43F5E;
+
+  --color-card-shadow: 0 10px 28px -6px rgba(249, 115, 22, 0.15), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --color-card-shadow-hover: 0 16px 36px -8px rgba(249, 115, 22, 0.24), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
 }
 
 /* Color all elements in Tropicana Theme */
@@ -243,6 +256,9 @@ html.theme-batman {
   --color-emerald: #16A34A;
   --color-amber: #CA8A04;
   --color-rose: #E11D48;
+
+  --color-card-shadow: 0 10px 28px -6px rgba(22, 163, 74, 0.14), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --color-card-shadow-hover: 0 16px 36px -8px rgba(22, 163, 74, 0.22), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
 }
 
 /* Color all elements in Matcha Theme */
@@ -291,6 +307,9 @@ html.theme-batman {
   --color-emerald: #0284C7;
   --color-amber: #F59E0B;
   --color-rose: #F43F5E;
+
+  --color-card-shadow: 0 10px 28px -6px rgba(2, 132, 199, 0.14), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --color-card-shadow-hover: 0 16px 36px -8px rgba(2, 132, 199, 0.22), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
 }
 
 /* Color all elements in Blue Ice Theme */
@@ -339,6 +358,9 @@ html.theme-batman {
   --color-emerald: #16A34A;
   --color-amber: #CA8A04;
   --color-rose: #E11D48;
+
+  --color-card-shadow: 0 10px 28px -6px rgba(202, 138, 4, 0.14), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --color-card-shadow-hover: 0 16px 36px -8px rgba(202, 138, 4, 0.22), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
 }
 
 /* Color all elements in Banana Theme */

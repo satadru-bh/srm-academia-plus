@@ -48,7 +48,11 @@ export function useScrollResistance(options: {
   const springY = useSpring(rawY, MOBILE_SPRING_CONFIG);
   const springX = useSpring(rawX, MOBILE_SPRING_CONFIG);
 
-  const [activeEdge, setActiveEdge] = useState<'top' | 'bottom' | 'left' | 'right' | null>(null);
+  // MotionValues drive edge aura opacity directly without triggering React re-renders on touchmove
+  const edgeTopOpacity = useMotionValue(0);
+  const edgeBottomOpacity = useMotionValue(0);
+  const edgeLeftOpacity = useMotionValue(0);
+  const edgeRightOpacity = useMotionValue(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -115,14 +119,17 @@ export function useScrollResistance(options: {
         if (isAtTop && dy > 0) {
           const tension = Math.min(maxDisplacement, Math.pow(dy, 0.65) * 1.3);
           rawY.set(tension);
-          setActiveEdge('top');
+          edgeTopOpacity.set(Math.min(1, tension / maxDisplacement));
+          edgeBottomOpacity.set(0);
         } else if (isAtBottom && dy < 0) {
           const tension = Math.max(-maxDisplacement, -Math.pow(Math.abs(dy), 0.65) * 1.3);
           rawY.set(tension);
-          setActiveEdge('bottom');
+          edgeBottomOpacity.set(Math.min(1, Math.abs(tension) / maxDisplacement));
+          edgeTopOpacity.set(0);
         } else {
           rawY.set(0);
-          setActiveEdge(null);
+          edgeTopOpacity.set(0);
+          edgeBottomOpacity.set(0);
         }
       }
 
@@ -133,14 +140,17 @@ export function useScrollResistance(options: {
         if (isAtLeft && dx > 0) {
           const tension = Math.min(maxDisplacement, Math.pow(dx, 0.65) * 1.3);
           rawX.set(tension);
-          setActiveEdge('left');
+          edgeLeftOpacity.set(Math.min(1, tension / maxDisplacement));
+          edgeRightOpacity.set(0);
         } else if (isAtRight && dx < 0) {
           const tension = Math.max(-maxDisplacement, -Math.pow(Math.abs(dx), 0.65) * 1.3);
           rawX.set(tension);
-          setActiveEdge('right');
+          edgeRightOpacity.set(Math.min(1, Math.abs(tension) / maxDisplacement));
+          edgeLeftOpacity.set(0);
         } else {
           rawX.set(0);
-          setActiveEdge(null);
+          edgeLeftOpacity.set(0);
+          edgeRightOpacity.set(0);
         }
       }
     };
@@ -149,7 +159,10 @@ export function useScrollResistance(options: {
       touchStartRef.current = null;
       rawY.set(0);
       rawX.set(0);
-      setActiveEdge(null);
+      edgeTopOpacity.set(0);
+      edgeBottomOpacity.set(0);
+      edgeLeftOpacity.set(0);
+      edgeRightOpacity.set(0);
     };
 
     const element = isWindow ? window : targetRef?.current;
@@ -168,7 +181,7 @@ export function useScrollResistance(options: {
     };
   }, [targetRef, isWindow, direction, maxDisplacement, disabled, isMobile, rawY, rawX]);
 
-  return { springY, springX, activeEdge, isMobile };
+  return { springY, springX, edgeTopOpacity, edgeBottomOpacity, edgeLeftOpacity, edgeRightOpacity, isMobile };
 }
 
 /**
@@ -183,7 +196,7 @@ export const ScrollResistanceBoundary: React.FC<ScrollResistanceProps> = ({
   disabled = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { springY, springX, activeEdge, isMobile } = useScrollResistance({
+  const { springY, springX, edgeTopOpacity, edgeBottomOpacity, edgeLeftOpacity, edgeRightOpacity, isMobile } = useScrollResistance({
     targetRef: containerRef,
     isWindow: false,
     direction,
@@ -198,19 +211,23 @@ export const ScrollResistanceBoundary: React.FC<ScrollResistanceProps> = ({
 
   return (
     <div ref={containerRef} className={`relative overflow-hidden ${className}`}>
-      {/* Resistance Aura Indicators at Limits on Mobile */}
-      {activeEdge === 'top' && (
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-b from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30 transition-opacity duration-150 animate-pulse" />
-      )}
-      {activeEdge === 'bottom' && (
-        <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-gradient-to-t from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30 transition-opacity duration-150 animate-pulse" />
-      )}
-      {activeEdge === 'left' && (
-        <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-gradient-to-r from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30 transition-opacity duration-150 animate-pulse" />
-      )}
-      {activeEdge === 'right' && (
-        <div className="absolute top-0 bottom-0 right-0 w-1.5 bg-gradient-to-l from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30 transition-opacity duration-150 animate-pulse" />
-      )}
+      {/* Resistance Aura Indicators driven directly by MotionValues (zero re-renders) */}
+      <motion.div
+        style={{ opacity: edgeTopOpacity }}
+        className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-b from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30"
+      />
+      <motion.div
+        style={{ opacity: edgeBottomOpacity }}
+        className="absolute bottom-0 left-0 right-0 h-1.5 bg-gradient-to-t from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30"
+      />
+      <motion.div
+        style={{ opacity: edgeLeftOpacity }}
+        className="absolute top-0 bottom-0 left-0 w-1.5 bg-gradient-to-r from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30"
+      />
+      <motion.div
+        style={{ opacity: edgeRightOpacity }}
+        className="absolute top-0 bottom-0 right-0 w-1.5 bg-gradient-to-l from-black/10 dark:from-white/15 to-transparent pointer-events-none z-30"
+      />
 
       {/* Spring-damped Content on Mobile */}
       <motion.div
@@ -235,7 +252,7 @@ export const WindowScrollResistance: React.FC<{
   className?: string;
   disabled?: boolean;
 }> = ({ children, className = '', disabled = false }) => {
-  const { springY, activeEdge, isMobile } = useScrollResistance({
+  const { springY, edgeTopOpacity, edgeBottomOpacity, isMobile } = useScrollResistance({
     isWindow: true,
     direction: 'y',
     maxDisplacement: 20,
@@ -249,13 +266,15 @@ export const WindowScrollResistance: React.FC<{
 
   return (
     <div className={`relative ${className}`}>
-      {/* Resistance Edge Feedback at Top/Bottom of Viewport on Mobile */}
-      {activeEdge === 'top' && (
-        <div className="fixed top-0 left-0 right-0 h-2 bg-gradient-to-b from-black/10 dark:from-white/15 to-transparent pointer-events-none z-50 transition-opacity duration-150 animate-pulse" />
-      )}
-      {activeEdge === 'bottom' && (
-        <div className="fixed bottom-0 left-0 right-0 h-2 bg-gradient-to-t from-black/10 dark:from-white/15 to-transparent pointer-events-none z-50 transition-opacity duration-150 animate-pulse" />
-      )}
+      {/* Resistance Edge Feedback driven directly by MotionValues (zero re-renders) */}
+      <motion.div
+        style={{ opacity: edgeTopOpacity }}
+        className="fixed top-0 left-0 right-0 h-2 bg-gradient-to-b from-black/10 dark:from-white/15 to-transparent pointer-events-none z-50"
+      />
+      <motion.div
+        style={{ opacity: edgeBottomOpacity }}
+        className="fixed bottom-0 left-0 right-0 h-2 bg-gradient-to-t from-black/10 dark:from-white/15 to-transparent pointer-events-none z-50"
+      />
 
       <motion.div style={{ y: springY }} className="w-full">
         {children}

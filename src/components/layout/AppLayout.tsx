@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
 import { FloatingDock } from './FloatingDock';
 import { Search } from 'lucide-react';
@@ -19,8 +20,26 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { activeTab, setActiveTab, user } = useSession();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isGpaPredictorOpen, setIsGpaPredictorOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const isMac = useIsMac();
+  const { scrollYProgress } = useScroll();
+  const progressScaleX = useSpring(scrollYProgress, {
+    stiffness: 320,
+    damping: 36,
+    restDelta: 0.001,
+  });
+
+  // Track subtle header border/shadow depth once scrolled past top
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 12;
+      setIsScrolled((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Global Ctrl+K / Cmd+K listener
   useEffect(() => {
@@ -42,9 +61,19 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
       {/* Subtle Minimal Top Bar */}
       <header
-        className="sticky top-0 z-40 w-full px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-black/[0.04] dark:border-white/[0.04] backdrop-blur-md gap-4"
-        style={{ backgroundColor: 'var(--color-canvas)' }}
+        className={`sticky top-0 z-40 w-full px-4 sm:px-8 py-3.5 flex items-center justify-between border-b backdrop-blur-md gap-4 transition-[border-color,box-shadow] duration-200 ${
+          isScrolled
+            ? 'border-black/[0.08] dark:border-white/[0.08] shadow-[0_6px_24px_-12px_rgba(0,0,0,0.12)] dark:shadow-[0_6px_24px_-12px_rgba(0,0,0,0.65)]'
+            : 'border-black/[0.04] dark:border-white/[0.04]'
+        }`}
+        style={{ backgroundColor: 'color-mix(in srgb, var(--color-canvas) 82%, transparent)' }}
       >
+        {/* Compositor-only scroll progress hairline */}
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: progressScaleX, transformOrigin: '0% 50%' }}
+          className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[var(--color-accent)] opacity-35 pointer-events-none"
+        />
         {/* Left: Clean Brand Logo and Name */}
         <div className="flex items-center space-x-3 shrink-0">
           <img
@@ -119,13 +148,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         }}
       />
 
-      {/* Global GPA Predictor Modal */}
-      {isGpaPredictorOpen && (
-        <GpaPredictorModal
-          isOpen={isGpaPredictorOpen}
-          onClose={() => setIsGpaPredictorOpen(false)}
-        />
-      )}
+      {/* Global GPA Predictor Modal (kept mounted so AnimatePresence exit plays cleanly) */}
+      <GpaPredictorModal
+        isOpen={isGpaPredictorOpen}
+        onClose={() => setIsGpaPredictorOpen(false)}
+      />
 
       {/* Localhost Scenario Dev Console */}
       <DevConsole />

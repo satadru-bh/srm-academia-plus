@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
 import { calculateAttendanceMargin } from '../../api/margin';
 import { formatCourseTitle } from '../../api/grades';
@@ -151,14 +151,15 @@ export const AttendanceBentoView: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="filter courses..."
-              className="w-full pl-9 pr-4 py-2 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none focus:border-white/20 transition-all lowercase"
+              className="w-full pl-9 pr-4 py-2 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06] text-xs text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/15 dark:focus-visible:ring-white/20 transition-all lowercase"
             />
           </div>
         </div>
       </div>
 
       {/* Dynamic Urgency Bento Grid: grid-auto-flow: dense */}
-      <StaggerContainer className="grid grid-cols-12 gap-5 [grid-auto-flow:dense]">
+      <StaggerContainer viewportReveal className="grid grid-cols-12 gap-5 [grid-auto-flow:dense]">
+        <AnimatePresence mode="popLayout">
         {filteredCourses.map((course) => {
           const applied = appliedPredictions ? appliedPredictions[course.courseCode] : null;
           const displayPercent = applied ? applied.percent : course.attendancePercent;
@@ -300,17 +301,17 @@ export const AttendanceBentoView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Single Subtle Clean Hairline Progress Bar with Strong Track Contrast */}
-                  <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 dark:bg-zinc-800 rounded-full overflow-hidden relative">
+                  {/* Single Subtle Clean Hairline Progress Bar (GPU-composited scaleX) */}
+                  <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden relative">
                     <motion.div
-                      className={`h-full rounded-full ${isDanger
+                      className={`h-full w-full rounded-full origin-left ${isDanger
                           ? 'bg-rose-500 dark:bg-rose-400'
                           : isBorderline
                             ? 'bg-amber-500 dark:bg-amber-400'
                             : 'bg-emerald-500 dark:bg-emerald-400'
                         }`}
-                      animate={{ width: `${Math.min(100, Math.max(0, displayPercent))}%` }}
-                      style={{ width: `${Math.min(100, Math.max(0, displayPercent))}%` }}
+                      initial={false}
+                      animate={{ scaleX: Math.min(1, Math.max(0, displayPercent / 100)) }}
                       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                     />
                     {/* Target Cutoff Marker */}
@@ -333,6 +334,7 @@ export const AttendanceBentoView: React.FC = () => {
             </StaggerItem>
           );
         })}
+        </AnimatePresence>
       </StaggerContainer>
 
       {/* Custom Attendance Target Setter Modal */}

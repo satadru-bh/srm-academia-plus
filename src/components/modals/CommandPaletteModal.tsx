@@ -127,6 +127,119 @@ interface PaletteItem {
   action: () => void;
 }
 
+const SELECTED_ROW_STYLE: React.CSSProperties = {
+  backgroundColor: 'var(--color-accent)',
+  color: 'var(--color-accent-text)',
+};
+
+const SELECTED_ICON_STYLE: React.CSSProperties = {
+  backgroundColor: 'var(--color-accent-sub)',
+  color: 'var(--color-accent-text)',
+};
+
+const SELECTED_TEXT_STYLE: React.CSSProperties = {
+  color: 'var(--color-accent-text)',
+};
+
+interface PaletteRowProps {
+  item: PaletteItem;
+  idx: number;
+  isSelected: boolean;
+  isFirstOfCategory: boolean;
+  onExecute: (item: PaletteItem) => void;
+  onHover: (idx: number) => void;
+}
+
+const PaletteRow = React.memo<PaletteRowProps>(
+  ({ item, idx, isSelected, isFirstOfCategory, onExecute, onHover }) => {
+    const Icon = item.icon;
+    return (
+      <React.Fragment>
+        {isFirstOfCategory && (
+          <div className="px-3 pt-3 pb-1 text-[10px] font-bold lowercase text-[#71717A] dark:text-[#A1A1AA] tracking-wider uppercase">
+            <span>{item.category === 'recent' ? 'recent actions' : item.category}</span>
+          </div>
+        )}
+
+        <div
+          data-index={idx}
+          data-selected={isSelected}
+          onClick={() => onExecute(item)}
+          onPointerEnter={() => onHover(idx)}
+          style={isSelected ? SELECTED_ROW_STYLE : undefined}
+          className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer select-none ${
+            isSelected
+              ? 'font-semibold'
+              : 'text-[#111111] dark:text-[#FAFAFA]'
+          }`}
+        >
+          <div className="flex items-center space-x-3 min-w-0">
+            <div
+              style={isSelected ? SELECTED_ICON_STYLE : undefined}
+              className={`p-1.5 rounded-lg shrink-0 ${
+                isSelected
+                  ? 'palette-icon-box font-semibold'
+                  : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold lowercase truncate">
+                {item.title}
+              </div>
+              {item.subtitle && (
+                <div
+                  style={isSelected ? SELECTED_TEXT_STYLE : undefined}
+                  className={`text-[11px] truncate mt-0.5 ${
+                    isSelected ? 'opacity-85' : 'text-[#71717A] dark:text-[#A1A1AA]'
+                  }`}
+                >
+                  {item.subtitle}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2 shrink-0 ml-3">
+            {item.badge && (
+              <span
+                style={isSelected ? SELECTED_ICON_STYLE : undefined}
+                className={`text-[10px] px-2 py-0.5 rounded-full ${
+                  isSelected
+                    ? 'palette-badge font-semibold'
+                    : item.badgeStyle === 'safe'
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    : item.badgeStyle === 'danger'
+                    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                    : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]'
+                }`}
+              >
+                {item.badge}
+              </span>
+            )}
+            <span
+              style={isSelected ? SELECTED_TEXT_STYLE : undefined}
+              className={`text-[10px] lowercase ${
+                isSelected ? 'opacity-90' : 'text-[#71717A] dark:text-[#52525B]'
+              }`}
+            >
+              {item.category === 'recent' ? 'recent' : item.category}
+            </span>
+            <ArrowRight
+              style={isSelected ? SELECTED_TEXT_STYLE : undefined}
+              className={`w-3.5 h-3.5 ${
+                isSelected ? 'translate-x-0.5 opacity-100' : 'opacity-0'
+              }`}
+            />
+          </div>
+        </div>
+      </React.Fragment>
+    );
+  }
+);
+PaletteRow.displayName = 'PaletteRow';
+
 const RECENT_ACTIONS_KEY = 'cw_recent_palette_actions_v2';
 
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
@@ -164,6 +277,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const lastInteractionRef = useRef<'pointer' | 'keyboard'>('pointer');
+  const selectedIndexRef = useRef(0);
+  selectedIndexRef.current = selectedIndex;
+
+  const handleRowHover = useCallback((idx: number) => {
+    lastInteractionRef.current = 'pointer';
+    if (selectedIndexRef.current !== idx) {
+      selectedIndexRef.current = idx;
+      setSelectedIndex(idx);
+    }
+  }, []);
 
   // Measure synchronously when opened so frame 0 starts at exact search bar coords (no jump)
   const computeCurrentMorph = useCallback((): SearchMorphTargets => {
@@ -829,9 +953,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
+        lastInteractionRef.current = 'keyboard';
         setSelectedIndex((prev) => (filteredItems.length > 0 ? (prev + 1) % filteredItems.length : 0));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
+        lastInteractionRef.current = 'keyboard';
         setSelectedIndex((prev) =>
           filteredItems.length > 0 ? (prev - 1 + filteredItems.length) % filteredItems.length : 0
         );
@@ -852,8 +978,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     setSelectedIndex(0);
   }, [searchQuery]);
 
-  // Auto-scroll to selected element
+  // Auto-scroll to selected element ONLY during keyboard navigation (never fight mouse hover)
   useEffect(() => {
+    if (lastInteractionRef.current !== 'keyboard') return;
     if (listRef.current) {
       const selectedEl = listRef.current.querySelector(`[data-index="${selectedIndex}"]`);
       if (selectedEl) {
@@ -1002,118 +1129,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   no results found for "{searchQuery}"
                 </div>
               ) : (
-                filteredItems.map((item, idx) => {
-                  const Icon = item.icon;
-                  const isSelected = selectedIndex === idx;
-                  const isFirstOfCategory =
-                    idx === 0 || filteredItems[idx - 1].category !== item.category;
-
-                  return (
-                    <React.Fragment key={item.id}>
-                      {/* Section Category Header */}
-                      {isFirstOfCategory && (
-                        <div className="px-3 pt-3 pb-1 text-[10px] font-bold lowercase text-[#71717A] dark:text-[#A1A1AA] tracking-wider uppercase">
-                          <span>{item.category === 'recent' ? 'recent actions' : item.category}</span>
-                        </div>
-                      )}
-
-                      <div
-                        data-index={idx}
-                        data-selected={isSelected}
-                        onClick={() => handleExecute(item)}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        style={
-                          isSelected
-                            ? {
-                                backgroundColor: 'var(--color-accent)',
-                                color: 'var(--color-accent-text)'
-                              }
-                            : undefined
-                        }
-                        className={`flex items-center justify-between p-2.5 rounded-xl transition-colors cursor-pointer select-none ${
-                          isSelected
-                            ? 'font-semibold shadow-xs'
-                            : 'hover:bg-black/5 dark:hover:bg-white/5 text-[#111111] dark:text-[#FAFAFA]'
-                        }`}
-                      >
-                        <div className="flex items-center space-x-3 min-w-0">
-                          <div
-                            style={
-                              isSelected
-                                ? {
-                                    backgroundColor: 'var(--color-accent-sub)',
-                                    color: 'var(--color-accent-text)'
-                                  }
-                                : undefined
-                            }
-                            className={`p-1.5 rounded-lg shrink-0 ${
-                              isSelected
-                                ? 'palette-icon-box font-semibold'
-                                : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]'
-                            }`}
-                          >
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold lowercase truncate">
-                              {item.title}
-                            </div>
-                            {item.subtitle && (
-                              <div
-                                style={isSelected ? { color: 'var(--color-accent-text)' } : undefined}
-                                className={`text-[11px] truncate mt-0.5 ${
-                                  isSelected ? 'opacity-85' : 'text-[#71717A] dark:text-[#A1A1AA]'
-                                }`}
-                              >
-                                {item.subtitle}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center space-x-2 shrink-0 ml-3">
-                          {item.badge && (
-                            <span
-                              style={
-                                isSelected
-                                  ? {
-                                      backgroundColor: 'var(--color-accent-sub)',
-                                      color: 'var(--color-accent-text)'
-                                    }
-                                  : undefined
-                              }
-                              className={`text-[10px] px-2 py-0.5 rounded-full ${
-                                isSelected
-                                  ? 'palette-badge font-semibold'
-                                  : item.badgeStyle === 'safe'
-                                  ? 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400'
-                                  : item.badgeStyle === 'danger'
-                                  ? 'bg-rose-500/10 text-rose-500 dark:text-rose-400'
-                                  : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]'
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                          <span
-                            style={isSelected ? { color: 'var(--color-accent-text)' } : undefined}
-                            className={`text-[10px] lowercase ${
-                              isSelected ? 'opacity-90' : 'text-[#71717A] dark:text-[#52525B]'
-                            }`}
-                          >
-                            {item.category === 'recent' ? 'recent' : item.category}
-                          </span>
-                          <ArrowRight
-                            style={isSelected ? { color: 'var(--color-accent-text)' } : undefined}
-                            className={`w-3.5 h-3.5 transition-transform ${
-                              isSelected ? 'translate-x-0.5 opacity-100' : 'opacity-0'
-                            }`}
-                          />
-                        </div>
-                      </div>
-                    </React.Fragment>
-                  );
-                })
+                filteredItems.map((item, idx) => (
+                  <PaletteRow
+                    key={item.id}
+                    item={item}
+                    idx={idx}
+                    isSelected={selectedIndex === idx}
+                    isFirstOfCategory={idx === 0 || filteredItems[idx - 1].category !== item.category}
+                    onExecute={handleExecute}
+                    onHover={handleRowHover}
+                  />
+                ))
               )}
             </div>
 

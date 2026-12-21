@@ -236,7 +236,9 @@ export const ProfileBentoView: React.FC = () => {
                   </div>
                   <div className="font-medium text-[#111111] dark:text-[#FAFAFA] lowercase flex items-center space-x-1.5">
                     <Building2 className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]" />
-                    <span>tech park 706 (tp 706)</span>
+                    <span>
+                      {(user.attendance.find((c) => c.roomNo && c.roomNo.trim())?.roomNo || 'kattankulathur campus').toLowerCase()}
+                    </span>
                   </div>
                 </div>
 

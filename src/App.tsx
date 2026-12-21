@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { SessionProvider, useSession, type AppTab } from './context/SessionContext';
 import { useScrollSpy } from './hooks/useScrollSpy';
 import { NotificationProvider } from './context/NotificationContext';
@@ -240,13 +241,15 @@ const MainApp: React.FC = () => {
 
 export function App() {
   return (
-    <ErrorBoundary>
-      <SessionProvider>
-        <NotificationProvider>
-          <MainApp />
-        </NotificationProvider>
-      </SessionProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <SessionProvider>
+          <NotificationProvider>
+            <MainApp />
+          </NotificationProvider>
+        </SessionProvider>
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }
 

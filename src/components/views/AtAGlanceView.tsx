@@ -38,7 +38,8 @@ export const AtAGlanceView: React.FC = () => {
     openCourseMarks,
     openFaculty,
     todayDateStr,
-    currentTime
+    currentTime,
+    attendanceTargetPercent = 75
   } = useSession();
   const [isGpaPredictorOpen, setIsGpaPredictorOpen] = useState(false);
 
@@ -214,7 +215,7 @@ export const AtAGlanceView: React.FC = () => {
                 attendance
               </span>
               <span className="text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                target 75%
+                target {attendanceTargetPercent}%
               </span>
             </div>
 
@@ -346,13 +347,19 @@ export const AtAGlanceView: React.FC = () => {
                     >
                       <div className="flex items-start space-x-3 min-w-0">
                         <div
-                          className={`w-24 shrink-0 text-xs font-semibold tabular-nums pt-0.5 ${
+                          className={`w-24 shrink-0 text-xs font-semibold tabular-nums pt-0.5 flex items-center gap-1.5 ${
                             isOngoing
                               ? 'text-emerald-700 dark:text-emerald-300 font-bold'
                               : 'text-[#111111] dark:text-[#FAFAFA]'
                           }`}
                         >
-                          {slot.timeRange}
+                          {isOngoing && (
+                            <span
+                              aria-hidden="true"
+                              className="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse shrink-0"
+                            />
+                          )}
+                          <span>{slot.timeRange}</span>
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs sm:text-sm font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase">
@@ -395,9 +402,11 @@ export const AtAGlanceView: React.FC = () => {
               )}
             </div>
 
-            <div className="pt-2 text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
-              tech park 706
-            </div>
+            {todayClasses.length > 0 && todayClasses[0].room && (
+              <div className="pt-2 text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                first venue: {todayClasses[0].room.toLowerCase()}
+              </div>
+            )}
           </InteractiveBentoCard>
         </StaggerItem>
 

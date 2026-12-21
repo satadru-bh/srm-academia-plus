@@ -56,16 +56,16 @@ h4,
   background-color: var(--color-bento-card);
   border: 1px solid transparent;
   border-radius: 24px;
-  box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
-  transform: translateZ(0);
+  box-shadow: var(--color-card-shadow, 0 10px 28px -6px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02));
   backface-visibility: hidden;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .bento-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+    /* Use individual translate property so CSS hover never collides with Framer Motion transform/FLIP */
+    translate: 0 -2px;
+    box-shadow: var(--color-card-shadow-hover, 0 16px 36px -8px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.03));
   }
 }
 
@@ -88,15 +88,23 @@ h4,
               0 20px 42px -10px rgba(0, 0, 0, 0.95);
 }
 
-/* Theme-specific bento-card shadows for clean, modern depth */
-.theme-barbie .bento-card {
+/* Theme-specific bento-card shadows driven by CSS custom properties */
+.theme-barbie .bento-card,
+.theme-tropicana .bento-card,
+.theme-matcha .bento-card,
+.theme-blue-ice .bento-card,
+.theme-banana .bento-card {
   border: 1px solid transparent;
-  box-shadow: 0 10px 28px -6px rgba(236, 72, 153, 0.16), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  box-shadow: var(--color-card-shadow);
 }
 
-.theme-barbie .bento-card:hover {
+.theme-barbie .bento-card:hover,
+.theme-tropicana .bento-card:hover,
+.theme-matcha .bento-card:hover,
+.theme-blue-ice .bento-card:hover,
+.theme-banana .bento-card:hover {
   border: 1px solid transparent;
-  box-shadow: 0 16px 36px -8px rgba(236, 72, 153, 0.26), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--color-card-shadow-hover);
 }
 
 :root:not(.dark) .bento-card,
@@ -270,48 +278,43 @@ h4,
   box-shadow: 0 6px 16px -3px rgba(255, 255, 255, 0.08) !important;
 }
 
-/* Stunning Smooth Theme Transition (Native View Transition) */
+/* GPU-composited Circular Clip-Path Theme Transition (Native View Transition) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.45s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation: none;
   mix-blend-mode: normal;
 }
 
 ::view-transition-old(root) {
   z-index: 1;
-  animation-name: theme-fade-out;
 }
 
 ::view-transition-new(root) {
   z-index: 2;
-  animation-name: theme-fade-in;
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-name: theme-circle-reveal;
 }
 
-@keyframes theme-fade-out {
+@keyframes theme-circle-reveal {
   from {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 100%));
   }
   to {
-    opacity: 0;
-    transform: scale(0.992);
-    filter: blur(6px);
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 100%));
   }
 }
 
-@keyframes theme-fade-in {
-  from {
-    opacity: 0;
-    transform: scale(1.008);
-    filter: blur(6px);
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation-duration: 0.18s;
+    animation-name: theme-fade-only;
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
-  }
+}
+
+@keyframes theme-fade-only {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* While view transition is active, disable CSS property transitions so DOM snapshots stay clean */
@@ -320,18 +323,18 @@ html:active-view-transition * {
   transition: none !important;
 }
 
-/* Gradual smooth theme morphing across surfaces when view transitions are not running */
-html:not(:active-view-transition),
-html:not(:active-view-transition) body,
-html:not(:active-view-transition) header,
-html:not(:active-view-transition) main,
-html:not(:active-view-transition) nav,
-html:not(:active-view-transition) .bento-card,
-html:not(:active-view-transition) .glass-dock {
-  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+/* Scoped fallback theme morphing only while explicitly switching themes (does not slow normal hovers) */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning main,
+html.theme-transitioning nav,
+html.theme-transitioning .bento-card,
+html.theme-transitioning .glass-dock {
+  transition: background-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 /* Hypnotic Smooth Dotted Perimeter Warning Spin */
@@ -344,21 +347,27 @@ html:not(:active-view-transition) .glass-dock {
   }
 }
 
-.animate-perimeter-spin {
-  animation: perimeter-spin 8s linear infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-perimeter-spin {
+    animation: perimeter-spin 8s linear infinite;
+  }
 }
 
-/* Accessible Reduced Motion Support */
+/* Accessible Reduced Motion Support (keep gentle color transitions; disable spatial/persistent motion) */
 @media (prefers-reduced-motion: reduce) {
-
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
   }
+
+  .bento-card:hover {
+    translate: none;
+  }
+}
+
+/* Subtle horizontal scroll fade hint utility */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 14px, black calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 14px, black calc(100% - 14px), transparent 100%);
 }
 
 /* Minimalist comfy scrollbar */

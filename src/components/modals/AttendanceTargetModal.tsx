@@ -33,8 +33,6 @@ export const AttendanceTargetModal: React.FC<AttendanceTargetModalProps> = ({
     }
   }, [isOpen, currentTarget]);
 
-  if (!isOpen) return null;
-
   const handleApply = () => {
     onSave(target);
     onClose();
@@ -61,6 +59,7 @@ export const AttendanceTargetModal: React.FC<AttendanceTargetModalProps> = ({
   return typeof document !== 'undefined'
     ? createPortal(
         <AnimatePresence>
+          {isOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {/* Backdrop */}
             <motion.div
@@ -225,6 +224,7 @@ export const AttendanceTargetModal: React.FC<AttendanceTargetModalProps> = ({
               </div>
             </motion.div>
           </div>
+          )}
         </AnimatePresence>,
         document.body
       )

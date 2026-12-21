@@ -38,6 +38,11 @@ export const applyThemeToDOM = (newTheme: ThemeMode) => {
     root.classList.remove('dark');
   }
   root.classList.add(`theme-${newTheme}`);
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme && THEME_DETAILS[newTheme]) {
+    metaTheme.setAttribute('content', THEME_DETAILS[newTheme].previewBg);
+  }
 };
 
 export interface ThemeInfo {
@@ -191,7 +196,20 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const isDarkMode = DARK_THEMES.includes(theme);
 
   const applyThemeTransition = useCallback((nextTheme: ThemeMode) => {
-    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+    if (typeof document === 'undefined') {
+      applyThemeToDOM(nextTheme);
+      setThemeState(nextTheme);
+      return;
+    }
+    const root = document.documentElement;
+    if ('startViewTransition' in document) {
+      const vtX = Number(root.style.getPropertyValue('--vt-x').replace('px', '')) || window.innerWidth / 2;
+      const vtY = Number(root.style.getPropertyValue('--vt-y').replace('px', '')) || window.innerHeight - 40;
+      const maxRadius = Math.hypot(
+        Math.max(vtX, window.innerWidth - vtX),
+        Math.max(vtY, window.innerHeight - vtY)
+      );
+      root.style.setProperty('--vt-r', `${Math.ceil(maxRadius)}px`);
       (document as any).startViewTransition(() => {
         applyThemeToDOM(nextTheme);
         flushSync(() => {
@@ -199,8 +217,12 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
       });
     } else {
+      root.classList.add('theme-transitioning');
       applyThemeToDOM(nextTheme);
       setThemeState(nextTheme);
+      window.setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+      }, 360);
     }
   }, []);
 

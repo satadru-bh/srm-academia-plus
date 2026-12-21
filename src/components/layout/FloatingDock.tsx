@@ -13,6 +13,7 @@ import {
   Calendar,
   User,
   RefreshCw,
+  Check,
   Ellipsis,
   BookOpen,
   Users
@@ -84,12 +85,25 @@ const itemVariants: Variants = {
 export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActiveTab }) => {
   const { theme, cycleTheme, isSyncing, refreshData } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [justSynced, setJustSynced] = useState(false);
+  const prevSyncingRef = useRef(isSyncing);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false
   );
   const menuRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Show brief tactile confirmation when sync finishes
+  useEffect(() => {
+    if (prevSyncingRef.current && !isSyncing) {
+      setJustSynced(true);
+      const t = window.setTimeout(() => setJustSynced(false), 1400);
+      prevSyncingRef.current = isSyncing;
+      return () => window.clearTimeout(t);
+    }
+    prevSyncingRef.current = isSyncing;
+  }, [isSyncing]);
 
   const desktopPopoverPosition = useAnchoredPopover({
     isOpen: isMenuOpen && !isMobile,
@@ -369,19 +383,54 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
             aria-label="sync live student data"
             className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors duration-200 disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`w-[15px] h-[15px] ${isSyncing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            <AnimatePresence mode="wait" initial={false}>
+              {justSynced && !isSyncing ? (
+                <motion.span
+                  key="synced"
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.16, ease: LUXURY_EASE }}
+                  className="inline-flex items-center justify-center text-emerald-600 dark:text-emerald-400"
+                >
+                  <Check className="w-[15px] h-[15px]" strokeWidth={2.2} />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="sync"
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.85, opacity: 0 }}
+                  transition={{ duration: 0.14, ease: LUXURY_EASE }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <RefreshCw className={`w-[15px] h-[15px] ${isSyncing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </motion.button>
 
           {/* Theme Quick Cycle Button */}
           <motion.button
-            onClick={cycleTheme}
+            onClick={(e) => {
+              if (typeof document !== 'undefined') {
+                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                document.documentElement.style.setProperty('--vt-x', `${Math.round(rect.left + rect.width / 2)}px`);
+                document.documentElement.style.setProperty('--vt-y', `${Math.round(rect.top + rect.height / 2)}px`);
+              }
+              cycleTheme();
+            }}
             whileTap={{ scale: 0.94 }}
             transition={{ duration: 0.14, ease: LUXURY_EASE }}
             title={`current theme: ${activeThemeInfo.name} • click to cycle`}
             aria-label="cycle theme"
             className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors duration-200 cursor-pointer"
           >
-            <span
+            <motion.span
+              key={theme}
+              initial={{ scale: 0.72, opacity: 0.7 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.22, ease: LUXURY_EASE }}
               className="w-3.5 h-3.5 rounded-full border border-black/15 dark:border-white/25 shadow-sm block transition-colors duration-300"
               style={{ backgroundColor: activeThemeInfo.accent }}
             />

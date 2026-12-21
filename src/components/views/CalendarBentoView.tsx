@@ -12,7 +12,7 @@ import {
   ChevronLeft, 
   ChevronRight 
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   InteractiveBentoCard,
   StaggerContainer,
@@ -42,6 +42,7 @@ export const CalendarBentoView: React.FC = () => {
     return new Date().getMonth();
   });
   const [selectedDate, setSelectedDate] = useState<string>(() => todayDateStr || '2026-11-24');
+  const [monthDirection, setMonthDirection] = useState<number>(1);
 
   // Synchronized academic events including official exam timetable
   const allEvents = useMemo(() => getSyncedAcademicEvents(), []);
@@ -52,6 +53,7 @@ export const CalendarBentoView: React.FC = () => {
   ];
 
   const handlePrevMonth = () => {
+    setMonthDirection(-1);
     if (currentMonth === 0) {
       setCurrentMonth(11);
       setCurrentYear(prev => prev - 1);
@@ -61,6 +63,7 @@ export const CalendarBentoView: React.FC = () => {
   };
 
   const handleNextMonth = () => {
+    setMonthDirection(1);
     if (currentMonth === 11) {
       setCurrentMonth(0);
       setCurrentYear(prev => prev + 1);
@@ -229,8 +232,16 @@ export const CalendarBentoView: React.FC = () => {
               <span>sun</span>
             </div>
 
-            {/* Calendar Cells */}
-            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 pt-1">
+            {/* Calendar Cells with directional month slide */}
+            <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${currentYear}-${currentMonth}`}
+              initial={{ opacity: 0, x: monthDirection * 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: monthDirection * -14 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="grid grid-cols-7 gap-1 sm:gap-1.5 pt-1"
+            >
               {calendarCells.map((dateStr, idx) => {
                 if (!dateStr) {
                   return <div key={`empty-${idx}`} className="h-14 sm:h-16" />;
@@ -293,7 +304,8 @@ export const CalendarBentoView: React.FC = () => {
                   </motion.button>
                 );
               })}
-            </div>
+            </motion.div>
+            </AnimatePresence>
           </div>
 
           {/* Legend */}
@@ -318,8 +330,15 @@ export const CalendarBentoView: React.FC = () => {
         </InteractiveBentoCard>
 
         {/* 2. Selected Date Detail (col-span-12 lg:col-span-5) */}
-        <InteractiveBentoCard className="col-span-12 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
-          <div>
+        <InteractiveBentoCard className="col-span-12 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between overflow-hidden">
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={selectedDate}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
               <span className="text-xs font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
                 selected date overview
@@ -417,7 +436,8 @@ export const CalendarBentoView: React.FC = () => {
                 )}
               </div>
             </div>
-          </div>
+          </motion.div>
+          </AnimatePresence>
         </InteractiveBentoCard>
 
         {/* 3. Upcoming Semester Milestones & Examinations (col-span-12) */}

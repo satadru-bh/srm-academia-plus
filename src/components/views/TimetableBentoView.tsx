@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
 import { MapPin, LayoutGrid, ListFilter } from 'lucide-react';
 import { TimetableSlot, hasAssignedVenue } from '../../api/types';
@@ -18,7 +19,13 @@ export const TimetableBentoView: React.FC = () => {
   const { user, timetable, currentDayOrder, openFaculty, currentTime } = useSession();
   const [viewMode, setViewMode] = useState<'grid' | 'cards'>('grid');
   const [selectedDayOrder, setSelectedDayOrder] = useState<number>(currentDayOrder > 0 ? currentDayOrder : 1);
+  const [dayDirection, setDayDirection] = useState<number>(1);
   const timetableRef = useRef<HTMLDivElement>(null);
+
+  const handleSelectDay = (day: number) => {
+    setDayDirection(day >= selectedDayOrder ? 1 : -1);
+    setSelectedDayOrder(day);
+  };
 
   // Automatic batch detection from student profile (locks to allocated batch)
   const activeBatch = user?.profile?.batch
@@ -247,9 +254,19 @@ export const TimetableBentoView: React.FC = () => {
         </div>
       </div>
 
+      <AnimatePresence mode="wait" initial={false}>
       {/* View Mode 1: Traditional Grid-Based Timetable Layout */}
       {viewMode === 'grid' && (
-        <div ref={timetableRef} data-timetable="true" className="bento-card p-4 sm:p-6 overflow-hidden rounded-3xl">
+        <motion.div
+          key="timetable-grid"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          ref={timetableRef}
+          data-timetable="true"
+          className="bento-card p-4 sm:p-6 overflow-hidden rounded-3xl"
+        >
           {/* Minimal Legend (No banner text, no viewing day text) */}
           <div className="flex items-center justify-end pb-3 text-[10px] text-[#71717A] dark:text-[#A1A1AA] space-x-3">
             <span className="flex items-center space-x-1 font-bold">
@@ -314,7 +331,7 @@ export const TimetableBentoView: React.FC = () => {
                         <div className="flex items-center space-x-1.5">
                           <span>{`day ${day}`}</span>
                           {isCurrentDay && (
-                            <span className="text-[10px] lowercase text-emerald-400 font-bold">(today)</span>
+                            <span className="text-[10px] lowercase text-emerald-600 dark:text-emerald-400 font-bold">(today)</span>
                           )}
                         </div>
                       </td>
@@ -366,7 +383,7 @@ export const TimetableBentoView: React.FC = () => {
 
                                 {/* Bottom Row: Room & Slot Range Packed Tightly at Bottom with No Divider */}
                                 <div className="flex items-center justify-between text-[9px] text-[#71717A] dark:text-[#A1A1AA] leading-none shrink-0 pt-0.5">
-                                  <span className="truncate max-w-[65%]">{slot.room || 'tp 706'}</span>
+                                  <span className="truncate max-w-[65%]">{slot.room || 'venue tbd'}</span>
                                   <span
                                     className={`font-bold tabular-nums shrink-0 ${isLab ? 'text-emerald-500 dark:text-emerald-400' : 'text-blue-500 dark:text-blue-400'
                                       }`}
@@ -473,7 +490,7 @@ export const TimetableBentoView: React.FC = () => {
                             </div>
 
                             <div className="flex items-center justify-between text-[10px] text-[#71717A] dark:text-[#A1A1AA] pt-1 border-t border-black/[0.04] dark:border-white/[0.04]">
-                              <span>{slot.room || 'tp 706'}</span>
+                              <span>{slot.room || 'venue tbd'}</span>
                               {slot.faculty ? (
                                 <button
                                   type="button"
@@ -505,12 +522,20 @@ export const TimetableBentoView: React.FC = () => {
             <span>academia plus • srm academic intelligence</span>
             <span>batch {activeBatch} • 5-day cycle timetable</span>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* View Mode 2: Day-by-Day Cards View */}
       {viewMode === 'cards' && (
-        <div data-timetable="true" className="space-y-6">
+        <motion.div
+          key="timetable-cards"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          data-timetable="true"
+          className="space-y-6"
+        >
           {/* Day Selector Pills with gliding pill */}
           <div className="inline-flex max-w-full overflow-x-auto self-start">
             <GlidingTabGroup
@@ -527,7 +552,7 @@ export const TimetableBentoView: React.FC = () => {
                 return (
                   <GlidingTabItem key={day} tabKey={String(day)}>
                     <SpringPress
-                      onClick={() => setSelectedDayOrder(day)}
+                      onClick={() => handleSelectDay(day)}
                       className={`px-4 py-2 rounded-xl text-xs font-medium lowercase transition-colors shrink-0 flex items-center space-x-1.5 ${isSelected
                         ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
                         : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
@@ -535,7 +560,7 @@ export const TimetableBentoView: React.FC = () => {
                     >
                       <span>{`day ${day}`}</span>
                       {isToday && (
-                        <span className="text-[10px] text-emerald-400 font-bold lowercase">today</span>
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold lowercase">today</span>
                       )}
                     </SpringPress>
                   </GlidingTabItem>
@@ -544,14 +569,29 @@ export const TimetableBentoView: React.FC = () => {
             </GlidingTabGroup>
           </div>
 
-          {/* Cards for selected day wrapped in StaggerContainer & StaggerItem */}
+          {/* Cards for selected day with directional slide */}
+          <AnimatePresence mode="wait" initial={false}>
           {getGroupedSlotsForDay(selectedDayOrder).filter((g) => g.hasClass).length === 0 ? (
-            <InteractiveBentoCard className="p-12 text-center text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase rounded-xl timetable-day-card">
-              no lectures scheduled for day order {selectedDayOrder}
-            </InteractiveBentoCard>
+            <motion.div
+              key={`empty-${selectedDayOrder}`}
+              initial={{ opacity: 0, x: dayDirection * 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: dayDirection * -14 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <InteractiveBentoCard className="p-12 text-center text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase rounded-xl timetable-day-card">
+                no lectures scheduled for day order {selectedDayOrder}
+              </InteractiveBentoCard>
+            </motion.div>
           ) : (
+            <motion.div
+              key={`day-${selectedDayOrder}`}
+              initial={{ opacity: 0, x: dayDirection * 22 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: dayDirection * -16 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
             <StaggerContainer
-              key={selectedDayOrder}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
             >
               {getGroupedSlotsForDay(selectedDayOrder)
@@ -628,7 +668,7 @@ export const TimetableBentoView: React.FC = () => {
                               {stripEmployeeId(slot.faculty)}
                             </button>
                           ) : (
-                            <span className="text-[11px] text-emerald-400 lowercase">
+                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 lowercase">
                               scheduled
                             </span>
                           )}
@@ -638,9 +678,12 @@ export const TimetableBentoView: React.FC = () => {
                   );
                 })}
             </StaggerContainer>
+            </motion.div>
           )}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };
