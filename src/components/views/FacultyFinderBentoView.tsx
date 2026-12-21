@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
 import {
   Search,
@@ -8,33 +8,36 @@ import {
   MapPin,
   Copy,
   Check,
-  ExternalLink
+  UserRound
 } from 'lucide-react';
-import { FACULTY_DIRECTORY } from '../../data/facultyDirectory';
+import { FACULTY_DIRECTORY, type FacultyMember } from '../../data/facultyDirectory';
 import { matchStudentFaculty } from '../../utils/facultyMatcher';
+import { FacultyAvatar, FacultyProfileModal } from '../modals/FacultyProfileModal';
 import {
   InteractiveBentoCard,
-  StaggerContainer,
-  StaggerItem,
   SpringPress,
   GlidingTabGroup,
   GlidingTabItem,
 } from '../common/motion';
 
+export const FACULTY_PAGE_SIZE = 30;
+
 type FacultyFilter = 'all' | 'my-faculty' | 'advisors' | 'computing' | 'mathematics' | 'engineering' | 'sciences';
 
 export const FacultyFinderBentoView: React.FC = () => {
   const { user, facultySearchQuery, setFacultySearchQuery } = useSession();
+  const shouldReduceMotion = useReducedMotion();
   const [searchQuery, setSearchQuery] = useState(facultySearchQuery || '');
   const [activeFilter, setActiveFilter] = useState<FacultyFilter>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState<number>(60);
+  const [visibleCount, setVisibleCount] = useState<number>(FACULTY_PAGE_SIZE);
+  const [selectedFaculty, setSelectedFaculty] = useState<FacultyMember | null>(null);
 
   React.useEffect(() => {
     if (facultySearchQuery) {
       setSearchQuery(facultySearchQuery);
       setActiveFilter('all');
-      setVisibleCount(60);
+      setVisibleCount(FACULTY_PAGE_SIZE);
     }
   }, [facultySearchQuery]);
 
@@ -58,7 +61,7 @@ export const FacultyFinderBentoView: React.FC = () => {
 
   const handleFilterChange = (filter: FacultyFilter) => {
     setActiveFilter(filter);
-    setVisibleCount(60);
+    setVisibleCount(FACULTY_PAGE_SIZE);
   };
 
   const handleSearchChange = (query: string) => {
@@ -66,7 +69,7 @@ export const FacultyFinderBentoView: React.FC = () => {
     if (!query && facultySearchQuery) {
       setFacultySearchQuery(null);
     }
-    setVisibleCount(60);
+    setVisibleCount(FACULTY_PAGE_SIZE);
   };
 
   const filteredFaculty = useMemo(() => {
@@ -113,7 +116,7 @@ export const FacultyFinderBentoView: React.FC = () => {
 
       return nameMatch || empIdMatch || deptMatch || cabinMatch || emailMatch || designationMatch || specMatch || coursesMatch;
     });
-  }, [searchQuery, activeFilter]);
+  }, [searchQuery, activeFilter, sortedFaculty]);
 
   const stats = useMemo(() => {
     const total = sortedFaculty.length;
@@ -256,53 +259,39 @@ export const FacultyFinderBentoView: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Faculty Grid (zero per-card stagger tail on 60+ item lists) */}
-      <StaggerContainer viewportReveal stagger={0} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* 3. Faculty Grid (direct per-card mount animation so Load More cards are always visible) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredFaculty.length === 0 ? (
           <div className="col-span-full bento-card p-12 text-center text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
             no faculty members found matching "{searchQuery}".
           </div>
         ) : (
           visibleFaculty.map((f) => {
-            const initials = f.name
-              .replace(/Dr\.|Prof\.|Mr\.|Ms\.|Mrs\./gi, '')
-              .trim()
-              .split(' ')
-              .filter(Boolean)
-              .map(n => n[0])
-              .join('')
-              .toUpperCase()
-              .slice(0, 2) || 'FA';
-
             return (
-              <StaggerItem key={f.id}>
+              <motion.div
+                key={f.id}
+                initial={shouldReduceMotion ? false : { opacity: 0.01, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="h-full"
+              >
                 <InteractiveBentoCard
                   className="p-5 sm:p-6 flex flex-col justify-between space-y-4 hover:border-black/20 dark:hover:border-white/20 transition-all group h-full"
                 >
                   {/* Top Section: Avatar, Name, Role */}
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFaculty(f)}
+                      className="w-full text-left flex items-start justify-between gap-3 cursor-pointer"
+                    >
                       <div className="flex items-center space-x-3 min-w-0">
                         {/* Avatar */}
-                        {f.avatarUrl ? (
-                          <img
-                            src={f.avatarUrl}
-                            alt={f.name}
-                            loading="lazy"
-                            className="w-10 h-10 rounded-2xl object-cover border border-black/[0.06] dark:border-white/[0.06] shrink-0"
-                            onError={(e) => {
-                              (e.currentTarget as HTMLElement).style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.06] dark:border-white/[0.06] flex items-center justify-center font-bold text-xs text-[#111111] dark:text-[#FAFAFA] shrink-0">
-                            {initials}
-                          </div>
-                        )}
+                        <FacultyAvatar name={f.name} avatarUrl={f.avatarUrl} />
 
                         <div className="min-w-0">
                           <div className="flex items-center space-x-2">
-                            <h3 className="font-bold text-sm text-[#111111] dark:text-[#FAFAFA] lowercase truncate">
+                            <h3 className="font-bold text-sm text-[#111111] dark:text-[#FAFAFA] lowercase truncate group-hover:underline underline-offset-2">
                               {f.name}
                             </h3>
                           </div>
@@ -318,7 +307,7 @@ export const FacultyFinderBentoView: React.FC = () => {
                           {f.roleBadge}
                         </span>
                       )}
-                    </div>
+                    </button>
 
                     {/* Department */}
                     {f.department && (
@@ -464,22 +453,17 @@ export const FacultyFinderBentoView: React.FC = () => {
                         </SpringPress>
                       )}
 
-                      {/* Profile URL Link */}
-                      {f.profileUrl && (
-                        <motion.a
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                          href={f.profileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="View official profile on SRM portal"
-                          className="p-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors flex items-center space-x-1"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span className="text-[10px] lowercase hidden sm:inline">profile</span>
-                        </motion.a>
-                      )}
+                      {/* In-app Profile Button */}
+                      <SpringPress
+                        onClick={() => setSelectedFaculty(f)}
+                        scaleHover={1.04}
+                        scaleTap={0.96}
+                        title={`View profile for ${f.name}`}
+                        className="p-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors flex items-center space-x-1 cursor-pointer shrink-0"
+                      >
+                        <UserRound className="w-3.5 h-3.5" />
+                        <span className="text-[10px] lowercase hidden sm:inline">profile</span>
+                      </SpringPress>
                     </div>
 
                     {f.empId && (
@@ -489,28 +473,35 @@ export const FacultyFinderBentoView: React.FC = () => {
                     )}
                   </div>
                 </InteractiveBentoCard>
-              </StaggerItem>
+              </motion.div>
             );
           })
         )}
-      </StaggerContainer>
+      </div>
 
       {/* 4. Load More Button */}
       {visibleCount < filteredFaculty.length && (
         <div className="pt-4 pb-12 flex flex-col items-center justify-center space-y-2">
           <SpringPress
-            onClick={() => setVisibleCount((prev) => prev + 60)}
+            onClick={() => setVisibleCount((prev) => prev + FACULTY_PAGE_SIZE)}
             scaleHover={1.02}
             scaleTap={0.98}
             className="px-6 py-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-xs font-medium text-[#111111] dark:text-[#FAFAFA] lowercase transition-colors cursor-pointer"
           >
-            load more ({Math.min(60, filteredFaculty.length - visibleCount)} more)
+            load more ({Math.min(FACULTY_PAGE_SIZE, filteredFaculty.length - visibleCount)} more)
           </SpringPress>
           <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
             showing {visibleFaculty.length} of {filteredFaculty.length.toLocaleString()} faculty members
           </span>
         </div>
       )}
+
+      {/* 5. In-app Faculty Profile Modal */}
+      <FacultyProfileModal
+        faculty={selectedFaculty}
+        isOpen={Boolean(selectedFaculty)}
+        onClose={() => setSelectedFaculty(null)}
+      />
     </div>
   );
 };

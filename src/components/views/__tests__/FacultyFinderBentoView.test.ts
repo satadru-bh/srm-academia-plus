@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { FacultyFinderBentoView } from '../FacultyFinderBentoView';
+import fs from 'node:fs';
+import path from 'node:path';
+import { FacultyFinderBentoView, FACULTY_PAGE_SIZE } from '../FacultyFinderBentoView';
+import { FacultyProfileModal } from '../../modals/FacultyProfileModal';
 import { SessionProvider, useSession } from '../../../context/SessionContext';
 import { FACULTY_DIRECTORY } from '../../../data/facultyDirectory';
 import { defaultCache } from '../../../api/cache';
@@ -97,5 +100,63 @@ describe('FacultyFinderBentoView', () => {
 
     const lower = html.toLowerCase();
     expect(lower).toContain('dr. thenmozhi s');
+  });
+
+  it('defaults to showing 30 faculty members instead of 60 and loads 30 more per click', () => {
+    expect(FACULTY_PAGE_SIZE).toBe(30);
+    const html = renderToString(
+      React.createElement(
+        SessionProvider,
+        null,
+        React.createElement(FacultyFinderBentoView, null)
+      )
+    );
+
+    const lower = html.toLowerCase();
+    expect(lower).toContain('showing <!-- -->30<!-- --> of');
+    expect(lower).toContain('load more (<!-- -->30<!-- --> more)');
+  });
+
+  it('does not trap Load More cards inside viewportReveal StaggerContainer in Faculty and Notes views', () => {
+    const facultySrc = fs.readFileSync(path.resolve(__dirname, '../FacultyFinderBentoView.tsx'), 'utf-8');
+    const notesSrc = fs.readFileSync(path.resolve(__dirname, '../NotesBentoView.tsx'), 'utf-8');
+    expect(facultySrc).not.toContain('viewportReveal');
+    expect(notesSrc).not.toContain('viewportReveal');
+  });
+
+  it('renders in-app FacultyProfileModal with basic details instead of redirecting', () => {
+    const html = renderToString(
+      React.createElement(FacultyProfileModal, {
+        faculty: {
+          id: 'fac-test-1',
+          name: 'Dr. Thenmozhi S',
+          empId: '102939',
+          designation: 'Associate Professor',
+          department: 'Department of Mathematics',
+          cabin: 'UB 612',
+          building: 'University Building',
+          specialization: 'Differential Equations',
+          email: 'thenmozs@srmist.edu.in',
+          phone: '9876543210',
+          roleBadge: 'Course Instructor',
+          coursesTaught: [{ code: '21MAB201T', title: 'Transforms and Boundary Value Problems', slot: 'A' }],
+          profileUrl: 'https://www.srmist.edu.in/faculty/dr-thenmozhi-s/',
+        },
+        isOpen: true,
+        onClose: () => {},
+      })
+    );
+
+    const lower = html.toLowerCase();
+    expect(lower).toContain('dr. thenmozhi s');
+    expect(lower).toContain('associate professor');
+    expect(lower).toContain('department of mathematics');
+    expect(lower).toContain('102939');
+    expect(lower).toContain('ub 612');
+    expect(lower).toContain('differential equations');
+    expect(lower).toContain('21mab201t');
+    expect(lower).toContain('thenmozs@srmist.edu.in');
+    expect(lower).toContain('9876543210');
+    expect(lower).toContain('open on srmist');
   });
 });

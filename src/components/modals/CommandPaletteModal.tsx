@@ -277,6 +277,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const sheetWrapperRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const lastInteractionRef = useRef<'pointer' | 'keyboard'>('pointer');
   const selectedIndexRef = useRef(0);
   selectedIndexRef.current = selectedIndex;
@@ -304,8 +306,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   const wasOpenRef = useRef(false);
   const activeMorphRef = useRef<SearchMorphTargets>(computeSearchMorphTargets(null, 1280, 800));
+  const lastViewportWidthRef = useRef<number>(typeof window !== 'undefined' ? window.innerWidth : 1280);
   if (isOpen && !wasOpenRef.current) {
     activeMorphRef.current = computeCurrentMorph();
+    lastViewportWidthRef.current =
+      typeof window !== 'undefined' ? (window.visualViewport?.width ?? window.innerWidth) : 1280;
   }
   wasOpenRef.current = isOpen;
 
@@ -316,15 +321,47 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   }, [computeCurrentMorph]);
 
   // Track resizes and mobile virtual keyboard viewport changes while open
+  // without re-rendering the entire modal on every keyboard frame.
   useIsomorphicLayoutEffect(() => {
     if (!isOpen) return;
     measureMorph();
 
-    const handleViewportChange = () => measureMorph();
+    let rafId: number | null = null;
+    const handleViewportChange = () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        const vv = window.visualViewport;
+        const vw = vv ? vv.width : window.innerWidth;
+        const vh = vv ? vv.height : window.innerHeight;
+        // Width change (e.g. orientation change) requires a full geometry update.
+        if (Math.abs(vw - lastViewportWidthRef.current) > 2) {
+          lastViewportWidthRef.current = vw;
+          measureMorph();
+          return;
+        }
+        // Height-only change (mobile virtual keyboard sliding) updates maxHeight
+        // directly on the wrapper DOM node to prevent mid-animation React thrash.
+        const wrapper = sheetWrapperRef.current;
+        if (wrapper) {
+          const isMobile = vw < 640;
+          const top = activeMorphRef.current.target.top;
+          const nextMaxHeight = isMobile
+            ? Math.max(220, Math.min(vh - top - 16, Math.round(vh * 0.86)))
+            : Math.max(280, Math.min(520, vh - top - 32));
+          wrapper.style.maxHeight = `${nextMaxHeight}px`;
+          if (sheetRef.current) {
+            sheetRef.current.style.maxHeight = `${nextMaxHeight}px`;
+          }
+        }
+      });
+    };
+
     window.addEventListener('resize', handleViewportChange);
     const vv = window.visualViewport;
     vv?.addEventListener('resize', handleViewportChange);
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleViewportChange);
       vv?.removeEventListener('resize', handleViewportChange);
     };
@@ -990,8 +1027,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   }, [selectedIndex]);
 
   const activeMorph = morphTargets ?? activeMorphRef.current;
+  const isMobileViewport = lastViewportWidthRef.current < 640;
   const dx = activeMorph.origin.left - activeMorph.target.left;
   const dy = activeMorph.origin.top - activeMorph.target.top;
+  const originCenterX = activeMorph.origin.left + activeMorph.origin.width / 2;
+  const mobileOriginX = Math.max(
+    12,
+    Math.min(88, Math.round(((originCenterX - activeMorph.target.left) / activeMorph.target.width) * 100))
+  );
   const rightClip = Math.max(0, activeMorph.target.width - activeMorph.origin.width);
   const bottomClip = Math.max(0, activeMorph.target.height - activeMorph.origin.height);
   const initialClip = `inset(0px ${rightClip}px ${bottomClip}px 0px round ${activeMorph.origin.borderRadius}px)`;
@@ -1002,81 +1045,111 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {isOpen && (
         <div
           key="command-palette-layer"
-          className="fixed inset-0 z-[99999]"
+          className="fixed inset-0 z-[99999] overscroll-contain"
         >
-          {/* Single lightweight blur layer (prevents double-blur GPU choppiness) */}
+          {/* Single lightweight backdrop (avoid expensive animated blur over mobile GPUs) */}
           <motion.div
             key="command-palette-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: MORPH_EASE }}
+            transition={{ duration: isMobileViewport ? 0.18 : 0.2, ease: MORPH_EASE }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 dark:bg-black/65 backdrop-blur-sm z-[99999]"
+            className="fixed inset-0 bg-black/50 sm:bg-black/40 dark:bg-black/72 dark:sm:bg-black/65 sm:backdrop-blur-sm z-[99999] overscroll-contain"
           />
 
           {/* Positioning wrapper at fixed target coords (zero layout animation during morph) */}
           <div
+            ref={sheetWrapperRef}
             style={{
               top: activeMorph.target.top,
               left: activeMorph.target.left,
               width: activeMorph.target.width,
               maxHeight: activeMorph.target.height,
             }}
-            className="fixed z-[100000] pointer-events-none"
+            className="fixed z-[100000] pointer-events-none flex flex-col"
           >
-            {/* Independent non-clipped shadow layer fades smoothly in with the morph */}
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
-              transition={{ duration: 0.28, ease: MORPH_EASE }}
-              style={{ borderRadius: activeMorph.target.borderRadius }}
-              className="absolute inset-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28),0_8px_24px_-8px_rgba(0,0,0,0.12)] dark:shadow-[0_28px_76px_-12px_rgba(0,0,0,0.82),0_0_0_1px_rgba(255,255,255,0.06)]"
-            />
+            {/* Desktop non-clipped shadow layer (mobile uses inline shadow so it moves in lockstep with transform) */}
+            {!isMobileViewport && (
+              <motion.div
+                aria-hidden="true"
+                initial={{ opacity: 0, x: dx, y: dy, scale: 0.94 }}
+                animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
+                transition={{ duration: 0.28, ease: MORPH_EASE }}
+                style={{ borderRadius: activeMorph.target.borderRadius }}
+                className="absolute inset-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28),0_8px_24px_-8px_rgba(0,0,0,0.12)] dark:shadow-[0_28px_76px_-12px_rgba(0,0,0,0.82),0_0_0_1px_rgba(255,255,255,0.06)]"
+              />
+            )}
 
-            {/* Pure GPU-compositor morphing sheet: transform + clip-path only (zero top/left/width/height thrash) */}
+            {/* Mobile: pure GPU transform + opacity expansion from search trigger (zero clip-path repaint).
+                Desktop: full clip-path + translate morph from the search pill. */}
             <motion.div
+              ref={sheetRef}
               key="command-palette-sheet"
               initial={
                 shouldReduceMotion
                   ? { opacity: 0 }
-                  : {
-                      opacity: 1,
-                      x: dx,
-                      y: dy,
-                      clipPath: initialClip,
-                    }
+                  : isMobileViewport
+                    ? {
+                        opacity: 0,
+                        y: Math.max(-8, Math.min(8, dy)),
+                        scale: 0.92,
+                      }
+                    : {
+                        opacity: 1,
+                        x: dx,
+                        y: dy,
+                        clipPath: initialClip,
+                      }
               }
               animate={
                 shouldReduceMotion
                   ? { opacity: 1, transition: { duration: 0.14 } }
-                  : {
-                      opacity: 1,
-                      x: 0,
-                      y: 0,
-                      clipPath: openClip,
-                      transition: { duration: 0.28, ease: MORPH_EASE },
-                      transitionEnd: { clipPath: 'none' },
-                    }
+                  : isMobileViewport
+                    ? {
+                        opacity: 1,
+                        y: 0,
+                        scale: 1,
+                        transition: { duration: 0.22, ease: MORPH_EASE },
+                      }
+                    : {
+                        opacity: 1,
+                        x: 0,
+                        y: 0,
+                        clipPath: openClip,
+                        transition: { duration: 0.28, ease: MORPH_EASE },
+                        transitionEnd: { clipPath: 'none' },
+                      }
               }
               exit={
                 shouldReduceMotion
                   ? { opacity: 0, transition: { duration: 0.1 } }
-                  : {
-                      opacity: 0,
-                      y: -8,
-                      scale: 0.985,
-                      transition: { duration: 0.15, ease: MORPH_EXIT_EASE },
-                    }
+                  : isMobileViewport
+                    ? {
+                        opacity: 0,
+                        y: -4,
+                        scale: 0.94,
+                        transition: { duration: 0.15, ease: MORPH_EXIT_EASE },
+                      }
+                    : {
+                        opacity: 0,
+                        y: -8,
+                        scale: 0.985,
+                        transition: { duration: 0.15, ease: MORPH_EXIT_EASE },
+                      }
               }
               style={{
                 borderRadius: activeMorph.target.borderRadius,
                 maxHeight: activeMorph.target.height,
-                willChange: 'transform, clip-path, opacity',
+                transformOrigin: isMobileViewport ? `${mobileOriginX}% 0%` : 'top center',
+                willChange: isMobileViewport ? 'transform, opacity' : 'transform, clip-path, opacity',
               }}
-              className="pointer-events-auto relative bg-white dark:bg-[#141417] border border-black/[0.08] dark:border-white/[0.12] flex flex-col overflow-hidden"
+              className={`pointer-events-auto relative bg-white dark:bg-[#141417] border border-black/[0.08] dark:border-white/[0.12] flex flex-col overflow-hidden ${
+                isMobileViewport
+                  ? 'shadow-[0_20px_50px_-12px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.86),0_0_0_1px_rgba(255,255,255,0.06)]'
+                  : ''
+              }`}
             >
               {/* Search Input Bar */}
               <div className="h-12 px-3.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center space-x-2.5 shrink-0 bg-black/[0.015] dark:bg-white/[0.015]">
@@ -1119,11 +1192,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 exit={{ opacity: 0, transition: { duration: 0.08 } }}
                 className="flex-1 min-h-0 flex flex-col overflow-hidden"
               >
-                {/* Results List with soft bottom fade mask so scrolled rows never look sliced */}
-                <div
-                  ref={listRef}
-                  className="flex-1 min-h-0 overflow-y-auto px-2 pt-2 pb-5 space-y-0.5 [mask-image:linear-gradient(to_bottom,black_0%,black_calc(100%-20px),transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_0%,black_calc(100%-20px),transparent_100%)]"
-                >
+                {/* Results List with lightweight bottom fade overlay (avoids nested mask-image GPU stalls on mobile) */}
+                <div className="relative flex-1 min-h-0 flex flex-col">
+                  <div
+                    ref={listRef}
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 pt-2 pb-6 space-y-0.5"
+                  >
               {filteredItems.length === 0 ? (
                 <div className="p-12 text-center text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
                   no results found for "{searchQuery}"
@@ -1141,7 +1215,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   />
                 ))
               )}
-            </div>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-0 inset-x-0 h-5 bg-gradient-to-t from-white dark:from-[#141417] to-transparent"
+                  />
+                </div>
 
             {/* Footer Navigation Hints (cleanly grounded, never crowded on mobile) */}
             <div className="shrink-0 px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px] text-[#71717A] dark:text-[#A1A1AA] bg-white dark:bg-[#141417]">

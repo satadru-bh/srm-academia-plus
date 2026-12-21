@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
 import { 
   searchNotes, 
@@ -47,6 +47,7 @@ const PAGE_SIZE = 48;
 
 export const NotesBentoView: React.FC = () => {
   const { user, inspectedNotesSubjectId, setInspectedNotesSubjectId } = useSession();
+  const shouldReduceMotion = useReducedMotion();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSemester, setSelectedSemester] = useState<number | 'all' | 'electives'>('all');
   const [selectedRegulation, setSelectedRegulation] = useState<'all' | '2026' | 'legacy'>(() =>
@@ -574,9 +575,15 @@ export const NotesBentoView: React.FC = () => {
           </div>
         ) : (
           <>
-            <StaggerContainer viewportReveal stagger={0} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {displayedSubjects.map((subject) => (
-                <StaggerItem key={subject.id}>
+                <motion.div
+                  key={subject.id}
+                  initial={shouldReduceMotion ? false : { opacity: 0.01, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full"
+                >
                   <InteractiveBentoCard
                     onClick={() => {
                       setInspectedSubject(subject);
@@ -626,9 +633,9 @@ export const NotesBentoView: React.FC = () => {
                       <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </InteractiveBentoCard>
-                </StaggerItem>
+                </motion.div>
               ))}
-            </StaggerContainer>
+            </div>
 
             {filteredSubjects.length > visibleCount && (
               <div className="flex justify-center pt-2">

@@ -82,4 +82,14 @@ describe('Keycap and CommandPaletteModal', () => {
     expect(mobile.target.top).toBe(14);
     expect(mobile.target.borderRadius).toBe(22);
   });
+
+  it('uses compositor-friendly transform and opacity animation without clip-path on mobile', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(path.resolve(__dirname, '../CommandPaletteModal.tsx'), 'utf-8');
+    expect(src).toContain('isMobileViewport');
+    expect(src).toContain('transformOrigin');
+    expect(src).toContain("willChange: isMobileViewport ? 'transform, opacity' : 'transform, clip-path, opacity'");
+    expect(src).toContain('overscroll-contain');
+  });
 });
