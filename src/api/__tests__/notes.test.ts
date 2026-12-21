@@ -7,6 +7,7 @@ import {
   extractGoogleDrivePreviewUrl,
   getExternalResourceUrl,
   getExternalResourceLabel,
+  formatResourceTitle,
   formatPyqPaperTitle,
   getCourseCodeForSubject
 } from '../notes';
@@ -18,7 +19,8 @@ describe('Notes Query Engine', () => {
     expect(subjects.length).toBeGreaterThan(800);
     expect(stats.totalSubjects).toBe(subjects.length);
     expect(stats.reg26Subjects).toBe(55);
-    expect(stats.totalFiles).toBeGreaterThan(2800);
+    expect(stats.totalFiles).toBe(2499);
+    expect(stats.uniqueFiles).toBe(2118);
     expect(subjects.some((s) => s.name.toLowerCase().includes('transforms'))).toBe(true);
 
     const hasLegacyR2 = subjects.some((s) =>
@@ -159,5 +161,59 @@ describe('Notes Query Engine', () => {
   it('finds course codes for catalogued subjects via courseCode and aliases', () => {
     expect(getCourseCodeForSubject('Data Structures And Algorithm')).toBe('21CSC201J');
     expect(getCourseCodeForSubject('26EEE1001T')).toBe('26EEE1001T');
+  });
+
+  it('has zero within-subject duplicate URLs, zero thehelpers folder mismatches, and accurate counts', () => {
+    const subjects = getAllSubjects();
+    let totalFiles = 0;
+    const allUrls = new Set<string>();
+
+    for (const s of subjects) {
+      const seenInSubject = new Set<string>();
+      const nCount = s.notes.length;
+      const pCount = s.papers.length;
+      const sylCount = s.syllabus.length;
+      const stCount = (s.strategies || []).length;
+
+      expect(s.counts.notes).toBe(nCount);
+      expect(s.counts.papers).toBe(pCount);
+      expect(s.counts.syllabus).toBe(sylCount);
+      expect(s.counts.strategies || 0).toBe(stCount);
+      expect(s.counts.total).toBe(nCount + pCount + sylCount + stCount);
+
+      totalFiles += nCount + pCount + sylCount + stCount;
+
+      const entries = [
+        ...s.notes.map((f) => ({ kind: 'notes' as const, f })),
+        ...s.papers.map((f) => ({ kind: 'papers' as const, f })),
+        ...s.syllabus.map((f) => ({ kind: 'syllabus' as const, f })),
+        ...(s.strategies || []).map((f) => ({ kind: 'strategies' as const, f })),
+      ];
+
+      for (const { kind, f } of entries) {
+        const u = (f.url || '').trim();
+        if (!u) continue;
+        expect(seenInSubject.has(u), `duplicate URL in ${s.id}: ${u}`).toBe(false);
+        seenInSubject.add(u);
+        allUrls.add(u);
+
+        if (u.includes('files.thehelpers.tech')) {
+          const dec = decodeURIComponent(u);
+          if (/\/PYQs\//i.test(dec)) expect(kind, `PYQ URL misplaced in ${s.id}/${kind}`).toBe('papers');
+          if (/\/Notes\s*&\s*Resources\//i.test(dec)) expect(kind, `Notes URL misplaced in ${s.id}/${kind}`).toBe('notes');
+          if (/\/Syllabus\//i.test(dec)) expect(kind, `Syllabus URL misplaced in ${s.id}/${kind}`).toBe('syllabus');
+        }
+      }
+    }
+
+    const stats = getCatalogueStats();
+    expect(totalFiles).toBe(stats.totalFiles);
+    expect(allUrls.size).toBe(stats.uniqueFiles);
+  });
+
+  it('strips repeated trailing untitled suffixes in formatResourceTitle', () => {
+    expect(
+      formatResourceTitle('Study Material Drive Link (2021 regulation) – Untitled – Untitled – Untitled', 'note')
+    ).toBe('study material drive link (2021 regulation)');
   });
 });

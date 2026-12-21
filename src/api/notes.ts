@@ -339,7 +339,11 @@ export function getExternalResourceLabel(url: string): string {
 export function formatResourceTitle(rawName: string, kind?: ResourceKind): string {
   if (!rawName) return 'untitled resource';
 
-  const cleaned = rawName.replace(/\|\|/g, ' – ').replace(/_/g, ' ').trim();
+  const cleaned = rawName
+    .replace(/\|\|/g, ' – ')
+    .replace(/_/g, ' ')
+    .replace(/(\s*[–—-]\s*untitled)+\s*$/gi, '')
+    .trim();
 
   // If question paper like "2024 Nov" or "2023 May"
   const pyqMatch = cleaned.match(/^(\d{4})\s+([a-zA-Z]+)$/);
