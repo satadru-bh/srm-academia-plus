@@ -75,4 +75,19 @@ describe('facultyProfileParser', () => {
     expect(parsed.email).toBe('thenmozs2@srmist.edu.in');
     expect(parsed.phone).toBeUndefined();
   });
+
+  it('deduplicates repeated years word in experience strings', () => {
+    const html = `
+      <html>
+        <body>
+          <main>
+            <div>EXPERIENCE :</div>
+            <div>10.5 years years of experience</div>
+          </main>
+        </body>
+      </html>
+    `;
+    const parsed = parseFacultyProfileHtml(html);
+    expect(parsed.experience).toBe('10.5 years of experience');
+  });
 });

@@ -40,7 +40,9 @@ interface FacultyAvatarProps {
   avatarUrl?: string;
   sizeClass?: string;
   textClass?: string;
+  imgClass?: string;
   priority?: boolean;
+  fullRes?: boolean;
 }
 
 export const FacultyAvatar: React.FC<FacultyAvatarProps> = ({
@@ -48,10 +50,12 @@ export const FacultyAvatar: React.FC<FacultyAvatarProps> = ({
   avatarUrl,
   sizeClass = 'w-10 h-10 rounded-2xl',
   textClass = 'text-xs',
+  imgClass = 'object-cover',
   priority = false,
+  fullRes = false,
 }) => {
-  const thumbnailUrl = getFacultyThumbnailUrl(avatarUrl);
-  // 0 = thumbnail, 1 = original full-size URL, 2 = failed (initials only)
+  const thumbnailUrl = fullRes ? avatarUrl ?? null : getFacultyThumbnailUrl(avatarUrl);
+  // 0 = preferred URL (thumbnail or full-res), 1 = original fallback, 2 = failed (initials only)
   const [stage, setStage] = useState<0 | 1 | 2>(thumbnailUrl ? 0 : 2);
   const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -91,7 +95,7 @@ export const FacultyAvatar: React.FC<FacultyAvatarProps> = ({
               return 2;
             });
           }}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${
+          className={`absolute inset-0 w-full h-full ${imgClass} transition-opacity duration-200 ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -104,18 +108,22 @@ interface FacultyProfileModalProps {
   faculty: FacultyMember | null;
   isOpen: boolean;
   onClose: () => void;
+  onDetailsLoaded?: (facultyId: string, details: FacultyProfileDetails) => void;
 }
 
 export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
   faculty,
   isOpen,
   onClose,
+  onDetailsLoaded,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const titleId = useId();
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [liveDetails, setLiveDetails] = useState<FacultyProfileDetails | null>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  const onDetailsLoadedRef = useRef(onDetailsLoaded);
+  onDetailsLoadedRef.current = onDetailsLoaded;
 
   useEffect(() => {
     if (!isOpen || !faculty) return;
@@ -125,6 +133,7 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
     if (cached) {
       setLiveDetails(cached);
       setIsLoadingDetails(false);
+      onDetailsLoadedRef.current?.(faculty.id, cached);
     } else if (faculty.profileUrl) {
       setLiveDetails(null);
       setIsLoadingDetails(true);
@@ -140,6 +149,9 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
           if (!controller.signal.aborted) {
             setLiveDetails(details);
             setIsLoadingDetails(false);
+            if (details) {
+              onDetailsLoadedRef.current?.(faculty.id, details);
+            }
           }
         })
         .catch(() => {
@@ -219,48 +231,51 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
                 : { opacity: 0, scale: 0.97, y: 10 }
             }
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-md max-h-[85vh] bento-card border border-black/10 dark:border-white/10 shadow-2xl rounded-3xl z-[99996] flex flex-col overflow-hidden"
+            className="relative w-full max-w-md max-h-[88vh] bento-card border border-black/10 dark:border-white/10 shadow-2xl rounded-3xl z-[99996] flex flex-col overflow-hidden"
           >
-            {/* Header */}
-            <div className="px-6 pt-6 pb-5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-start justify-between gap-4 shrink-0">
-              <div className="flex items-start gap-4 min-w-0">
-                <FacultyAvatar
-                  name={faculty.name}
-                  avatarUrl={faculty.avatarUrl}
-                  sizeClass="w-14 h-14 rounded-2xl"
-                  textClass="text-base"
-                  priority
-                />
-                <div className="min-w-0 space-y-0.5">
-                  <h2
-                    id={titleId}
-                    className="text-lg font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase leading-snug"
-                  >
-                    {faculty.name}
-                  </h2>
-                  <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase leading-relaxed">
-                    {faculty.designation}
+            {/* Floating Close Button over Hero Portrait */}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="close faculty profile"
+              className="absolute top-3.5 right-3.5 z-10 p-1.5 rounded-lg bg-black/35 text-white hover:bg-black/55 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Scrollable Portrait + Info */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+              {/* Hero Portrait (full-resolution, framed from top so faces are never cropped) */}
+              <FacultyAvatar
+                name={faculty.name}
+                avatarUrl={faculty.avatarUrl}
+                sizeClass="w-full h-60 sm:h-72 border-0 border-b border-black/[0.06] dark:border-white/[0.06]"
+                textClass="text-4xl"
+                imgClass="object-cover object-top"
+                priority
+                fullRes
+              />
+
+              {/* Identity below portrait */}
+              <div className="px-6 pt-5 pb-4 border-b border-black/[0.06] dark:border-white/[0.06] space-y-0.5">
+                <h2
+                  id={titleId}
+                  className="text-xl font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase leading-snug"
+                >
+                  {faculty.name}
+                </h2>
+                <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase leading-relaxed">
+                  {faculty.designation}
+                </p>
+                {faculty.roleBadge && (
+                  <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    {faculty.roleBadge}
                   </p>
-                  {faculty.roleBadge && (
-                    <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                      {faculty.roleBadge}
-                    </p>
-                  )}
-                </div>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="close faculty profile"
-                className="p-1 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Scrollable Body — pure typographic rows, no pills or decorative icons */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-4 divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              {/* Pure typographic rows, no pills or decorative icons */}
+              <div className="px-6 py-2 divide-y divide-black/[0.06] dark:divide-white/[0.06]">
               {(department || campus) && (
                 <div className="py-3 space-y-0.5">
                   <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
@@ -422,6 +437,7 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
                   )}
                 </div>
               )}
+              </div>
             </div>
 
             {/* Footer */}

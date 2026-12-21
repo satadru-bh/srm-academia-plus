@@ -182,14 +182,19 @@ export const FacultyFinderBentoView: React.FC = () => {
       while (!controller.signal.aborted && cursor < queue.length) {
         const next = queue[cursor++];
         if (!next?.profileUrl) continue;
-        fetchedIdsRef.current.add(next.id);
         try {
           const details = await fetchFacultyProfile(next.profileUrl, controller.signal);
-          if (!controller.signal.aborted && details) {
-            setLiveDetailsMap((prev) => ({ ...prev, [next.id]: details }));
+          if (!controller.signal.aborted) {
+            fetchedIdsRef.current.add(next.id);
+            if (details) {
+              setLiveDetailsMap((prev) => ({ ...prev, [next.id]: details }));
+            }
           }
         } catch {
-          // Ignore abort / transient network failures
+          // Only retry aborted requests later; mark non-abort failures to avoid hammering
+          if (!controller.signal.aborted) {
+            fetchedIdsRef.current.add(next.id);
+          }
         }
       }
     };
@@ -502,6 +507,10 @@ export const FacultyFinderBentoView: React.FC = () => {
         faculty={selectedFaculty}
         isOpen={Boolean(selectedFaculty)}
         onClose={() => setSelectedFaculty(null)}
+        onDetailsLoaded={(id, details) => {
+          fetchedIdsRef.current.add(id);
+          setLiveDetailsMap((prev) => (prev[id] ? prev : { ...prev, [id]: details }));
+        }}
       />
     </div>
   );

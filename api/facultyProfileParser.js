@@ -99,7 +99,7 @@ export function parseFacultyProfileHtml(html) {
 
     const expIdx = findIdx(/^EXPERIENCE\s*:?$/i);
     if (expIdx !== -1 && rawLines[expIdx + 1] && !/^(RESEARCH|COURSES|EDUCATION)/i.test(rawLines[expIdx + 1])) {
-      result.experience = rawLines[expIdx + 1];
+      result.experience = rawLines[expIdx + 1].replace(/\b(years?)\s+\1\b/gi, '$1').trim();
     }
 
     const resIdx = findIdx(/^RESEARCH INTEREST\s*:?$/i);
