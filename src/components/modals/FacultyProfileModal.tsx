@@ -238,26 +238,36 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="close faculty profile"
-              className="absolute top-3.5 right-3.5 z-10 p-1.5 rounded-lg bg-black/35 text-white hover:bg-black/55 transition-colors cursor-pointer"
+              className="absolute top-3.5 right-3.5 z-20 p-1.5 rounded-lg bg-black/35 text-white hover:bg-black/55 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Scrollable Portrait + Info */}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-              {/* Hero Portrait (full-resolution, framed from top so faces are never cropped) */}
-              <FacultyAvatar
-                name={faculty.name}
-                avatarUrl={faculty.avatarUrl}
-                sizeClass="w-full h-60 sm:h-72 border-0 border-b border-black/[0.06] dark:border-white/[0.06]"
-                textClass="text-4xl"
-                imgClass="object-cover object-top"
-                priority
-                fullRes
-              />
+              {/* Square Hero Portrait fading seamlessly into card surface */}
+              <div className="relative w-full aspect-square overflow-hidden">
+                <FacultyAvatar
+                  name={faculty.name}
+                  avatarUrl={faculty.avatarUrl}
+                  sizeClass="w-full h-full border-0"
+                  textClass="text-4xl"
+                  imgClass="object-cover object-top"
+                  priority
+                  fullRes
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%]"
+                  style={{
+                    background:
+                      'linear-gradient(to top, var(--color-bento-card) 0%, color-mix(in srgb, var(--color-bento-card) 85%, transparent) 24%, color-mix(in srgb, var(--color-bento-card) 38%, transparent) 55%, transparent 100%)',
+                  }}
+                />
+              </div>
 
-              {/* Identity below portrait */}
-              <div className="px-6 pt-5 pb-4 border-b border-black/[0.06] dark:border-white/[0.06] space-y-0.5">
+              {/* Identity below portrait (tucked cleanly into the bottom fade) */}
+              <div className="relative z-10 -mt-12 px-6 pt-2 pb-4 border-b border-black/[0.06] dark:border-white/[0.06] space-y-0.5">
                 <h2
                   id={titleId}
                   className="text-xl font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase leading-snug"
