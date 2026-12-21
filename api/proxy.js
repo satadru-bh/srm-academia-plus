@@ -94,6 +94,19 @@ export default async function handler(req, res) {
     const response = await fetch(targetUrl, fetchOptions);
     const textData = await response.text();
 
+    // Forward upstream Set-Cookie headers (e.g. sp_session) rewritten to this origin
+    const setCookies = typeof response.headers.getSetCookie === 'function'
+      ? response.headers.getSetCookie()
+      : (response.headers.get('set-cookie') ? [response.headers.get('set-cookie')] : []);
+    if (setCookies.length > 0) {
+      const rewritten = setCookies
+        .filter(Boolean)
+        .map((c) => c.replace(/;\s*Domain=[^;]*/gi, ''));
+      if (rewritten.length > 0) {
+        res.setHeader('Set-Cookie', rewritten);
+      }
+    }
+
     res.statusCode = response.status;
     res.setHeader('Content-Type', response.headers.get('content-type') || 'application/json');
     return res.end(textData);

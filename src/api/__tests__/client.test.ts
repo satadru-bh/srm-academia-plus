@@ -194,4 +194,178 @@ describe('CampusWebClient', () => {
     expect(client.getSessionInfo().isStudentPortalAuthenticated).toBe(false);
     expect(client.getSessionInfo().sessionToken).toBeNull();
   });
+
+  it('preserves regnType, courseType, academicYear, and studentPortalLoginRequired from /auth/user', async () => {
+    client.setSession('active_token', 'csrf_val', 'sb7956');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        name: 'TEST STUDENT',
+        registrationNumber: 'RA2511033010099',
+        semester: '3',
+        studentPortalLoginRequired: true,
+        courses: [
+          {
+            courseCode: '21CYB101J',
+            courseTitle: 'Chemistry',
+            regnType: 'Arrear',
+            courseType: 'Embedded',
+            academicYear: 'AY2026-27-ODD',
+            facultyName: 'Dr. X',
+            slot: 'B',
+            hoursConducted: '0',
+            hoursPresent: '0',
+            hoursAbsent: '0',
+            attendancePercent: '0',
+          },
+        ],
+      }),
+    } as Response);
+
+    const user = await client.fetchUser(true);
+    expect(user.studentPortalLoginRequired).toBe(true);
+    expect(user.attendance[0].regnType).toBe('Arrear');
+    expect(user.attendance[0].courseType).toBe('Embedded');
+    expect(user.attendance[0].academicYear).toBe('AY2026-27-ODD');
+  });
+
+  it('fetches ALL CampusWeb exam rows (including backlogs & TBA) via POST /api/student-portal/exam-timetable', async () => {
+    client.setSession('active_token', 'csrf_val', 'sb7956');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        status: 'success',
+        examTimeTable: [
+          {
+            semester: 'III',
+            month: 'November -2026',
+            course_code: '21MAB201T',
+            course_name: 'TRANSFORMS AND BOUNDARY VALUE PROBLEMS',
+            date: '25-NOV-2026',
+            session: 'AN',
+            time: '02:00-05:00',
+            date_session: '25-NOV-2026 AN  (02:00-05:00)',
+            hall: 'LH1314THIRTEENTH FLOORTech Park 2',
+            seat: '17',
+            scheduled: true,
+          },
+          {
+            semester: 'II',
+            month: 'November -2026',
+            course_code: '21CYB101J',
+            course_name: 'CHEMISTRY',
+            date: '16-DEC-2026',
+            session: 'AN',
+            time: '02:00-05:00',
+            date_session: '16-DEC-2026 AN  (02:00-05:00)',
+            hall: '',
+            seat: '',
+            scheduled: true,
+          },
+          {
+            semester: 'III',
+            month: 'November -2026',
+            course_code: '21LEM201T',
+            course_name: 'PROFESSIONAL ETHICS',
+            date: '',
+            session: '',
+            time: '',
+            date_session: 'TBA',
+            hall: '',
+            seat: '',
+            scheduled: false,
+          },
+          {
+            semester: 'II',
+            month: 'November -2026',
+            course_code: '21MES101L',
+            course_name: 'BASIC CIVIL AND MECHANICAL WORKSHOP',
+            date: '',
+            session: '',
+            time: '',
+            date_session: 'TBA',
+            hall: '',
+            seat: '',
+            scheduled: false,
+          },
+        ],
+      }),
+    } as Response);
+
+    const res = await client.fetchExamTimetable({
+      netId: 'sb7956',
+      forceRefresh: true,
+      currentSemester: '3',
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe('/api/student-portal/exam-timetable');
+    expect(init?.method).toBe('POST');
+    expect(init?.credentials).toBe('include');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      net_id: 'sb7956',
+      force_refresh: true,
+    });
+
+    expect(res.exams).toHaveLength(4);
+    expect(res.source).toBe('campusweb');
+
+    // Scheduled regular exam with seat published
+    expect(res.exams[0].courseCode).toBe('21MAB201T');
+    expect(res.exams[0].examDate).toBe('2026-11-25');
+    expect(res.exams[0].session).toBe('AN');
+    expect(res.exams[0].venue).toBe('LH1314THIRTEENTH FLOORTech Park 2');
+    expect(res.exams[0].seat).toBe('17');
+    expect(res.exams[0].isBacklog).toBe(false);
+    expect(res.exams[0].scheduled).toBe(true);
+
+    // Scheduled backlog/previous-sem exam without seat yet
+    expect(res.exams[1].courseCode).toBe('21CYB101J');
+    expect(res.exams[1].examDate).toBe('2026-12-16');
+    expect(res.exams[1].isBacklog).toBe(true);
+    expect(res.exams[1].venue).toBeUndefined();
+    expect(res.exams[1].seat).toBeUndefined();
+
+    // Unscheduled TBA exams must be preserved (never dropped)
+    expect(res.exams[2].courseCode).toBe('21LEM201T');
+    expect(res.exams[2].examDate).toBe('');
+    expect(res.exams[2].scheduled).toBe(false);
+    expect(res.exams[2].isBacklog).toBe(false);
+
+    expect(res.exams[3].courseCode).toBe('21MES101L');
+    expect(res.exams[3].scheduled).toBe(false);
+    expect(res.exams[3].isBacklog).toBe(true);
+    expect(res.exams[3].examType).toBe('Practical');
+  });
+
+  it('maps 401/403 from exam timetable to STUDENT_PORTAL_AUTH_REQUIRED and 404 to EXAM_TIMETABLE_UNAVAILABLE', async () => {
+    client.setSession('active_token', 'csrf_val', 'sb7956');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({ message: 'Student portal session expired' }),
+    } as Response);
+
+    await expect(client.fetchExamTimetable({ netId: 'sb7956' })).rejects.toThrow('STUDENT_PORTAL_AUTH_REQUIRED');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      json: async () => ({ message: 'Not available' }),
+    } as Response);
+
+    await expect(client.fetchExamTimetable({ netId: 'sb7956' })).rejects.toThrow('EXAM_TIMETABLE_UNAVAILABLE');
+  });
+
+  it('throws on incomplete CampusWeb exam timetable payloads', async () => {
+    client.setSession('active_token', 'csrf_val', 'sb7956');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: 'success' }),
+    } as Response);
+
+    await expect(client.fetchExamTimetable({ netId: 'sb7956' })).rejects.toThrow('incomplete exam timetable');
+  });
 });

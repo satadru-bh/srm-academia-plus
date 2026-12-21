@@ -2,10 +2,19 @@ import { describe, it, expect } from 'vitest';
 import { computeSquareCrop, estimateDataUrlBytes } from '../avatarCompression';
 import { calculateCumulativeGpa, normalizeCreditValue, normalizeSgpaValue } from '../cgpa';
 import {
+  formatExamHall,
   getExamCountdown,
+  getExamKey,
+  getExamSeatStatus,
+  getExamStorageKey,
+  isBacklogExam,
   matchExamsToEnrolled,
+  mergeExamSchedules,
+  normalizeCampusWebExamItem,
+  normalizeExamDate,
   normalizeSlotTokens,
   parseExamImportText,
+  parseSemesterNumber,
 } from '../examSchedule';
 import { getResourceProgressId, toggleProgressItem } from '../notesProgress';
 import { AttendanceItem, ExamTimetableItem, TimetableResponse } from '../../api/types';
@@ -174,6 +183,160 @@ describe('examSchedule helpers', () => {
     const bad = parseExamImportText('{invalid json');
     expect(bad.exams).toHaveLength(0);
     expect(bad.warnings.length).toBeGreaterThan(0);
+  });
+
+  it('parses Roman and numeric semesters and detects backlog/arrear exams', () => {
+    expect(parseSemesterNumber('III')).toBe(3);
+    expect(parseSemesterNumber('II')).toBe(2);
+    expect(parseSemesterNumber('IV')).toBe(4);
+    expect(parseSemesterNumber('Sem 5')).toBe(5);
+    expect(parseSemesterNumber('1')).toBe(1);
+    expect(parseSemesterNumber('')).toBeNull();
+
+    expect(isBacklogExam({ semester: 'II', courseCode: '21CYB101J' }, '3')).toBe(true);
+    expect(isBacklogExam({ semester: 'III', courseCode: '21MAB201T' }, '3')).toBe(false);
+    expect(isBacklogExam({ semester: 'III', courseCode: '21MAB201T', regnType: 'Arrear' }, '3')).toBe(true);
+    expect(isBacklogExam({ semester: 'III', courseCode: '21MAB201T', examType: 'Arrear' }, '3')).toBe(true);
+    expect(isBacklogExam({ semester: '', courseCode: '21CYB101J' }, '3', new Set(['21CYB101J']))).toBe(true);
+  });
+
+  it('normalizes CampusWeb date formats and formats concatenated hall strings cleanly', () => {
+    expect(normalizeExamDate('25-NOV-2026')).toBe('2026-11-25');
+    expect(normalizeExamDate('16 Dec 2026')).toBe('2026-12-16');
+    expect(normalizeExamDate('2026/11/30')).toBe('2026-11-30');
+    expect(normalizeExamDate('05.01.2027')).toBe('2027-01-05');
+    expect(normalizeExamDate('TBA')).toBe('');
+
+    expect(formatExamHall('LH1314THIRTEENTH FLOORTech Park 2')).toBe('LH1314 · Thirteenth Floor · Tech Park 2');
+    expect(formatExamHall('LH1214TWELFTH FLOORTech Park 2')).toBe('LH1214 · Twelfth Floor · Tech Park 2');
+    expect(formatExamHall('TP-401')).toBe('TP-401');
+    expect(formatExamHall('')).toBe('');
+  });
+
+  it('tracks the 1-2 day seat publication window accurately', () => {
+    const baseExam: ExamTimetableItem = {
+      courseCode: '21CYB101J',
+      courseTitle: 'Chemistry',
+      slot: '-',
+      semester: 'II',
+      examDate: '2026-12-25',
+      dayOfWeek: 'Friday',
+      session: 'AN',
+      timeRange: '02:00-05:00',
+      examType: 'Theory',
+      scheduled: true,
+    };
+
+    // >2 days out -> pending
+    expect(getExamSeatStatus(baseExam, undefined, '2026-12-21').state).toBe('pending');
+    // 2 days out -> expected
+    expect(getExamSeatStatus(baseExam, undefined, '2026-12-23').state).toBe('expected');
+    // 1 day out -> expected
+    expect(getExamSeatStatus(baseExam, undefined, '2026-12-24').state).toBe('expected');
+    // exam day without seat -> missing
+    expect(getExamSeatStatus(baseExam, undefined, '2026-12-25').state).toBe('missing');
+    // past without seat -> past_unpublished
+    expect(getExamSeatStatus(baseExam, undefined, '2026-12-26').state).toBe('past_unpublished');
+    // seat published on exam or via note override -> published
+    expect(getExamSeatStatus({ ...baseExam, venue: 'LH1314THIRTEENTH FLOORTech Park 2', seat: '17' }, undefined, '2026-12-21').state).toBe('published');
+    expect(getExamSeatStatus(baseExam, { seat: 'B-12' }, '2026-12-24').state).toBe('published');
+    // TBA exam -> tba
+    expect(getExamSeatStatus({ ...baseExam, examDate: '', scheduled: false }, undefined, '2026-12-21').state).toBe('tba');
+  });
+
+  it('parses CampusWeb examTimeTable JSON payloads including TBA rows and merges seating without dropping existing exams', () => {
+    const campusWebJson = JSON.stringify({
+      status: 'success',
+      examTimeTable: [
+        {
+          semester: 'III',
+          month: 'November -2026',
+          course_code: '21MAB201T',
+          course_name: 'TRANSFORMS AND BOUNDARY VALUE PROBLEMS',
+          date: '25-NOV-2026',
+          session: 'AN',
+          time: '02:00-05:00',
+          date_session: '25-NOV-2026 AN  (02:00-05:00)',
+          hall: 'LH1314THIRTEENTH FLOORTech Park 2',
+          seat: '17',
+          scheduled: true,
+        },
+        {
+          semester: 'III',
+          month: 'November -2026',
+          course_code: '21LEM201T',
+          course_name: 'PROFESSIONAL ETHICS',
+          date: '',
+          session: '',
+          time: '',
+          date_session: 'TBA',
+          hall: '',
+          seat: '',
+          scheduled: false,
+        },
+      ],
+    });
+
+    const parsed = parseExamImportText(campusWebJson);
+    expect(parsed.warnings).toHaveLength(0);
+    expect(parsed.exams).toHaveLength(2);
+    expect(parsed.exams[0].examDate).toBe('2026-11-25');
+    expect(parsed.exams[0].seat).toBe('17');
+    expect(parsed.exams[1].scheduled).toBe(false);
+    expect(parsed.exams[1].examDate).toBe('');
+
+    // Merge seating update without wiping backlog exam
+    const existing: ExamTimetableItem[] = [
+      normalizeCampusWebExamItem({
+        semester: 'II',
+        course_code: '21CYB101J',
+        course_name: 'CHEMISTRY',
+        date: '16-DEC-2026',
+        session: 'AN',
+        time: '02:00-05:00',
+        hall: '',
+        seat: '',
+        scheduled: true,
+      }, '3'),
+    ];
+    const seatingUpdate: ExamTimetableItem[] = [
+      normalizeCampusWebExamItem({
+        semester: 'II',
+        course_code: '21CYB101J',
+        course_name: 'CHEMISTRY',
+        date: '16-DEC-2026',
+        session: 'AN',
+        time: '02:00-05:00',
+        hall: 'UB-402',
+        seat: '24',
+        scheduled: true,
+      }, '3'),
+    ];
+    const merged = mergeExamSchedules([...existing, parsed.exams[1]], seatingUpdate);
+    expect(merged).toHaveLength(2);
+    const chem = merged.find((e) => e.courseCode === '21CYB101J');
+    expect(chem?.venue).toBe('UB-402');
+    expect(chem?.seat).toBe('24');
+    expect(chem?.isBacklog).toBe(true);
+    expect(merged.some((e) => e.courseCode === '21LEM201T')).toBe(true);
+  });
+
+  it('parses TSV exam imports and preserves Arrear examType, unique keys, and per-student storage keys', () => {
+    const tsv = [
+      'code\ttitle\tsemester\tdate\tsession\ttype\thall\tseat',
+      '21CYB101J\tChemistry\tII\t16-DEC-2026\tAN\tArrear\tTP-201\t9',
+    ].join('\n');
+    const res = parseExamImportText(tsv);
+    expect(res.exams).toHaveLength(1);
+    expect(res.exams[0].examType).toBe('Arrear');
+    expect(res.exams[0].examDate).toBe('2026-12-16');
+    expect(res.exams[0].seat).toBe('9');
+
+    const k1 = getExamKey({ courseCode: '21CYB101J', semester: 'II', examDate: '2026-12-16', session: 'AN', examType: 'Arrear' });
+    const k2 = getExamKey({ courseCode: '21CYB101J', semester: 'II', examDate: '', session: '', examType: 'Practical' });
+    expect(k1).not.toBe(k2);
+
+    expect(getExamStorageKey('RA2511033010043')).not.toBe(getExamStorageKey('RA2511033010099'));
   });
 });
 

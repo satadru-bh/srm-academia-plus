@@ -22,6 +22,9 @@ export interface AttendanceItem {
   courseCode: string;
   courseTitle: string;
   courseCategory?: string;
+  regnType?: string; // e.g. "Regular" | "Arrear" | "Backlog"
+  courseType?: string; // e.g. "Theory" | "Practical" | "Embedded"
+  academicYear?: string;
   facultyName: string;
   slot?: string;
   roomNo?: string;
@@ -52,6 +55,7 @@ export interface StudentUserResponse {
   profile: StudentProfile;
   attendance: AttendanceItem[];
   marks: CourseMarks[];
+  studentPortalLoginRequired?: boolean;
   rawAttendance?: Record<string, unknown>[];
   rawMarks?: Record<string, unknown>[];
 }
@@ -116,17 +120,44 @@ export interface SPLoginResponse {
   spSessionId?: string;
 }
 
+export interface CampusWebRawExamItem {
+  semester?: string | number;
+  month?: string;
+  course_code?: string;
+  course_name?: string;
+  date?: string;
+  session?: string;
+  time?: string;
+  date_session?: string;
+  hall?: string;
+  seat?: string;
+  scheduled?: boolean;
+}
+
+export interface CampusWebExamTimetableResponse {
+  status?: string;
+  message?: string;
+  examTimeTable?: CampusWebRawExamItem[];
+}
+
 export interface ExamTimetableItem {
   courseCode: string;
   courseTitle: string;
   slot: string;
   semester: string | number;
-  examDate: string; // YYYY-MM-DD
+  month?: string; // e.g. "November -2026"
+  examDate: string; // YYYY-MM-DD (or "" when TBA)
   dayOfWeek: string;
-  session: 'FN' | 'AN'; // Forenoon (10:00 AM - 01:00 PM) or Afternoon (02:00 PM - 05:00 PM)
+  session: 'FN' | 'AN' | ''; // Forenoon (10:00 AM - 01:00 PM), Afternoon (02:00 PM - 05:00 PM), or "" when TBA
   timeRange: string;
+  dateSession?: string; // raw CampusWeb display e.g. "25-NOV-2026 AN  (02:00-05:00)" or "TBA"
   venue?: string;
-  examType: 'Theory' | 'Practical' | 'Online';
+  seat?: string;
+  scheduled?: boolean;
+  isBacklog?: boolean;
+  regnType?: string;
+  source?: 'campusweb' | 'manual' | 'import' | 'default';
+  examType: 'Theory' | 'Practical' | 'Online' | 'Arrear';
   hallTicketStatus?: 'Released' | 'Verified';
 }
 
@@ -134,4 +165,6 @@ export interface ExamTimetableResponse {
   semester: string;
   academicYear: string;
   exams: ExamTimetableItem[];
+  fetchedAt?: number;
+  source?: 'campusweb' | 'manual' | 'import' | 'default';
 }

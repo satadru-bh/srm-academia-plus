@@ -1,10 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { flushSync } from 'react-dom';
-import { StudentUserResponse, TimetableResponse } from '../api/types';
+import { ExamTimetableItem, StudentUserResponse, TimetableResponse } from '../api/types';
 import { apiClient } from '../api/client';
 import { defaultCache } from '../api/cache';
 import { getDayOrderForDate } from '../data/academicCalendar';
 import { stripEmployeeId } from '../utils/facultyMatcher';
+import {
+  loadExamSyncMeta,
+  loadStoredExams,
+  saveStoredExams,
+} from '../utils/examSchedule';
 
 export type ThemeMode = 'oled' | 'batman' | 'slate' | 'barbie' | 'tropicana' | 'matcha' | 'blue-ice' | 'banana' | 'light';
 
@@ -89,6 +94,14 @@ export interface NavRequest {
 interface SessionContextType {
   user: StudentUserResponse | null;
   timetable: TimetableResponse | null;
+  examTimetable: ExamTimetableItem[];
+  examLastCheckedAt: number | null;
+  examSyncSource: 'campusweb' | 'manual' | 'import' | 'default' | null;
+  isSyncingExams: boolean;
+  examSyncError: string | null;
+  examNeedsStudentPortalAuth: boolean;
+  syncExamTimetable: (forceRefresh?: boolean, targetUser?: StudentUserResponse | null) => Promise<{ success: boolean; message?: string }>;
+  saveExamScheduleLocal: (exams: ExamTimetableItem[], source?: 'campusweb' | 'manual' | 'import' | 'default') => void;
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
   setActiveTabFromScroll: (tab: AppTab) => void;
@@ -180,6 +193,41 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     return false;
   });
+
+  const getStudentScopeId = (u: StudentUserResponse | null | undefined): string | null => {
+    if (!u) return null;
+    if (u.profile?.regNo) return u.profile.regNo;
+    if (u.profile?.email) return u.profile.email.split('@')[0];
+    return null;
+  };
+
+  const [examTimetable, setExamTimetable] = useState<ExamTimetableItem[]>(() => {
+    try {
+      const cachedUser = defaultCache.get<StudentUserResponse>('user_snapshot')?.data;
+      return loadStoredExams(getStudentScopeId(cachedUser));
+    } catch {
+      return [];
+    }
+  });
+  const [examLastCheckedAt, setExamLastCheckedAt] = useState<number | null>(() => {
+    try {
+      const cachedUser = defaultCache.get<StudentUserResponse>('user_snapshot')?.data;
+      return loadExamSyncMeta(getStudentScopeId(cachedUser))?.lastCheckedAt ?? null;
+    } catch {
+      return null;
+    }
+  });
+  const [examSyncSource, setExamSyncSource] = useState<'campusweb' | 'manual' | 'import' | 'default' | null>(() => {
+    try {
+      const cachedUser = defaultCache.get<StudentUserResponse>('user_snapshot')?.data;
+      return loadExamSyncMeta(getStudentScopeId(cachedUser))?.source ?? null;
+    } catch {
+      return null;
+    }
+  });
+  const [isSyncingExams, setIsSyncingExams] = useState(false);
+  const [examSyncError, setExamSyncError] = useState<string | null>(null);
+  const [examNeedsStudentPortalAuth, setExamNeedsStudentPortalAuth] = useState(false);
 
   const [activeTab, setActiveTabState] = useState<AppTab>('overview');
   const [navRequest, setNavRequest] = useState<NavRequest | null>(null);
@@ -418,6 +466,81 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     applyThemeToDOM(theme);
   }, [theme]);
 
+  const saveExamScheduleLocal = useCallback(
+    (nextExams: ExamTimetableItem[], source: 'campusweb' | 'manual' | 'import' | 'default' = 'manual') => {
+      const scopeId = getStudentScopeId(user);
+      const checkedAt = Date.now();
+      setExamTimetable(nextExams);
+      setExamLastCheckedAt(checkedAt);
+      setExamSyncSource(source);
+      saveStoredExams(nextExams, scopeId, { source, lastCheckedAt: checkedAt });
+    },
+    [user]
+  );
+
+  const syncExamTimetable = useCallback(
+    async (forceRefresh = false, targetUser?: StudentUserResponse | null) => {
+      const activeUser = targetUser ?? user;
+      const scopeId = getStudentScopeId(activeUser);
+      const sessionInfo = apiClient.getSessionInfo();
+      const rawNetId =
+        sessionInfo.netId ||
+        (activeUser?.profile?.email ? activeUser.profile.email.split('@')[0] : '') ||
+        activeUser?.profile?.regNo ||
+        '';
+      if (!rawNetId && !sessionInfo.isAuthenticated) {
+        return { success: false, message: 'sign in to sync exams from campusweb.' };
+      }
+
+      if (activeUser?.studentPortalLoginRequired && !sessionInfo.isStudentPortalAuthenticated) {
+        setExamNeedsStudentPortalAuth(true);
+        setExamSyncError(null);
+        return { success: false, message: 'student portal login required to sync exam timetable.' };
+      }
+
+      setIsSyncingExams(true);
+      setExamSyncError(null);
+      try {
+        const backlogCodes = new Set<string>(
+          (activeUser?.attendance || [])
+            .filter((c) => c.regnType && /arrear|backlog|repeat|supp|reappear/i.test(c.regnType))
+            .map((c) => c.courseCode.trim().toUpperCase())
+        );
+        const res = await apiClient.fetchExamTimetable({
+          netId: rawNetId,
+          forceRefresh,
+          currentSemester: activeUser?.profile?.semester ?? null,
+          backlogCourseCodes: backlogCodes,
+        });
+        const checkedAt = res.fetchedAt ?? Date.now();
+        setExamTimetable(res.exams);
+        setExamLastCheckedAt(checkedAt);
+        setExamSyncSource('campusweb');
+        setExamNeedsStudentPortalAuth(false);
+        setExamSyncError(null);
+        saveStoredExams(res.exams, scopeId, { source: 'campusweb', lastCheckedAt: checkedAt });
+        return { success: true };
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg === 'STUDENT_PORTAL_AUTH_REQUIRED') {
+          setExamNeedsStudentPortalAuth(true);
+          setExamSyncError(null);
+          return { success: false, message: 'your student portal session needs to be renewed.' };
+        }
+        if (msg === 'EXAM_TIMETABLE_UNAVAILABLE') {
+          setExamNeedsStudentPortalAuth(false);
+          setExamSyncError('exam timetables are not available on campusweb yet. try again later.');
+          return { success: false, message: 'exam timetables not available yet.' };
+        }
+        setExamSyncError(msg || 'could not update exam timetable from campusweb.');
+        return { success: false, message: msg };
+      } finally {
+        setIsSyncingExams(false);
+      }
+    },
+    [user]
+  );
+
   // Background silent revalidation on mount (never blocks UI or wipes valid cached state)
   useEffect(() => {
     const backgroundRevalidate = async () => {
@@ -441,12 +564,15 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           source: 'revalidate',
           snapshot: userData,
         }));
+        // Non-blocking background sync of ALL CampusWeb exams (incl. backlogs & seats)
+        void syncExamTimetable(false, userData);
       } catch (err: unknown) {
         // ONLY clear session if server explicitly rejected auth credentials (401 Unauthorized)
         if (err instanceof Error && err.message === 'UNAUTHORIZED') {
           apiClient.clearSession();
           setUser(null);
           setTimetable(null);
+          setExamTimetable([]);
           setIsStudentPortalActive(false);
         }
         // If it was a network drop, 503, or offline, KEEP THE STUDENT LOGGED IN with their cached data!
@@ -454,6 +580,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
 
     backgroundRevalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const login = async (netId: string, pass: string) => {
@@ -471,6 +598,16 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const tt = await apiClient.fetchTimetable(res.user.profile.batch ? Number(res.user.profile.batch) : 2, false);
         setTimetable(tt);
         setLastSyncedAt(new Date());
+        // Hydrate this student's cached exams immediately, then sync live from CampusWeb
+        const scopeId = getStudentScopeId(res.user);
+        const stored = loadStoredExams(scopeId);
+        const meta = loadExamSyncMeta(scopeId);
+        setExamTimetable(stored);
+        setExamLastCheckedAt(meta?.lastCheckedAt ?? null);
+        setExamSyncSource(meta?.source ?? null);
+        setExamNeedsStudentPortalAuth(false);
+        setExamSyncError(null);
+        void syncExamTimetable(false, res.user);
         return { success: true };
       } else {
         setError(res.message || 'Login failed. Check your credentials.');
@@ -489,10 +626,17 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!user) return { success: false, message: 'Please sign into Academia first' };
     setIsSyncing(true);
     try {
-      const netId = user.profile.regNo || (user.profile.email ? user.profile.email.split('@')[0] : 'student');
+      const sessionInfo = apiClient.getSessionInfo();
+      const netId =
+        sessionInfo.netId ||
+        (user.profile.email ? user.profile.email.split('@')[0] : '') ||
+        user.profile.regNo ||
+        'student';
       const res = await apiClient.loginStudentPortal(netId, password);
       if (res.success) {
         setIsStudentPortalActive(true);
+        setExamNeedsStudentPortalAuth(false);
+        void syncExamTimetable(true, user);
         return { success: true };
       } else {
         return { success: false, message: res.message || 'Student Portal login failed' };
@@ -506,6 +650,11 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     apiClient.clearSession();
     setUser(null);
     setTimetable(null);
+    setExamTimetable([]);
+    setExamLastCheckedAt(null);
+    setExamSyncSource(null);
+    setExamSyncError(null);
+    setExamNeedsStudentPortalAuth(false);
     setIsStudentPortalActive(false);
     setSyncEvent(null);
     setActiveTab('overview');
@@ -527,6 +676,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         source: 'refresh',
         snapshot: userData,
       }));
+      void syncExamTimetable(true, userData);
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'UNAUTHORIZED') {
         logout();
@@ -544,6 +694,14 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       value={{
         user,
         timetable,
+        examTimetable,
+        examLastCheckedAt,
+        examSyncSource,
+        isSyncingExams,
+        examSyncError,
+        examNeedsStudentPortalAuth,
+        syncExamTimetable,
+        saveExamScheduleLocal,
         activeTab,
         setActiveTab,
         setActiveTabFromScroll,

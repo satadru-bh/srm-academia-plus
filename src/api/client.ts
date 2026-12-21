@@ -5,9 +5,12 @@ import {
   TimetableResponse, 
   AttendanceItem, 
   CourseMarks,
+  CampusWebExamTimetableResponse,
+  ExamTimetableResponse,
   hasAssignedVenue
 } from './types';
 import { defaultCache } from './cache';
+import { normalizeCampusWebExamItem } from '../utils/examSchedule';
 
 export interface CampusWebClientConfig {
   baseUrl?: string;
@@ -327,6 +330,83 @@ export class CampusWebClient {
   }
 
   /**
+   * Fetch ALL university exams (including backlogs/arrears, TBA rows, and seating/hall details)
+   * from CampusWeb's live Student Portal endpoint: POST /api/student-portal/exam-timetable.
+   */
+  async fetchExamTimetable(options?: {
+    netId?: string;
+    forceRefresh?: boolean;
+    currentSemester?: string | number | null;
+    backlogCourseCodes?: Set<string>;
+  }): Promise<ExamTimetableResponse> {
+    const resolvedNetId = (options?.netId || this.netId || '').split('@')[0].trim().toLowerCase();
+    const forceRefresh = Boolean(options?.forceRefresh);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 40000) : null;
+
+    try {
+      const resp = await fetch(`${this.baseUrl}/student-portal/exam-timetable`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({
+          net_id: resolvedNetId,
+          force_refresh: forceRefresh,
+        }),
+        signal: controller?.signal,
+      });
+
+      if (resp.status === 401 || resp.status === 403) {
+        throw new Error('STUDENT_PORTAL_AUTH_REQUIRED');
+      }
+
+      if (resp.status === 404) {
+        throw new Error('EXAM_TIMETABLE_UNAVAILABLE');
+      }
+
+      if (!resp.ok) {
+        const errorJson = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+        throw new Error(String(errorJson.message || `Failed to fetch exam timetable: HTTP ${resp.status}`));
+      }
+
+      const raw = (await resp.json()) as CampusWebExamTimetableResponse;
+      if (raw?.status === 'error' || raw?.status === 'fail') {
+        throw new Error(raw.message || 'The portal returned an incomplete exam timetable.');
+      }
+      if (!raw || !Array.isArray(raw.examTimeTable)) {
+        throw new Error('The portal returned an incomplete exam timetable.');
+      }
+
+      const cachedUser = defaultCache.get<StudentUserResponse>('user_snapshot')?.data;
+      const currentSemester = options?.currentSemester ?? cachedUser?.profile?.semester ?? null;
+      const backlogCodes = options?.backlogCourseCodes ?? new Set<string>(
+        (cachedUser?.attendance || [])
+          .filter((c) => c.regnType && /arrear|backlog|repeat|supp|reappear/i.test(c.regnType))
+          .map((c) => c.courseCode.trim().toUpperCase())
+      );
+
+      const exams = raw.examTimeTable
+        .map((row) => normalizeCampusWebExamItem(row, currentSemester, backlogCodes))
+        .filter((ex) => Boolean(ex.courseCode));
+
+      const firstMonth = exams.find((e) => e.month)?.month || '';
+      const yearMatch = firstMonth.match(/(\d{4})/);
+      const response: ExamTimetableResponse = {
+        semester: String(currentSemester || ''),
+        academicYear: yearMatch ? yearMatch[1] : String(new Date().getFullYear()),
+        exams,
+        fetchedAt: Date.now(),
+        source: 'campusweb',
+      };
+
+      defaultCache.set(`exam_timetable_${resolvedNetId || 'default'}`, response);
+      return response;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  }
+
+  /**
    * Normalize raw student response into clean models
    */
   private normalizeUserResponse(raw: Record<string, unknown>): StudentUserResponse {
@@ -352,6 +432,9 @@ export class CampusWebClient {
         courseCode,
         courseTitle: String(c.courseTitle || ''),
         courseCategory: String(c.category || 'Core Subject'),
+        regnType: c.regnType ? String(c.regnType) : undefined,
+        courseType: c.courseType ? String(c.courseType) : undefined,
+        academicYear: c.academicYear ? String(c.academicYear) : undefined,
         facultyName: String(c.facultyName || ''),
         slot: String(c.slot || ''),
         roomNo: String(c.roomNo || ''),
@@ -429,7 +512,10 @@ export class CampusWebClient {
         } : undefined)
       },
       attendance: attendance.length > 0 ? attendance : ((rawRecord.attendance as AttendanceItem[]) || []),
-      marks: marks.length > 0 ? marks : ((rawRecord.marks as CourseMarks[]) || [])
+      marks: marks.length > 0 ? marks : ((rawRecord.marks as CourseMarks[]) || []),
+      studentPortalLoginRequired: typeof rawRecord.studentPortalLoginRequired === 'boolean'
+        ? rawRecord.studentPortalLoginRequired
+        : undefined
     };
   }
 

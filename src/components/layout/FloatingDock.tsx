@@ -166,7 +166,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
   const secondaryTabs = [
     { id: 'notes' as const, label: 'notes & pyqs', desc: 'unit-wise notes, slide decks & previous papers', icon: BookOpen },
     { id: 'faculty' as const, label: 'faculty finder', desc: 'cabins, contacts & advisors in tp & ub', icon: Users },
-    { id: 'exam-timetable' as const, label: 'exam timetable', desc: 'semester 3 end semester dates & hall ticket', icon: CalendarRange },
+    { id: 'exam-timetable' as const, label: 'exam timetable', desc: 'end semester dates, backlogs & seats', icon: CalendarRange },
     { id: 'calendar' as const, label: 'academic calendar', desc: '2026 day orders, holidays & milestones', icon: Calendar },
     { id: 'profile' as const, label: 'profile & portals', desc: 'academia & student portal authentication', icon: User },
   ];

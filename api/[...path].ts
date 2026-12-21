@@ -90,6 +90,17 @@ export default async function handler(req: Request) {
     // Remove content-encoding if transferred
     resHeaders.delete('content-encoding');
 
+    // Rewrite upstream Set-Cookie Domain attributes so sp_session binds to this origin
+    const setCookies = typeof response.headers.getSetCookie === 'function'
+      ? response.headers.getSetCookie()
+      : [];
+    if (setCookies.length > 0) {
+      resHeaders.delete('set-cookie');
+      for (const cookie of setCookies) {
+        resHeaders.append('set-cookie', cookie.replace(/;\s*Domain=[^;]*/gi, ''));
+      }
+    }
+
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

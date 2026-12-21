@@ -1,5 +1,6 @@
 import { ExamTimetableItem } from '../api/types';
 import { OFFICIAL_EXAM_TIMETABLE } from './examTimetable';
+import { formatExamHall, loadActiveStudentStoredExams, normalizeExamDate } from '../utils/examSchedule';
 
 export interface AcademicEvent {
   id: string;
@@ -210,8 +211,6 @@ export const BASE_ACADEMIC_CALENDAR_EVENTS: AcademicEvent[] = [
 
 export const ACADEMIC_CALENDAR_EVENTS = BASE_ACADEMIC_CALENDAR_EVENTS;
 
-const STORAGE_KEY = 'academia_plus_exam_schedule_v3';
-
 /**
  * Returns academic calendar events dynamically synchronized with the user's exam timetable.
  * Checks localStorage for customized/live exam entries, falling back to official COE timetable.
@@ -220,16 +219,9 @@ export function getSyncedAcademicEvents(customExams?: ExamTimetableItem[]): Acad
   let activeExams: ExamTimetableItem[] = customExams || [];
 
   if (activeExams.length === 0 && typeof window !== 'undefined') {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          activeExams = parsed;
-        }
-      }
-    } catch {
-      // ignore
+    const stored = loadActiveStudentStoredExams();
+    if (stored.length > 0) {
+      activeExams = stored;
     }
   }
 
@@ -237,24 +229,40 @@ export function getSyncedAcademicEvents(customExams?: ExamTimetableItem[]): Acad
     activeExams = OFFICIAL_EXAM_TIMETABLE.exams;
   }
 
-  // Filter to valid exams that have a confirmed exam date
-  const validScheduledExams = activeExams.filter(
-    (ex) => Boolean(ex.examDate && ex.examDate.trim() !== '' && ex.examDate !== 'TBD' && ex.examDate !== 'N/A' && ex.examDate !== '- -')
-  );
+  // Filter to valid exams that have a confirmed exam date (skip TBA/unscheduled rows)
+  const validScheduledExams = activeExams.filter((ex) => {
+    if (ex.scheduled === false) return false;
+    const normalized = normalizeExamDate(ex.examDate);
+    return Boolean(normalized && /^\d{4}-\d{2}-\d{2}$/.test(normalized));
+  });
 
   // Exclude default base exams so dynamic exams take precedence
   const nonExamEvents = BASE_ACADEMIC_CALENDAR_EVENTS.filter(
     (e) => !e.id.includes('-exam')
   );
 
-  const examEvents: AcademicEvent[] = validScheduledExams.map((ex) => ({
-    id: `ev-exam-${ex.courseCode.toLowerCase()}-${ex.examDate}`,
-    title: `end sem exam: ${ex.courseTitle.toLowerCase()} (${ex.courseCode.toLowerCase()})`,
-    date: ex.examDate,
-    category: 'exam',
-    description: `${ex.session === 'AN' ? 'afternoon session' : 'forenoon session'} (${ex.timeRange}) • slot ${ex.slot.toLowerCase()}`,
-    isWorkingDay: true
-  }));
+  const examEvents: AcademicEvent[] = validScheduledExams.map((ex) => {
+    const normalizedDate = normalizeExamDate(ex.examDate);
+    const sessionLabel = ex.session === 'FN' ? 'forenoon session' : ex.session === 'AN' ? 'afternoon session' : 'exam session';
+    const hallInfo = formatExamHall(ex.venue);
+    const seatInfo = ex.seat ? `seat ${ex.seat}` : '';
+    const descParts = [
+      `${sessionLabel} (${ex.timeRange})`,
+      ex.semester ? `sem ${String(ex.semester).toLowerCase()}` : '',
+      ex.slot && ex.slot !== '-' ? `slot ${ex.slot.toLowerCase()}` : '',
+      ex.isBacklog ? 'backlog / arrear' : '',
+      hallInfo ? hallInfo.toLowerCase() : '',
+      seatInfo.toLowerCase(),
+    ].filter(Boolean);
+    return {
+      id: `ev-exam-${ex.courseCode.toLowerCase()}-${normalizedDate}-${(ex.session || 'x').toLowerCase()}`,
+      title: `end sem exam: ${ex.courseTitle.toLowerCase()} (${ex.courseCode.toLowerCase()})${ex.isBacklog ? ' [backlog]' : ''}`,
+      date: normalizedDate,
+      category: 'exam',
+      description: descParts.join(' • '),
+      isWorkingDay: true
+    };
+  });
 
   const allEvents = [...nonExamEvents, ...examEvents]
     .filter((e) => {

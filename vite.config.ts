@@ -5,6 +5,7 @@ const proxyConfig = {
   target: 'https://api.campusweb.in',
   changeOrigin: true,
   secure: true,
+  cookieDomainRewrite: '',
   headers: {
     'Origin': 'https://campusweb.in',
     'Referer': 'https://campusweb.in/',
