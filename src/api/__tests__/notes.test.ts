@@ -60,11 +60,18 @@ describe('Notes Query Engine', () => {
     expect(withStrategies.length).toBeGreaterThan(0);
   });
 
-  it('filters by semester correctly', () => {
+  it('filters by semester and electives correctly', () => {
     const sem3Results = searchNotes('', 3);
     expect(sem3Results.length).toBeGreaterThan(0);
     sem3Results.forEach((s) => {
       expect(s.semester).toBe(3);
+    });
+
+    const electives = searchNotes('', 'electives');
+    expect(electives.length).toBe(438);
+    expect(getCatalogueStats().electiveSubjects).toBe(438);
+    electives.forEach((s) => {
+      expect(s.isElective).toBe(true);
     });
   });
 

@@ -23,6 +23,7 @@ export interface SubjectCatalogue {
   semester: number | null;
   regulation?: '2026' | 'legacy';
   courseCode?: string;
+  isElective?: boolean;
   notes: NoteResource[];
   papers: NoteResource[];
   syllabus: NoteResource[];
@@ -43,6 +44,7 @@ export interface NotesCatalogueData {
   totalFiles?: number;
   uniqueFiles?: number;
   reg26Subjects?: number;
+  electiveSubjects?: number;
   subjects: SubjectCatalogue[];
 }
 
@@ -59,11 +61,15 @@ export function getCatalogueStats() {
   const reg26Subjects =
     catalogue.reg26Subjects ??
     subjects.filter((s) => s.regulation === '2026').length;
+  const electiveSubjects =
+    catalogue.electiveSubjects ??
+    subjects.filter((s) => s.isElective).length;
   return {
     totalSubjects: subjects.length,
     totalFiles,
     uniqueFiles: catalogue.uniqueFiles ?? totalFiles,
     reg26Subjects,
+    electiveSubjects,
     updatedAt: catalogue.updatedAt,
   };
 }
@@ -98,7 +104,7 @@ function normalizeText(text: string): string {
  */
 export function searchNotes(
   query: string,
-  semester?: number | 'all',
+  semester?: number | 'all' | 'electives',
   category?: 'all' | 'notes' | 'papers' | 'syllabus' | 'strategies',
   regulation?: 'all' | '2026' | 'legacy'
 ): SubjectCatalogue[] {
@@ -112,8 +118,10 @@ export function searchNotes(
       if (subReg !== regulation) return false;
     }
 
-    // 2. Filter by semester
-    if (typeof semester === 'number') {
+    // 2. Filter by semester or electives
+    if (semester === 'electives') {
+      if (!subject.isElective) return false;
+    } else if (typeof semester === 'number') {
       if (subject.semester !== semester) return false;
     }
 
@@ -133,6 +141,7 @@ export function searchNotes(
         subject.name,
         subject.courseCode || '',
         subject.regulation === '2026' ? '2026 regulation reg26' : '',
+        subject.isElective ? 'elective electives' : '',
       ].join(' ')
     );
     const allMatches = tokens.every((token) => {

@@ -164,6 +164,9 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(notes).toContain('createPortal');
     expect(notes).toContain('document.body');
     expect(notes).not.toContain('<Layers');
+    expect(notes).not.toContain('academic intelligence');
+    expect(notes).not.toContain('<BookOpen');
+    expect(notes).toContain('electives');
     expect(notes).toContain('h-[min(640px,84vh)]');
     expect(notes).toContain('flex-1 min-h-0');
   });

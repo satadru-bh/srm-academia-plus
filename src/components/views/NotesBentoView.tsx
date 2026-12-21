@@ -5,7 +5,6 @@ import { useSession } from '../../context/SessionContext';
 import { 
   searchNotes, 
   getAllSubjects,
-  getCatalogueStats,
   findNotesForCourse,
   formatResourceTitle,
   getExternalResourceUrl,
@@ -16,7 +15,6 @@ import {
 } from '../../api/notes';
 import { formatCourseTitle } from '../../api/grades';
 import { 
-  BookOpen, 
   Search, 
   ChevronRight,
   FileText,
@@ -38,12 +36,10 @@ const PAGE_SIZE = 48;
 export const NotesBentoView: React.FC = () => {
   const { user, inspectedNotesSubjectId, setInspectedNotesSubjectId } = useSession();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSemester, setSelectedSemester] = useState<number | 'all'>('all');
+  const [selectedSemester, setSelectedSemester] = useState<number | 'all' | 'electives'>('all');
   const [selectedRegulation, setSelectedRegulation] = useState<'all' | '2026' | 'legacy'>('all');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies'>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
-  const stats = useMemo(() => getCatalogueStats(), []);
 
   // Reset pagination when filters change
   useEffect(() => {
@@ -194,14 +190,6 @@ export const NotesBentoView: React.FC = () => {
       {/* Top Header & Search Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mb-1">
-            <span className="p-1 rounded-md bg-black/5 dark:bg-white/5">
-              <BookOpen className="w-3.5 h-3.5" />
-            </span>
-            <span>
-              academic intelligence • {stats.totalSubjects} subjects • {stats.totalFiles} files • {stats.reg26Subjects} reg 2026
-            </span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase">
             notes & past papers
           </h1>
@@ -328,6 +316,21 @@ export const NotesBentoView: React.FC = () => {
                   </SpringPress>
                 </GlidingTabItem>
               ))}
+              <GlidingTabItem tabKey="electives">
+                <SpringPress
+                  onClick={() => {
+                    setSelectedSemester('electives');
+                    setSelectedRegulation('all');
+                  }}
+                  className={`px-2.5 py-1 rounded-xl text-xs lowercase whitespace-nowrap transition-colors cursor-pointer ${
+                    selectedSemester === 'electives'
+                      ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
+                      : 'text-[#71717A] dark:text-[#A1A1AA]'
+                  }`}
+                >
+                  <span>electives</span>
+                </SpringPress>
+              </GlidingTabItem>
             </GlidingTabGroup>
           </div>
         </div>
@@ -444,6 +447,11 @@ export const NotesBentoView: React.FC = () => {
                               2026 reg
                             </span>
                           )}
+                          {subject.isElective && (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] shrink-0">
+                              elective
+                            </span>
+                          )}
                           {subject.courseCode && (
                             <span className="text-[10px] font-medium text-[#71717A] dark:text-[#A1A1AA] truncate">
                               {subject.courseCode}
@@ -521,6 +529,11 @@ export const NotesBentoView: React.FC = () => {
                     {inspectedSubject.regulation === '2026' && (
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#111111] text-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#111111]">
                         2026 regulation
+                      </span>
+                    )}
+                    {inspectedSubject.isElective && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+                        elective
                       </span>
                     )}
                     {inspectedSubject.courseCode && (

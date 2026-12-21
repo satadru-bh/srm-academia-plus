@@ -663,6 +663,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             'syllabus',
             'study',
             ...(s.regulation === '2026' ? ['2026', 'regulation', 'reg26'] : []),
+            ...(s.isElective ? ['elective', 'electives'] : []),
             ...(s.courseCode ? [s.courseCode.toLowerCase()] : []),
             s.id.toLowerCase(),
             s.name.toLowerCase()
