@@ -891,18 +891,6 @@ export const ExamTimetableBentoView: React.FC = () => {
           )}
         </InteractiveBentoCard>
 
-        {/* 4. University Examination Rules Tile */}
-        <InteractiveBentoCard className="col-span-1 md:col-span-12 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#71717A] dark:text-[#A1A1AA]">
-          <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="lowercase">
-              hall and seat numbers are usually published 1–2 days before each exam — tap refresh to pull latest updates.
-            </span>
-          </div>
-          <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase shrink-0">
-            report 30 min early (09:30 fn / 01:30 an)
-          </span>
-        </InteractiveBentoCard>
       </div>
 
       {/* Inline Date, Backlog & Seating Editor / Import Modal */}
