@@ -22,27 +22,42 @@ import {
   GlidingTabItem,
 } from '../common/motion';
 
+const PLANNER_MIN_YEAR = 2027;
+const PLANNER_MIN_MONTH = 0; // January 2027
+const PLANNER_MAX_YEAR = 2027;
+const PLANNER_MAX_MONTH = 5; // June 2027
+const PLANNER_MIN_YM = PLANNER_MIN_YEAR * 12 + PLANNER_MIN_MONTH;
+const PLANNER_MAX_YM = PLANNER_MAX_YEAR * 12 + PLANNER_MAX_MONTH;
+
+function clampToPlannerMonth(year: number, month: number): { year: number; month: number } {
+  const ym = Math.min(PLANNER_MAX_YM, Math.max(PLANNER_MIN_YM, year * 12 + month));
+  return { year: Math.floor(ym / 12), month: ym % 12 };
+}
+
 export const CalendarBentoView: React.FC = () => {
   const { timetable, todayDateStr } = useSession();
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'exam' | 'holiday' | 'milestone' | 'cultural'>('all');
   
-  // Default to active semester month / year
-  const [currentYear, setCurrentYear] = useState<number>(() => {
-    if (todayDateStr) {
-      const parts = todayDateStr.split('-');
-      if (parts[0]) return Number(parts[0]);
+  // Default to active semester month / year, strictly clamped to Even 2026-27 planner (Jan–Jun 2027)
+  const initialYM = useMemo(() => {
+    const parts = todayDateStr ? todayDateStr.split('-') : [];
+    const y = parts[0] ? Number(parts[0]) : new Date().getFullYear();
+    const m = parts[1] ? Number(parts[1]) - 1 : new Date().getMonth();
+    return clampToPlannerMonth(y, m);
+  }, []);
+  const [currentYear, setCurrentYear] = useState<number>(initialYM.year);
+  const [currentMonth, setCurrentMonth] = useState<number>(initialYM.month);
+  const [selectedDate, setSelectedDate] = useState<string>(() => {
+    if (todayDateStr && todayDateStr >= '2027-01-01' && todayDateStr <= '2027-06-30') {
+      return todayDateStr;
     }
-    return new Date().getFullYear();
+    return '2027-01-07';
   });
-  const [currentMonth, setCurrentMonth] = useState<number>(() => {
-    if (todayDateStr) {
-      const parts = todayDateStr.split('-');
-      if (parts[1]) return Number(parts[1]) - 1;
-    }
-    return new Date().getMonth();
-  });
-  const [selectedDate, setSelectedDate] = useState<string>(() => todayDateStr || '2027-01-07');
   const [monthDirection, setMonthDirection] = useState<number>(1);
+
+  const currentYM = currentYear * 12 + currentMonth;
+  const isAtMinMonth = currentYM <= PLANNER_MIN_YM;
+  const isAtMaxMonth = currentYM >= PLANNER_MAX_YM;
 
   // Synchronized academic events including official exam timetable
   const allEvents = useMemo(() => getSyncedAcademicEvents(), []);
@@ -53,30 +68,51 @@ export const CalendarBentoView: React.FC = () => {
   ];
 
   const handlePrevMonth = () => {
+    if (isAtMinMonth) return;
     setMonthDirection(-1);
-    if (currentMonth === 0) {
-      setCurrentMonth(11);
-      setCurrentYear(prev => prev - 1);
-    } else {
-      setCurrentMonth(prev => prev - 1);
-    }
+    const prev = clampToPlannerMonth(currentYear, currentMonth - 1);
+    setCurrentYear(prev.year);
+    setCurrentMonth(prev.month);
   };
 
   const handleNextMonth = () => {
+    if (isAtMaxMonth) return;
     setMonthDirection(1);
-    if (currentMonth === 11) {
-      setCurrentMonth(0);
-      setCurrentYear(prev => prev + 1);
-    } else {
-      setCurrentMonth(prev => prev + 1);
-    }
+    const next = clampToPlannerMonth(currentYear, currentMonth + 1);
+    setCurrentYear(next.year);
+    setCurrentMonth(next.month);
   };
 
   const handleGoToToday = () => {
-    const d = todayDateStr ? new Date(todayDateStr) : new Date();
-    setCurrentYear(d.getFullYear());
-    setCurrentMonth(d.getMonth());
-    setSelectedDate(todayDateStr);
+    const parts = todayDateStr ? todayDateStr.split('-') : [];
+    const rawYear = parts[0] ? Number(parts[0]) : new Date().getFullYear();
+    const rawMonth = parts[1] ? Number(parts[1]) - 1 : new Date().getMonth();
+    const clamped = clampToPlannerMonth(rawYear, rawMonth);
+    const targetYM = clamped.year * 12 + clamped.month;
+    if (targetYM !== currentYM) {
+      setMonthDirection(targetYM > currentYM ? 1 : -1);
+    }
+    setCurrentYear(clamped.year);
+    setCurrentMonth(clamped.month);
+    if (todayDateStr && todayDateStr >= '2027-01-01' && todayDateStr <= '2027-06-30') {
+      setSelectedDate(todayDateStr);
+    } else {
+      setSelectedDate('2027-01-07');
+    }
+  };
+
+  const handleSelectEventDate = (dateStr: string) => {
+    setSelectedDate(dateStr);
+    const parts = dateStr.split('-');
+    if (parts[0] && parts[1]) {
+      const clamped = clampToPlannerMonth(Number(parts[0]), Number(parts[1]) - 1);
+      const targetYM = clamped.year * 12 + clamped.month;
+      if (targetYM !== currentYM) {
+        setMonthDirection(targetYM > currentYM ? 1 : -1);
+        setCurrentYear(clamped.year);
+        setCurrentMonth(clamped.month);
+      }
+    }
   };
 
   // Generate calendar days for current month
@@ -202,18 +238,30 @@ export const CalendarBentoView: React.FC = () => {
                 </SpringPress>
                 <SpringPress
                   onClick={handlePrevMonth}
-                  scaleHover={1.08}
-                  scaleTap={0.92}
-                  className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] transition-colors cursor-pointer"
+                  disabled={isAtMinMonth}
+                  aria-disabled={isAtMinMonth}
+                  scaleHover={isAtMinMonth ? 1 : 1.08}
+                  scaleTap={isAtMinMonth ? 1 : 0.92}
+                  className={`p-1.5 rounded-xl transition-colors ${
+                    isAtMinMonth
+                      ? 'text-[#71717A]/30 dark:text-[#A1A1AA]/25 cursor-not-allowed pointer-events-none'
+                      : 'hover:bg-black/5 dark:hover:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] cursor-pointer'
+                  }`}
                   aria-label="previous month"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </SpringPress>
                 <SpringPress
                   onClick={handleNextMonth}
-                  scaleHover={1.08}
-                  scaleTap={0.92}
-                  className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] transition-colors cursor-pointer"
+                  disabled={isAtMaxMonth}
+                  aria-disabled={isAtMaxMonth}
+                  scaleHover={isAtMaxMonth ? 1 : 1.08}
+                  scaleTap={isAtMaxMonth ? 1 : 0.92}
+                  className={`p-1.5 rounded-xl transition-colors ${
+                    isAtMaxMonth
+                      ? 'text-[#71717A]/30 dark:text-[#A1A1AA]/25 cursor-not-allowed pointer-events-none'
+                      : 'hover:bg-black/5 dark:hover:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] cursor-pointer'
+                  }`}
                   aria-label="next month"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -314,16 +362,6 @@ export const CalendarBentoView: React.FC = () => {
                         </span>
                       ) : (
                         <span className={`text-[9px] ${offLabelClass}`}>off</span>
-                      )}
-
-                      {/* Event dot indicators */}
-                      {hasEvents.length > 0 && (
-                        <div className="flex items-center space-x-0.5">
-                          {hasExam && <span className="w-1 h-1 rounded-full bg-amber-400" />}
-                          {hasHolidayEvent && <span className="w-1 h-1 rounded-full bg-rose-400" />}
-                          {hasMilestone && <span className="w-1 h-1 rounded-full bg-indigo-400" />}
-                          {hasCultural && <span className="w-1 h-1 rounded-full bg-emerald-400" />}
-                        </div>
                       )}
                     </div>
                   </motion.button>
@@ -516,7 +554,7 @@ export const CalendarBentoView: React.FC = () => {
               {filteredEvents.map(e => (
                 <StaggerItem key={e.id}>
                   <InteractiveBentoCard
-                    onClick={() => setSelectedDate(e.date)}
+                    onClick={() => handleSelectEventDate(e.date)}
                     className="p-4 flex flex-col justify-between space-y-3 cursor-pointer h-full hover:border-black/20 dark:hover:border-white/20 transition-all"
                   >
                     <div>

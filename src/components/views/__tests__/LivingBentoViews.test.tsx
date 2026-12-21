@@ -10,13 +10,16 @@ import { REAL_STUDENT_DATA, REAL_TIMETABLE_DATA } from '../../../__tests__/fixtu
 
 let mockAttendanceTarget = 75;
 let mockStudentData = REAL_STUDENT_DATA;
+let mockIsHoliday = false;
+let mockHolidayName: string | undefined = undefined;
 
 vi.mock('../../../context/SessionContext', () => ({
   useSession: () => ({
     user: mockStudentData,
     timetable: REAL_TIMETABLE_DATA,
-    currentDayOrder: 2,
-    isHoliday: false,
+    currentDayOrder: mockIsHoliday ? 0 : 2,
+    isHoliday: mockIsHoliday,
+    holidayName: mockHolidayName,
     activeTab: 'overview',
     setActiveTab: vi.fn(),
     lastSyncedAt: new Date(),
@@ -71,6 +74,19 @@ describe('Living Overview, Attendance, Timetable & Marks Bento Views Suite', () 
       expect(spotlightHtml).not.toContain('glow-rose');
       expect(spotlightHtml).not.toContain('border-amber-500/20');
       expect(spotlightHtml).not.toContain('border-rose-500/20');
+    });
+
+    it('renders a clean minimalist holiday illustration when today is a holiday', () => {
+      mockIsHoliday = true;
+      mockHolidayName = 'pongal - holiday';
+      const html = renderToString(React.createElement(AtAGlanceView));
+      mockIsHoliday = false;
+      mockHolidayName = undefined;
+
+      expect(html).toContain('data-testid="holiday-empty-illustration"');
+      expect(html).toContain('<svg');
+      expect(html).toContain('pongal - holiday');
+      expect(html).toContain('no lectures scheduled — take it easy today');
     });
   });
 

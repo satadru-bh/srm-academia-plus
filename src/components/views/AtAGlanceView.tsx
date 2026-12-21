@@ -33,6 +33,7 @@ export const AtAGlanceView: React.FC = () => {
     timetable, 
     currentDayOrder, 
     isHoliday, 
+    holidayName,
     setActiveTab, 
     openCourseAttendance,
     openCourseMarks,
@@ -328,10 +329,147 @@ export const AtAGlanceView: React.FC = () => {
             </div>
 
             {/* Class Timeline */}
-            <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04] my-2">
+            <div className="flex-1 flex flex-col divide-y divide-black/[0.04] dark:divide-white/[0.04] my-2">
               {todayClasses.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                  no lectures scheduled for today
+                <div
+                  data-testid={isHoliday ? 'holiday-empty-illustration' : 'no-lectures-empty'}
+                  className="flex-1 flex flex-col items-center justify-center py-6 sm:py-8 text-center"
+                >
+                  {isHoliday ? (
+                    <>
+                      <div className="relative flex items-center justify-center w-36 h-28 mb-4 text-[#111111] dark:text-[#FAFAFA]">
+                        {/* Soft ambient halo */}
+                        <div className="absolute w-24 h-24 rounded-full bg-current opacity-[0.045]" />
+                        <svg
+                          viewBox="0 0 160 120"
+                          fill="none"
+                          aria-hidden="true"
+                          className="relative w-36 h-28 text-current"
+                        >
+                          {/* Subtle concentric horizon arc */}
+                          <path
+                            d="M28 84 A52 52 0 0 1 132 84"
+                            stroke="currentColor"
+                            strokeOpacity="0.12"
+                            strokeWidth="1.25"
+                            strokeDasharray="3 4"
+                            strokeLinecap="round"
+                          />
+
+                          {/* Quiet sun rising behind tabletop */}
+                          <path
+                            d="M52 84 A28 28 0 0 1 108 84"
+                            fill="currentColor"
+                            fillOpacity="0.06"
+                            stroke="currentColor"
+                            strokeOpacity="0.32"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                          {/* Delicate sun rays */}
+                          <path d="M80 44 V38" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.4" strokeLinecap="round" />
+                          <path d="M58 52 L54 48" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.4" strokeLinecap="round" />
+                          <path d="M102 52 L106 48" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.4" strokeLinecap="round" />
+
+                          {/* Small floating cloud on left */}
+                          <path
+                            d="M24 66 H46 C49.5 66 52 63.5 52 60.5 C52 57.5 49.5 55 46.5 55 C45.8 51.8 43 49.5 39.5 49.5 C36.2 49.5 33.4 51.7 32.5 54.8 C29.5 55 27 57.3 27 60.5 C27 63.5 24 66 24 66 Z"
+                            fill="currentColor"
+                            fillOpacity="0.045"
+                            stroke="currentColor"
+                            strokeOpacity="0.28"
+                            strokeWidth="1.35"
+                            strokeLinejoin="round"
+                          />
+
+                          {/* Delicate sparkle on right */}
+                          <path
+                            d="M126 42 Q126 48 132 48 Q126 48 126 54 Q126 48 120 48 Q126 48 126 42 Z"
+                            fill="currentColor"
+                            fillOpacity="0.22"
+                          />
+                          <circle cx="114" cy="36" r="1.4" fill="currentColor" fillOpacity="0.2" />
+
+                          {/* Ceramic mug resting on the horizon line */}
+                          <path
+                            d="M66 66 H92 V80 C92 82.2 90.2 84 88 84 H70 C67.8 84 66 82.2 66 80 V66 Z"
+                            fill="var(--color-bento-card, #ffffff)"
+                            stroke="currentColor"
+                            strokeOpacity="0.58"
+                            strokeWidth="1.6"
+                            strokeLinejoin="round"
+                          />
+                          {/* Mug handle */}
+                          <path
+                            d="M92 70 H96 C98.5 70 100.5 71.8 100.5 74.2 C100.5 76.6 98.5 78.4 96 78.4 H92"
+                            stroke="currentColor"
+                            strokeOpacity="0.5"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                          {/* Subtle steam wisps */}
+                          <path
+                            d="M74 60 C72.5 57.5 75.5 55 74 52.5"
+                            stroke="currentColor"
+                            strokeOpacity="0.34"
+                            strokeWidth="1.35"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M80 58 C78.5 55.2 81.5 52.5 80 49.5"
+                            stroke="currentColor"
+                            strokeOpacity="0.38"
+                            strokeWidth="1.35"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M86 60 C84.5 57.5 87.5 55 86 52.5"
+                            stroke="currentColor"
+                            strokeOpacity="0.3"
+                            strokeWidth="1.35"
+                            strokeLinecap="round"
+                          />
+
+                          {/* Small sprig / leaf tucked next to mug */}
+                          <path
+                            d="M52 84 C52 78 56 75 61 75 C61 80 57 84 52 84 Z"
+                            fill="currentColor"
+                            fillOpacity="0.08"
+                            stroke="currentColor"
+                            strokeOpacity="0.38"
+                            strokeWidth="1.3"
+                            strokeLinejoin="round"
+                          />
+
+                          {/* Tabletop / horizon grounding line */}
+                          <path
+                            d="M22 84 H138"
+                            stroke="currentColor"
+                            strokeOpacity="0.22"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M42 91 H118"
+                            stroke="currentColor"
+                            strokeOpacity="0.1"
+                            strokeWidth="1.25"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-sm font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
+                        {holidayName || 'holiday'}
+                      </p>
+                      <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1">
+                        no lectures scheduled — take it easy today
+                      </p>
+                    </>
+                  ) : (
+                    <span className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                      no lectures scheduled for today
+                    </span>
+                  )}
                 </div>
               ) : (
                 todayClasses.map((slot, idx) => {
