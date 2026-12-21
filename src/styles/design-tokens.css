@@ -94,12 +94,15 @@
   --spotlight-color: rgba(255, 255, 255, 0.05);
 }
 
-/* Batman monochrome scope: apply grayscale to content surfaces without placing filter on <html>,
-   so position: fixed and backdrop-filter remain intact for dock, headers, and modals. */
-.theme-batman #root > div,
+/* Batman monochrome scope: apply grayscale strictly to leaf/surface containers —
+   NEVER on html, body, #root, #root > div, or main — so position: fixed/sticky
+   (FloatingDock, header, modals) stay anchored to the viewport. */
+.theme-batman header,
 .theme-batman .bento-card,
 .theme-batman .glass-dock,
-.theme-batman [data-selected="true"] {
+.theme-batman [data-selected="true"],
+.theme-batman .dock-item-selected,
+.theme-batman img {
   filter: grayscale(100%) contrast(105%);
 }
 
