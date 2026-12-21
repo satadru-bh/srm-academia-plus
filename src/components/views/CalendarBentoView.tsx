@@ -258,8 +258,34 @@ export const CalendarBentoView: React.FC = () => {
                   return false;
                 });
 
-                const hasHoliday = hasEvents.some(e => e.category === 'holiday') || !dayOrderInfo.isWorkingDay;
                 const hasExam = hasEvents.some(e => e.category === 'exam');
+                const hasHolidayEvent = hasEvents.some(e => e.category === 'holiday');
+                const hasCultural = hasEvents.some(e => e.category === 'cultural');
+                const hasMilestone = hasEvents.some(e => e.category === 'milestone');
+
+                const cellSurfaceClass = isSelected
+                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-md font-bold border border-transparent'
+                  : hasExam
+                  ? 'calendar-cell-exam border'
+                  : hasHolidayEvent
+                  ? 'calendar-cell-holiday border'
+                  : hasCultural
+                  ? 'calendar-cell-cultural border'
+                  : hasMilestone
+                  ? 'calendar-cell-milestone border'
+                  : !dayOrderInfo.isWorkingDay
+                  ? 'calendar-cell-off border'
+                  : 'bg-black/[0.02] dark:bg-white/[0.02] hover:bg-black/5 dark:hover:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]';
+
+                const offLabelClass = isSelected
+                  ? 'text-white/70 dark:text-black/70'
+                  : hasHolidayEvent
+                  ? 'text-rose-600/80 dark:text-rose-400/85 font-medium'
+                  : hasMilestone
+                  ? 'text-indigo-600/80 dark:text-indigo-300/85 font-medium'
+                  : hasExam
+                  ? 'text-amber-600/85 dark:text-amber-400/90 font-medium'
+                  : 'text-[#71717A]/70 dark:text-[#A1A1AA]/60';
 
                 return (
                   <motion.button
@@ -269,11 +295,7 @@ export const CalendarBentoView: React.FC = () => {
                     whileTap={{ scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                     onClick={() => setSelectedDate(dateStr)}
-                    className={`h-14 sm:h-16 p-1 sm:p-1.5 rounded-2xl flex flex-col justify-between items-center transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-black text-white dark:bg-white dark:text-black shadow-md font-bold'
-                        : 'bg-black/[0.02] dark:bg-white/[0.02] hover:bg-black/5 dark:hover:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]'
-                    }`}
+                    className={`h-14 sm:h-16 p-1 sm:p-1.5 rounded-2xl flex flex-col justify-between items-center transition-all cursor-pointer ${cellSurfaceClass}`}
                   >
                     <span className="text-xs tabular-nums leading-none">
                       {dayNum}
@@ -284,20 +306,23 @@ export const CalendarBentoView: React.FC = () => {
                         <span className={`text-[9px] px-1 rounded ${
                           isSelected 
                             ? 'bg-white/20 dark:bg-black/20 text-white dark:text-black font-semibold' 
+                            : hasMilestone
+                            ? 'text-indigo-600/90 dark:text-indigo-300/90 font-medium'
                             : 'text-[#71717A] dark:text-[#A1A1AA]'
                         }`}>
                           do {dayOrderInfo.dayOrder}
                         </span>
                       ) : (
-                        <span className="text-[9px] text-rose-500/70">off</span>
+                        <span className={`text-[9px] ${offLabelClass}`}>off</span>
                       )}
 
                       {/* Event dot indicators */}
                       {hasEvents.length > 0 && (
                         <div className="flex items-center space-x-0.5">
                           {hasExam && <span className="w-1 h-1 rounded-full bg-amber-400" />}
-                          {hasHoliday && <span className="w-1 h-1 rounded-full bg-rose-400" />}
-                          {!hasExam && !hasHoliday && <span className="w-1 h-1 rounded-full bg-indigo-400" />}
+                          {hasHolidayEvent && <span className="w-1 h-1 rounded-full bg-rose-400" />}
+                          {hasMilestone && <span className="w-1 h-1 rounded-full bg-indigo-400" />}
+                          {hasCultural && <span className="w-1 h-1 rounded-full bg-emerald-400" />}
                         </div>
                       )}
                     </div>
@@ -311,20 +336,24 @@ export const CalendarBentoView: React.FC = () => {
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-4 pt-4 mt-4 border-t border-black/[0.06] dark:border-white/[0.06] text-xs text-[#71717A] dark:text-[#A1A1AA]">
             <motion.span whileHover={{ scale: 1.05 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className="flex items-center space-x-1.5 cursor-default">
-              <span className="w-2 h-2 rounded-full bg-amber-400" />
+              <span className="w-3.5 h-3.5 rounded-[5px] calendar-swatch calendar-cell-exam" />
               <span>examinations</span>
             </motion.span>
             <motion.span whileHover={{ scale: 1.05 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className="flex items-center space-x-1.5 cursor-default">
-              <span className="w-2 h-2 rounded-full bg-rose-400" />
+              <span className="w-3.5 h-3.5 rounded-[5px] calendar-swatch calendar-cell-holiday" />
               <span>holidays</span>
             </motion.span>
             <motion.span whileHover={{ scale: 1.05 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className="flex items-center space-x-1.5 cursor-default">
-              <span className="w-2 h-2 rounded-full bg-indigo-400" />
+              <span className="w-3.5 h-3.5 rounded-[5px] calendar-swatch calendar-cell-milestone" />
               <span>milestones</span>
             </motion.span>
             <motion.span whileHover={{ scale: 1.05 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className="flex items-center space-x-1.5 cursor-default">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span className="w-3.5 h-3.5 rounded-[5px] calendar-swatch calendar-cell-cultural" />
               <span>fests</span>
+            </motion.span>
+            <motion.span whileHover={{ scale: 1.05 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className="flex items-center space-x-1.5 cursor-default">
+              <span className="w-3.5 h-3.5 rounded-[5px] calendar-swatch calendar-cell-off" />
+              <span>weekend / off</span>
             </motion.span>
           </div>
         </InteractiveBentoCard>

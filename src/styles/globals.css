@@ -448,3 +448,161 @@ html.theme-transitioning .glass-dock {
 .theme-batman [role="progressbar"] {
   background-color: rgba(255, 255, 255, 0.15) !important;
 }
+
+/* Subtle architectural diagonal line shading for calendar day types */
+.calendar-cell-off {
+  background-color: rgba(17, 17, 17, 0.018);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(17, 17, 17, 0.05) 6px,
+    rgba(17, 17, 17, 0.05) 7px
+  );
+  border-color: rgba(17, 17, 17, 0.06);
+}
+
+.calendar-cell-holiday {
+  background-color: rgba(244, 63, 94, 0.055);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(225, 29, 72, 0.125) 6px,
+    rgba(225, 29, 72, 0.125) 7px
+  );
+  border-color: rgba(225, 29, 72, 0.2);
+}
+
+.calendar-cell-exam {
+  background-color: rgba(245, 158, 11, 0.06);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(217, 119, 6, 0.14) 6px,
+    rgba(217, 119, 6, 0.14) 7px
+  );
+  border-color: rgba(217, 119, 6, 0.22);
+}
+
+.calendar-cell-milestone {
+  background-color: rgba(99, 102, 241, 0.055);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(79, 70, 229, 0.13) 6px,
+    rgba(79, 70, 229, 0.13) 7px
+  );
+  border-color: rgba(79, 70, 229, 0.2);
+}
+
+.calendar-cell-cultural {
+  background-color: rgba(16, 185, 129, 0.055);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(5, 150, 105, 0.13) 6px,
+    rgba(5, 150, 105, 0.13) 7px
+  );
+  border-color: rgba(5, 150, 105, 0.2);
+}
+
+.dark .calendar-cell-off,
+.theme-oled .calendar-cell-off,
+.theme-batman .calendar-cell-off,
+.theme-slate .calendar-cell-off {
+  background-color: rgba(255, 255, 255, 0.014);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(255, 255, 255, 0.055) 6px,
+    rgba(255, 255, 255, 0.055) 7px
+  );
+  border-color: rgba(255, 255, 255, 0.055);
+}
+
+.dark .calendar-cell-holiday,
+.theme-oled .calendar-cell-holiday,
+.theme-batman .calendar-cell-holiday,
+.theme-slate .calendar-cell-holiday {
+  background-color: rgba(244, 63, 94, 0.055);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(244, 63, 94, 0.16) 6px,
+    rgba(244, 63, 94, 0.16) 7px
+  );
+  border-color: rgba(244, 63, 94, 0.22);
+}
+
+.dark .calendar-cell-exam,
+.theme-oled .calendar-cell-exam,
+.theme-batman .calendar-cell-exam,
+.theme-slate .calendar-cell-exam {
+  background-color: rgba(251, 191, 36, 0.06);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(251, 191, 36, 0.18) 6px,
+    rgba(251, 191, 36, 0.18) 7px
+  );
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+.dark .calendar-cell-milestone,
+.theme-oled .calendar-cell-milestone,
+.theme-batman .calendar-cell-milestone,
+.theme-slate .calendar-cell-milestone {
+  background-color: rgba(129, 140, 248, 0.055);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(129, 140, 248, 0.17) 6px,
+    rgba(129, 140, 248, 0.17) 7px
+  );
+  border-color: rgba(129, 140, 248, 0.24);
+}
+
+.dark .calendar-cell-cultural,
+.theme-oled .calendar-cell-cultural,
+.theme-batman .calendar-cell-cultural,
+.theme-slate .calendar-cell-cultural {
+  background-color: rgba(52, 211, 153, 0.055);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(52, 211, 153, 0.16) 6px,
+    rgba(52, 211, 153, 0.16) 7px
+  );
+  border-color: rgba(52, 211, 153, 0.22);
+}
+
+.calendar-cell-off:hover,
+.calendar-cell-holiday:hover,
+.calendar-cell-exam:hover,
+.calendar-cell-milestone:hover,
+.calendar-cell-cultural:hover {
+  filter: brightness(1.06);
+}
+
+:root:not(.dark) .calendar-cell-off:hover,
+:root:not(.dark) .calendar-cell-holiday:hover,
+:root:not(.dark) .calendar-cell-exam:hover,
+:root:not(.dark) .calendar-cell-milestone:hover,
+:root:not(.dark) .calendar-cell-cultural:hover {
+  filter: brightness(0.975);
+}
+
+.calendar-swatch {
+  background-size: auto;
+  border-width: 1px;
+  border-style: solid;
+}
