@@ -133,76 +133,55 @@ export const FacultyFinderBentoView: React.FC = () => {
   }, [filteredFaculty, visibleCount]);
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-6 sm:pb-8 w-full space-y-6">
-      {/* 1. Header Banner */}
-      <div className="bento-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-6 sm:pb-8 w-full space-y-8">
+      {/* Top Header & Search Controls (matches Notes & Past Papers layout) */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight lowercase text-[#111111] dark:text-[#FAFAFA]">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase">
             faculty finder
           </h1>
-          <p className="text-xs sm:text-sm text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1">
             official faculty profiles, departments and designations directly from srmist
           </p>
         </div>
 
-        {/* Quick Summary Pill Stats */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 flex-wrap">
-          <div className="px-3 py-2 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] text-center">
-            <span className="block text-xs font-bold text-[#111111] dark:text-[#FAFAFA]">
-              {stats.myCount}
-            </span>
-            <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
-              my faculty
-            </span>
-          </div>
-          <div className="px-3 py-2 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] text-center">
-            <span className="block text-xs font-bold text-[#111111] dark:text-[#FAFAFA]">
-              {stats.total.toLocaleString()}
-            </span>
-            <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
-              total faculty
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Search & Filter Bar */}
-      <div className="bento-card p-4 sm:p-5 space-y-4">
         {/* Search Input */}
-        <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] absolute left-3.5 pointer-events-none" />
+        <div className="relative w-full lg:w-80">
+          <Search className="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="search by professor name, course code (e.g. 21csc201j), department, or designation..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] text-xs lowercase text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/15 dark:focus-visible:ring-white/20 transition-all"
+            placeholder="search by professor name, course, dept..."
+            className="w-full pl-9 pr-12 py-2 text-xs rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.08] dark:border-white/[0.08] text-[#111111] dark:text-[#FAFAFA] placeholder:text-[#71717A] dark:placeholder:text-[#52525B] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/15 dark:focus-visible:ring-white/20 lowercase"
           />
           {searchQuery && (
             <button
               onClick={() => handleSearchChange('')}
-              className="absolute right-3 text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] cursor-pointer"
             >
               clear
             </button>
           )}
         </div>
+      </div>
 
-        {/* Filter Pills */}
-        <div className="overflow-x-auto pb-1 scrollbar-none">
+      {/* Filter Row: Department Tabs & Inline Summary Counts */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-black/[0.04] dark:border-white/[0.04]">
+        <div className="overflow-x-auto max-w-full scrollbar-none">
           <GlidingTabGroup
             activeKey={activeFilter}
             role="tablist"
             ariaLabel="Faculty department filter"
-            className="inline-flex items-center gap-1.5 text-xs lowercase"
+            className="inline-flex items-center space-x-1 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06] text-xs lowercase"
             pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
           >
             <GlidingTabItem tabKey="all">
               <SpringPress
                 onClick={() => handleFilterChange('all')}
-                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'all'
+                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${activeFilter === 'all'
                   ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                   }`}
               >
                 all ({FACULTY_DIRECTORY.length})
@@ -211,9 +190,9 @@ export const FacultyFinderBentoView: React.FC = () => {
             <GlidingTabItem tabKey="my-faculty">
               <SpringPress
                 onClick={() => handleFilterChange('my-faculty')}
-                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'my-faculty'
+                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${activeFilter === 'my-faculty'
                   ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                   }`}
               >
                 my teachers & advisors ({stats.myCount})
@@ -222,9 +201,9 @@ export const FacultyFinderBentoView: React.FC = () => {
             <GlidingTabItem tabKey="computing">
               <SpringPress
                 onClick={() => handleFilterChange('computing')}
-                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'computing'
+                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${activeFilter === 'computing'
                   ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                   }`}
               >
                 computing tech
@@ -233,9 +212,9 @@ export const FacultyFinderBentoView: React.FC = () => {
             <GlidingTabItem tabKey="mathematics">
               <SpringPress
                 onClick={() => handleFilterChange('mathematics')}
-                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'mathematics'
+                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${activeFilter === 'mathematics'
                   ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                   }`}
               >
                 mathematics
@@ -244,9 +223,9 @@ export const FacultyFinderBentoView: React.FC = () => {
             <GlidingTabItem tabKey="engineering">
               <SpringPress
                 onClick={() => handleFilterChange('engineering')}
-                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'engineering'
+                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${activeFilter === 'engineering'
                   ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                   }`}
               >
                 engineering
@@ -255,15 +234,25 @@ export const FacultyFinderBentoView: React.FC = () => {
             <GlidingTabItem tabKey="sciences">
               <SpringPress
                 onClick={() => handleFilterChange('sciences')}
-                className={`px-3 py-1 rounded-xl transition-colors cursor-pointer shrink-0 ${activeFilter === 'sciences'
+                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${activeFilter === 'sciences'
                   ? 'font-bold text-[#111111] dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] font-medium'
                   }`}
               >
                 sciences & health
               </SpringPress>
             </GlidingTabItem>
           </GlidingTabGroup>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs tabular-nums shrink-0 px-1">
+          <div className="flex items-baseline gap-1">
+            <span className="font-bold text-[#111111] dark:text-[#FAFAFA]">{stats.myCount}</span><span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase">my faculty</span>
+          </div>
+          <span className="text-[#71717A]/40 dark:text-[#A1A1AA]/30">•</span>
+          <div className="flex items-baseline gap-1">
+            <span className="font-bold text-[#111111] dark:text-[#FAFAFA]">{stats.total.toLocaleString()}</span><span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase">total faculty</span>
+          </div>
         </div>
       </div>
 
