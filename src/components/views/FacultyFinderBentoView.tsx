@@ -424,31 +424,6 @@ export const FacultyFinderBentoView: React.FC = () => {
                       </motion.div>
                     )}
 
-                    {/* Courses Taught (plain typographic lines, zero pills) */}
-                    {f.coursesTaught && f.coursesTaught.length > 0 && (
-                      <div className="space-y-1 pt-1">
-                        <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase block">
-                          courses taught:
-                        </span>
-                        <div className="space-y-0.5">
-                          {f.coursesTaught.map((c) => (
-                            <div
-                              key={c.code}
-                              title={c.title}
-                              className="text-[11px] text-[#111111] dark:text-[#FAFAFA] lowercase truncate"
-                            >
-                              <span className="font-semibold">{c.code}</span>
-                              {c.title && (
-                                <span className="text-[#71717A] dark:text-[#A1A1AA]">
-                                  {' '}· {c.title.toLowerCase()}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
                     {/* Contact Info: Visible Email and Phone if available */}
                     {(f.email || f.phone) && (
                       <div className="space-y-1.5 pt-1 text-xs">
@@ -480,78 +455,62 @@ export const FacultyFinderBentoView: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Bottom Section: Contact & Quick Actions */}
-                  <div className="pt-3 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between gap-2">
-                    <div className="flex items-center space-x-2 min-w-0">
-                      {/* Mailto Action */}
-                      {f.email && (
-                        <motion.a
-                          whileHover={{ scale: 1.08 }}
-                          whileTap={{ scale: 0.92 }}
-                          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                          href={`mailto:${f.email}`}
-                          title={`Send email to ${f.email}`}
-                          className="p-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                        </motion.a>
-                      )}
-
-                      {/* Tel Action (if available) */}
-                      {f.phone && (
-                        <motion.a
-                          whileHover={{ scale: 1.08 }}
-                          whileTap={{ scale: 0.92 }}
-                          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                          href={`tel:${f.phone.replace(/\s+/g, '')}`}
-                          title={`Call ${f.phone}`}
-                          className="p-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors"
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                        </motion.a>
-                      )}
-
-                      {/* Copy Email Button (if available) */}
-                      {f.email && (
-                        <SpringPress
-                          onClick={() => copyToClipboard(f.email!, f.id)}
-                          scaleHover={1.04}
-                          scaleTap={0.96}
-                          title="Copy official email"
-                          className="px-2 py-1 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] hover:bg-black/5 dark:hover:bg-white/5 text-[10px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center space-x-1 transition-colors cursor-pointer"
-                        >
-                          {copiedId === f.id ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-400" />
-                              <span>copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span className="truncate max-w-[120px]">{f.email}</span>
-                            </>
-                          )}
-                        </SpringPress>
-                      )}
-
-                      {/* In-app Profile Button */}
+                  {/* Bottom Section: Copy Email, Copy Phone, and Profile only */}
+                  <div className="pt-3 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center gap-2 flex-wrap">
+                    {f.email && (
                       <SpringPress
-                        onClick={() => setSelectedFaculty(f)}
+                        onClick={() => copyToClipboard(f.email!, `email:${f.id}`)}
                         scaleHover={1.04}
                         scaleTap={0.96}
-                        title={`View profile for ${f.name}`}
-                        className="p-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors flex items-center space-x-1 cursor-pointer shrink-0"
+                        title={`Copy email ${f.email}`}
+                        className="px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[10px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center space-x-1.5 transition-colors cursor-pointer shrink-0 lowercase"
                       >
-                        <UserRound className="w-3.5 h-3.5" />
-                        <span className="text-[10px] lowercase hidden sm:inline">profile</span>
+                        {copiedId === `email:${f.id}` ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-500" />
+                            <span>copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>email</span>
+                          </>
+                        )}
                       </SpringPress>
-                    </div>
-
-                    {f.empId && (
-                      <span className="text-[10px] text-[#71717A] dark:text-[#52525B] shrink-0">
-                        id: {f.empId}
-                      </span>
                     )}
+
+                    {f.phone && (
+                      <SpringPress
+                        onClick={() => copyToClipboard(f.phone!, `phone:${f.id}`)}
+                        scaleHover={1.04}
+                        scaleTap={0.96}
+                        title={`Copy phone ${f.phone}`}
+                        className="px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[10px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center space-x-1.5 transition-colors cursor-pointer shrink-0 lowercase"
+                      >
+                        {copiedId === `phone:${f.id}` ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-500" />
+                            <span>copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>phone</span>
+                          </>
+                        )}
+                      </SpringPress>
+                    )}
+
+                    <SpringPress
+                      onClick={() => setSelectedFaculty(f)}
+                      scaleHover={1.04}
+                      scaleTap={0.96}
+                      title={`View profile for ${f.name}`}
+                      className="px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[10px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors flex items-center space-x-1.5 cursor-pointer shrink-0 lowercase"
+                    >
+                      <UserRound className="w-3 h-3" />
+                      <span>profile</span>
+                    </SpringPress>
                   </div>
                 </InteractiveBentoCard>
               </motion.div>

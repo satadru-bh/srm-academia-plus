@@ -43,7 +43,8 @@ describe('FacultyFinderBentoView', () => {
     const lower = html.toLowerCase();
     // Dr. Thenmozhi S (Transforms & Boundary Value Problems teacher)
     expect(lower).toContain('dr. thenmozhi s');
-    expect(lower).toContain('21mab201t');
+    // Courses taught removed from card preview (shown inside FacultyProfileModal)
+    expect(lower).not.toContain('courses taught:');
 
     // Beena Godbin A (Student Advisor)
     expect(lower).toContain('beena godbin a');
@@ -176,6 +177,9 @@ describe('FacultyFinderBentoView', () => {
 
     const facultySrc = fs.readFileSync(path.resolve(__dirname, '../FacultyFinderBentoView.tsx'), 'utf-8');
     expect(facultySrc).not.toContain('px-2.5 py-1 rounded-xl bg-black/5');
+    expect(facultySrc).not.toContain('courses taught:');
+    expect(facultySrc).not.toContain('id: {f.empId}');
+    expect(facultySrc.toLowerCase()).toContain('copy phone');
     expect(facultySrc).toContain('fetchFacultyProfile');
     expect(facultySrc).toContain('priority={idx < 6}');
   });

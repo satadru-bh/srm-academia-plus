@@ -45,14 +45,15 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(fileContent).toContain('handleAvatarChange');
   });
 
-  it('FacultyFinderBentoView shows course code and title without slot session parentheses', () => {
+  it('FacultyFinderBentoView omits courses taught from card preview and keeps email/phone copy and profile actions', () => {
     const fileContent = fs.readFileSync(
       path.resolve(__dirname, '../FacultyFinderBentoView.tsx'),
       'utf-8'
     );
-    expect(fileContent).not.toContain('{c.code} {c.slot ? `(${c.slot})` : \'\'}');
+    expect(fileContent).not.toContain('courses taught:');
     expect(fileContent).toContain('mailto:${f.email}');
-    expect(fileContent).toContain('courses taught:');
+    expect(fileContent).toContain('`email:${f.id}`');
+    expect(fileContent).toContain('`phone:${f.id}`');
   });
 
   it('PWA manifest exists and is configured for standalone installation with versioned icons', () => {
