@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Database, Radio, EyeOff, Trash2 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 
 function computeLocalStorageBytes(): number {
@@ -55,9 +54,8 @@ export const DataPrivacyFooter: React.FC = () => {
       <div className="border-t border-black/[0.06] dark:border-white/[0.06] pt-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <div className="flex items-center space-x-2 text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span>how we handle your data</span>
+            <div className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
+              how we handle your data
             </div>
             <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1 max-w-2xl leading-relaxed">
               built with a zero-database, local-first design so your academic records stay on your own device — never sold, tracked, or archived by us.
@@ -71,9 +69,8 @@ export const DataPrivacyFooter: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div className="p-3.5 rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] space-y-1">
-            <div className="flex items-center space-x-1.5 font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
-              <Database className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]" />
-              <span>no external database</span>
+            <div className="font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
+              no external database
             </div>
             <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase leading-relaxed">
               snapshots, past gpas, custom credits, exam notes, bookmarks, and avatar live solely in this browser&apos;s local storage.
@@ -81,9 +78,8 @@ export const DataPrivacyFooter: React.FC = () => {
           </div>
 
           <div className="p-3.5 rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] space-y-1">
-            <div className="flex items-center space-x-1.5 font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
-              <Radio className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]" />
-              <span>stateless live sync</span>
+            <div className="font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
+              stateless live sync
             </div>
             <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase leading-relaxed">
               credentials are sent over https strictly to authenticate your live session and fetch updates — never stored on our servers.
@@ -91,9 +87,8 @@ export const DataPrivacyFooter: React.FC = () => {
           </div>
 
           <div className="p-3.5 rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] space-y-1">
-            <div className="flex items-center space-x-1.5 font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
-              <EyeOff className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]" />
-              <span>zero tracking or ads</span>
+            <div className="font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
+              zero tracking or ads
             </div>
             <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase leading-relaxed">
               no analytics beacons, no ad trackers, no paywalls, and no background profiling of your grades or attendance.
@@ -102,9 +97,8 @@ export const DataPrivacyFooter: React.FC = () => {
 
           <div className="p-3.5 rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] flex flex-col justify-between gap-2">
             <div className="space-y-1">
-              <div className="flex items-center space-x-1.5 font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
-                <Trash2 className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]" />
-                <span>you stay in control</span>
+              <div className="font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">
+                you stay in control
               </div>
               <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase leading-relaxed">
                 wipe every cached snapshot, preference, and saved token from this browser at any time.

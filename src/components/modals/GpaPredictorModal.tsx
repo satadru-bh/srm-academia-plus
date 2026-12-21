@@ -287,10 +287,10 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-3xl bento-card p-6 sm:p-8 border border-black/10 dark:border-white/10 shadow-2xl rounded-3xl z-[10000] max-h-[90vh] flex flex-col"
+            className="relative w-full max-w-3xl bento-card p-6 sm:p-8 border border-black/10 dark:border-white/10 shadow-2xl rounded-3xl z-[10000] max-h-[90vh] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+            <div className="shrink-0 flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div>
                 <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase">
                   gpa predictor & end-sem targets
@@ -307,7 +307,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
             </div>
 
             {/* Core GPA Display Card */}
-            <div className="my-5 p-5 sm:p-6 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="shrink-0 my-5 p-5 sm:p-6 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
                 <div>
                   <span className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase block">
@@ -412,8 +412,8 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
               </div>
             </div>
 
-            {/* Courses List (Scrollable) */}
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[220px]">
+            {/* Courses List & CGPA Tracker (Scrollable) */}
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1 pb-1">
               {(user.marks || []).map((m) => {
                 const current = currentCourses[m.courseCode] || {
                   credit: inferCourseCredits(m.courseCode),
@@ -606,101 +606,101 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                   </div>
                 );
               })}
-            </div>
 
-            {/* Collapsible Previous Semesters (Local CGPA Tracker) */}
-            <div className="mt-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.06] bg-black/[0.015] dark:bg-white/[0.015] overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setIsCgpaOpen((prev) => !prev)}
-                className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
-              >
-                <span className="flex items-center space-x-2">
-                  <span>previous semesters (cgpa tracker)</span>
-                  {cumulative.hasPastSemesters && (
-                    <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      • {pastSemesters.length} saved • cgpa {cumulative.cgpa.toFixed(2)}
-                    </span>
-                  )}
-                </span>
-                {isCgpaOpen ? <ChevronUp className="w-3.5 h-3.5 text-[#71717A]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />}
-              </button>
+              {/* Collapsible Previous Semesters (Local CGPA Tracker) */}
+              <div className="mt-1 rounded-2xl border border-black/[0.06] dark:border-white/[0.06] bg-black/[0.015] dark:bg-white/[0.015] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setIsCgpaOpen((prev) => !prev)}
+                  className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center flex-wrap gap-x-2 gap-y-0.5">
+                    <span>previous semesters (cgpa tracker)</span>
+                    {cumulative.hasPastSemesters && (
+                      <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        • {pastSemesters.length} saved • cgpa {cumulative.cgpa.toFixed(2)}
+                      </span>
+                    )}
+                  </span>
+                  {isCgpaOpen ? <ChevronUp className="w-3.5 h-3.5 text-[#71717A] shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-[#71717A] shrink-0" />}
+                </button>
 
-              {isCgpaOpen && (
-                <div className="px-4 pb-3.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.05] space-y-2.5">
-                  {pastSemesters.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {pastSemesters.map((s) => (
-                        <div
-                          key={s.id}
-                          className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/5 text-[11px] text-[#111111] dark:text-[#FAFAFA]"
-                        >
-                          <span className="font-semibold lowercase">{s.semester}</span>
-                          <span className="text-[#71717A] dark:text-[#A1A1AA] tabular-nums">
-                            {s.sgpa.toFixed(2)} • {s.credits}cr
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemovePastSemester(s.id)}
-                            aria-label={`remove ${s.semester}`}
-                            className="text-[#71717A] hover:text-rose-500 cursor-pointer"
+                {isCgpaOpen && (
+                  <div className="px-4 pb-3.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.05] space-y-2.5">
+                    {pastSemesters.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {pastSemesters.map((s) => (
+                          <div
+                            key={s.id}
+                            className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/5 text-[11px] text-[#111111] dark:text-[#FAFAFA]"
                           >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                            <span className="font-semibold lowercase">{s.semester}</span>
+                            <span className="text-[#71717A] dark:text-[#A1A1AA] tabular-nums">
+                              {s.sgpa.toFixed(2)} • {s.credits}cr
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePastSemester(s.id)}
+                              aria-label={`remove ${s.semester}`}
+                              className="text-[#71717A] hover:text-rose-500 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      value={newSemLabel}
-                      onChange={(e) => setNewSemLabel(e.target.value)}
-                      placeholder={`sem ${pastSemesters.length + 1}`}
-                      className="w-24 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none lowercase"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      max={60}
-                      step={0.5}
-                      value={newSemCredits}
-                      onChange={(e) => setNewSemCredits(e.target.value)}
-                      placeholder="credits"
-                      className="w-20 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none tabular-nums"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      max={10}
-                      step={0.01}
-                      value={newSemSgpa}
-                      onChange={(e) => setNewSemSgpa(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleAddPastSemester();
-                      }}
-                      placeholder="sgpa (e.g. 8.9)"
-                      className="w-32 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none tabular-nums"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddPastSemester}
-                      className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold lowercase hover:opacity-90 transition-opacity cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>add</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={newSemLabel}
+                        onChange={(e) => setNewSemLabel(e.target.value)}
+                        placeholder={`sem ${pastSemesters.length + 1}`}
+                        className="w-24 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none lowercase"
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        step={0.5}
+                        value={newSemCredits}
+                        onChange={(e) => setNewSemCredits(e.target.value)}
+                        placeholder="credits"
+                        className="w-20 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none tabular-nums"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        max={10}
+                        step={0.01}
+                        value={newSemSgpa}
+                        onChange={(e) => setNewSemSgpa(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleAddPastSemester();
+                        }}
+                        placeholder="sgpa (e.g. 8.9)"
+                        className="w-32 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddPastSemester}
+                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold lowercase hover:opacity-90 transition-opacity cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>add</span>
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                      stored strictly on this device • click any course&apos;s credit chip above to override it
+                    </p>
                   </div>
-                  <p className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                    stored strictly on this device • click any course&apos;s credit chip above to override it
-                  </p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Footer Controls */}
-            <div className="pt-4 mt-4 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+            <div className="shrink-0 pt-4 mt-4 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
               <button
                 onClick={handleReset}
                 className="flex items-center space-x-1.5 px-3 py-2 rounded-2xl bg-black/5 dark:bg-white/5 text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors lowercase cursor-pointer"
