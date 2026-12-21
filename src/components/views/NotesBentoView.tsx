@@ -671,6 +671,7 @@ export const NotesBentoView: React.FC = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              data-resource-viewer="true"
               className="relative w-full max-w-3xl h-[min(640px,84vh)] max-h-[88vh] bg-[#FFFFFF] dark:bg-[#131316] border border-black/10 dark:border-white/10 shadow-2xl rounded-3xl z-[99991] flex flex-col overflow-hidden"
             >
               {/* Header */}

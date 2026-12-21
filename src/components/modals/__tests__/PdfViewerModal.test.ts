@@ -19,6 +19,7 @@ describe('PdfViewerModal', () => {
     expect(html).toContain('Unit 1 Lecture Notes');
     expect(html).toContain('Transforms and Boundary Value Problems');
     expect(html).toContain('drive.google.com/file/d/1yB4vRF4qjKsyvb24tzt0lYYvA96CEUqC/preview');
+    expect(html).toContain('data-resource-viewer="true"');
     // Ensure top uppercase eyebrow text and icon are removed
     expect(html).not.toContain('Official Syllabus');
     expect(html).not.toContain('Past Question Paper');
