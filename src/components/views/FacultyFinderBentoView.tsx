@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
 import {
@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { FACULTY_DIRECTORY, type FacultyMember } from '../../data/facultyDirectory';
 import { matchStudentFaculty } from '../../utils/facultyMatcher';
+import { fetchFacultyProfile, getCachedFacultyProfile } from '../../api/facultyProfile';
+import type { FacultyProfileDetails } from '../../utils/facultyProfileParser';
 import { FacultyAvatar, FacultyProfileModal } from '../modals/FacultyProfileModal';
 import {
   InteractiveBentoCard,
@@ -32,6 +34,8 @@ export const FacultyFinderBentoView: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(FACULTY_PAGE_SIZE);
   const [selectedFaculty, setSelectedFaculty] = useState<FacultyMember | null>(null);
+  const [liveDetailsMap, setLiveDetailsMap] = useState<Record<string, FacultyProfileDetails>>({});
+  const fetchedIdsRef = useRef<Set<string>>(new Set());
 
   React.useEffect(() => {
     if (facultySearchQuery) {
@@ -134,6 +138,72 @@ export const FacultyFinderBentoView: React.FC = () => {
   const visibleFaculty = useMemo(() => {
     return filteredFaculty.slice(0, visibleCount);
   }, [filteredFaculty, visibleCount]);
+
+  // Lazily hydrate basic contact info (email & phone) for visible faculty cards
+  // so every card matches the Faculty Advisor card layout (prioritizing my faculty).
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || visibleFaculty.length === 0) return;
+
+    const cachedUpdates: Record<string, FacultyProfileDetails> = {};
+    const queue: FacultyMember[] = [];
+
+    const ordered = [...visibleFaculty].sort((a, b) => {
+      if (a.isMyFaculty && !b.isMyFaculty) return -1;
+      if (!a.isMyFaculty && b.isMyFaculty) return 1;
+      return 0;
+    });
+
+    for (const f of ordered) {
+      if (!f.profileUrl) continue;
+      if (f.email && f.phone) continue;
+
+      const cached = getCachedFacultyProfile(f.profileUrl);
+      if (cached) {
+        if (!liveDetailsMap[f.id]) {
+          cachedUpdates[f.id] = cached;
+        }
+        continue;
+      }
+
+      if (!fetchedIdsRef.current.has(f.id)) {
+        queue.push(f);
+      }
+    }
+
+    if (Object.keys(cachedUpdates).length > 0) {
+      setLiveDetailsMap((prev) => ({ ...prev, ...cachedUpdates }));
+    }
+
+    if (queue.length === 0) return;
+
+    const controller = new AbortController();
+    let cursor = 0;
+    const CONCURRENCY = 4;
+
+    const worker = async () => {
+      while (!controller.signal.aborted && cursor < queue.length) {
+        const next = queue[cursor++];
+        if (!next?.profileUrl) continue;
+        fetchedIdsRef.current.add(next.id);
+        try {
+          const details = await fetchFacultyProfile(next.profileUrl, controller.signal);
+          if (!controller.signal.aborted && details) {
+            setLiveDetailsMap((prev) => ({ ...prev, [next.id]: details }));
+          }
+        } catch {
+          // Ignore abort / transient network failures
+        }
+      }
+    };
+
+    const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, () => worker());
+    void Promise.all(workers);
+
+    return () => {
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleFaculty]);
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-6 sm:pb-8 w-full space-y-8">
@@ -266,7 +336,18 @@ export const FacultyFinderBentoView: React.FC = () => {
             no faculty members found matching "{searchQuery}".
           </div>
         ) : (
-          visibleFaculty.map((f) => {
+          visibleFaculty.map((rawFaculty, idx) => {
+            const live = liveDetailsMap[rawFaculty.id];
+            const f: FacultyMember = live
+              ? {
+                  ...rawFaculty,
+                  email: rawFaculty.email || live.email,
+                  phone: rawFaculty.phone || live.phone,
+                  department: rawFaculty.department || live.department || '',
+                  specialization: rawFaculty.specialization || live.specialization,
+                }
+              : rawFaculty;
+
             return (
               <motion.div
                 key={f.id}
@@ -287,7 +368,7 @@ export const FacultyFinderBentoView: React.FC = () => {
                     >
                       <div className="flex items-center space-x-3 min-w-0">
                         {/* Avatar */}
-                        <FacultyAvatar name={f.name} avatarUrl={f.avatarUrl} />
+                        <FacultyAvatar name={f.name} avatarUrl={f.avatarUrl} priority={idx < 6} />
 
                         <div className="min-w-0">
                           <div className="flex items-center space-x-2">
@@ -343,26 +424,26 @@ export const FacultyFinderBentoView: React.FC = () => {
                       </motion.div>
                     )}
 
-                    {/* Courses Taught (if any) */}
+                    {/* Courses Taught (plain typographic lines, zero pills) */}
                     {f.coursesTaught && f.coursesTaught.length > 0 && (
-                      <div className="space-y-1.5 pt-1">
+                      <div className="space-y-1 pt-1">
                         <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase block">
                           courses taught:
                         </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {f.coursesTaught.map(c => (
-                            <span
+                        <div className="space-y-0.5">
+                          {f.coursesTaught.map((c) => (
+                            <div
                               key={c.code}
                               title={c.title}
-                              className="text-[10px] px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/5 border border-black/[0.04] dark:border-white/[0.04] text-[#111111] dark:text-[#FAFAFA] lowercase flex items-center space-x-1.5"
+                              className="text-[11px] text-[#111111] dark:text-[#FAFAFA] lowercase truncate"
                             >
                               <span className="font-semibold">{c.code}</span>
                               {c.title && (
-                                <span className="text-[#71717A] dark:text-[#A1A1AA] truncate max-w-[200px]">
-                                  • {c.title.toLowerCase()}
+                                <span className="text-[#71717A] dark:text-[#A1A1AA]">
+                                  {' '}· {c.title.toLowerCase()}
                                 </span>
                               )}
-                            </span>
+                            </div>
                           ))}
                         </div>
                       </div>

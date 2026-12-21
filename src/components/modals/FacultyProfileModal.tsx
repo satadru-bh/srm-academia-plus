@@ -1,10 +1,25 @@
-import React, { useEffect, useState, useId } from 'react';
+import React, { useEffect, useState, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import type { FacultyMember } from '../../data/facultyDirectory';
 import { fetchFacultyProfile, getCachedFacultyProfile } from '../../api/facultyProfile';
 import type { FacultyProfileDetails } from '../../utils/facultyProfileParser';
+
+/**
+ * Maps an SRMIST WordPress upload URL to its native 150x150 thumbnail
+ * (~91% smaller than full-resolution portraits, crisp at 40-64px avatar sizes).
+ */
+export function getFacultyThumbnailUrl(avatarUrl?: string | null): string | null {
+  if (!avatarUrl) return null;
+  if (!/^https:\/\/(?:www\.)?srmist\.edu\.in\/wp-content\/uploads\//i.test(avatarUrl)) {
+    return avatarUrl;
+  }
+  if (/-\d+x\d+\.(?:jpe?g|png|webp)$/i.test(avatarUrl)) {
+    return avatarUrl;
+  }
+  return avatarUrl.replace(/(\.(?:jpe?g|png|webp))$/i, '-150x150$1');
+}
 
 export function getFacultyInitials(name: string): string {
   return (
@@ -25,6 +40,7 @@ interface FacultyAvatarProps {
   avatarUrl?: string;
   sizeClass?: string;
   textClass?: string;
+  priority?: boolean;
 }
 
 export const FacultyAvatar: React.FC<FacultyAvatarProps> = ({
@@ -32,30 +48,54 @@ export const FacultyAvatar: React.FC<FacultyAvatarProps> = ({
   avatarUrl,
   sizeClass = 'w-10 h-10 rounded-2xl',
   textClass = 'text-xs',
+  priority = false,
 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
+  const thumbnailUrl = getFacultyThumbnailUrl(avatarUrl);
+  // 0 = thumbnail, 1 = original full-size URL, 2 = failed (initials only)
+  const [stage, setStage] = useState<0 | 1 | 2>(thumbnailUrl ? 0 : 2);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    setImgFailed(false);
-  }, [avatarUrl]);
+    setStage(thumbnailUrl ? 0 : 2);
+    setLoaded(false);
+  }, [thumbnailUrl]);
 
-  if (avatarUrl && !imgFailed) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={name}
-        loading="lazy"
-        onError={() => setImgFailed(true)}
-        className={`${sizeClass} object-cover border border-black/[0.06] dark:border-white/[0.06] shrink-0`}
-      />
-    );
-  }
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [stage, thumbnailUrl]);
+
+  const activeSrc = stage === 0 ? thumbnailUrl : stage === 1 ? avatarUrl : null;
 
   return (
     <div
-      className={`${sizeClass} bg-black/5 dark:bg-white/5 border border-black/[0.06] dark:border-white/[0.06] flex items-center justify-center font-bold ${textClass} text-[#111111] dark:text-[#FAFAFA] shrink-0`}
+      className={`relative ${sizeClass} bg-black/5 dark:bg-white/5 border border-black/[0.06] dark:border-white/[0.06] flex items-center justify-center font-bold ${textClass} text-[#111111] dark:text-[#FAFAFA] shrink-0 overflow-hidden`}
     >
-      {getFacultyInitials(name)}
+      <span aria-hidden={Boolean(activeSrc && loaded)}>{getFacultyInitials(name)}</span>
+      {activeSrc && (
+        <img
+          ref={imgRef}
+          src={activeSrc}
+          alt={name}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          {...({ fetchpriority: priority ? 'high' : 'auto' } as any)}
+          onLoad={() => setLoaded(true)}
+          onError={() => {
+            setLoaded(false);
+            setStage((prev) => {
+              if (prev === 0 && avatarUrl && avatarUrl !== thumbnailUrl) return 1;
+              return 2;
+            });
+          }}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
     </div>
   );
 };
@@ -189,6 +229,7 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
                   avatarUrl={faculty.avatarUrl}
                   sizeClass="w-14 h-14 rounded-2xl"
                   textClass="text-base"
+                  priority
                 />
                 <div className="min-w-0 space-y-0.5">
                   <h2

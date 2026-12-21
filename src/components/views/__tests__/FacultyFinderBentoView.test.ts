@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FacultyFinderBentoView, FACULTY_PAGE_SIZE } from '../FacultyFinderBentoView';
-import { FacultyProfileModal } from '../../modals/FacultyProfileModal';
+import { FacultyProfileModal, getFacultyThumbnailUrl } from '../../modals/FacultyProfileModal';
 import { SessionProvider, useSession } from '../../../context/SessionContext';
 import { FACULTY_DIRECTORY } from '../../../data/facultyDirectory';
 import { defaultCache } from '../../../api/cache';
@@ -163,5 +163,20 @@ describe('FacultyFinderBentoView', () => {
     const modalSrc = fs.readFileSync(path.resolve(__dirname, '../../modals/FacultyProfileModal.tsx'), 'utf-8');
     expect(modalSrc).not.toContain('rounded-full');
     expect(modalSrc).not.toMatch(/\b(IdCard|Building2|MapPin|Sparkles|BookOpen|ExternalLink|Mail|Phone|Copy|Check)\b/);
+  });
+
+  it('uses 150x150 SRMIST WordPress thumbnails for fast avatar loading and removes course pills on cards', () => {
+    expect(
+      getFacultyThumbnailUrl('https://www.srmist.edu.in/wp-content/uploads/2026/09/Dr.-Hari-Singh-1.png')
+    ).toBe('https://www.srmist.edu.in/wp-content/uploads/2026/09/Dr.-Hari-Singh-1-150x150.png');
+    expect(
+      getFacultyThumbnailUrl('https://www.srmist.edu.in/wp-content/uploads/2024/04/Vidhya-S-150x150.jpg')
+    ).toBe('https://www.srmist.edu.in/wp-content/uploads/2024/04/Vidhya-S-150x150.jpg');
+    expect(getFacultyThumbnailUrl('https://example.com/avatar.jpg')).toBe('https://example.com/avatar.jpg');
+
+    const facultySrc = fs.readFileSync(path.resolve(__dirname, '../FacultyFinderBentoView.tsx'), 'utf-8');
+    expect(facultySrc).not.toContain('px-2.5 py-1 rounded-xl bg-black/5');
+    expect(facultySrc).toContain('fetchFacultyProfile');
+    expect(facultySrc).toContain('priority={idx < 6}');
   });
 });
