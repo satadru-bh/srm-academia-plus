@@ -329,7 +329,7 @@ export function getExamSeatStatus(
     return {
       state: 'missing',
       label: 'seat missing',
-      hint: 'exam is today — refresh from campusweb or check exam cell',
+      hint: 'exam is today — refresh or check exam cell',
       hall: '',
       formattedHall: '',
       seat: '',
@@ -492,7 +492,7 @@ function normalizeExamType(raw: string | undefined, courseCode = ''): 'Theory' |
 }
 
 /**
- * Normalizes a raw row from CampusWeb's POST /api/student-portal/exam-timetable response.
+ * Normalizes a raw row from the Student Portal exam-timetable response.
  * Never drops TBA/unscheduled rows or backlog/previous-semester rows.
  */
 export function normalizeCampusWebExamItem(

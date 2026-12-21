@@ -489,7 +489,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         activeUser?.profile?.regNo ||
         '';
       if (!rawNetId && !sessionInfo.isAuthenticated) {
-        return { success: false, message: 'sign in to sync exams from campusweb.' };
+        return { success: false, message: 'sign in to sync exams from student portal.' };
       }
 
       if (activeUser?.studentPortalLoginRequired && !sessionInfo.isStudentPortalAuthenticated) {
@@ -529,10 +529,10 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
         if (msg === 'EXAM_TIMETABLE_UNAVAILABLE') {
           setExamNeedsStudentPortalAuth(false);
-          setExamSyncError('exam timetables are not available on campusweb yet. try again later.');
+          setExamSyncError('exam timetables are not available yet. try again later.');
           return { success: false, message: 'exam timetables not available yet.' };
         }
-        setExamSyncError(msg || 'could not update exam timetable from campusweb.');
+        setExamSyncError(msg || 'could not update exam timetable right now.');
         return { success: false, message: msg };
       } finally {
         setIsSyncingExams(false);
@@ -598,7 +598,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const tt = await apiClient.fetchTimetable(res.user.profile.batch ? Number(res.user.profile.batch) : 2, false);
         setTimetable(tt);
         setLastSyncedAt(new Date());
-        // Hydrate this student's cached exams immediately, then sync live from CampusWeb
+        // Hydrate this student's cached exams immediately, then sync live from Student Portal
         const scopeId = getStudentScopeId(res.user);
         const stored = loadStoredExams(scopeId);
         const meta = loadExamSyncMeta(scopeId);

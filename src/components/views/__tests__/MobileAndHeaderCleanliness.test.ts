@@ -149,8 +149,18 @@ describe('Header Cleanliness and Design Verification', () => {
   it('purges all user-facing references to campusweb', () => {
     const signIn = fs.readFileSync(path.resolve(__dirname, '../SignInBentoView.tsx'), 'utf-8');
     const client = fs.readFileSync(path.resolve(__dirname, '../../../api/client.ts'), 'utf-8');
+    const examView = fs.readFileSync(path.resolve(__dirname, '../ExamTimetableBentoView.tsx'), 'utf-8');
+    const examUtils = fs.readFileSync(path.resolve(__dirname, '../../../utils/examSchedule.ts'), 'utf-8');
+    const sessionCtx = fs.readFileSync(path.resolve(__dirname, '../../../context/SessionContext.tsx'), 'utf-8');
     expect(signIn.toLowerCase()).not.toContain('campusweb gateway');
     expect(client).not.toContain('from CampusWeb servers');
+    expect(examView.toLowerCase()).not.toContain('from campusweb');
+    expect(examView.toLowerCase()).not.toContain('campusweb json');
+    expect(examView.toLowerCase()).not.toContain('campusweb-ready');
+    expect(examView).not.toContain('viewportReveal');
+    expect(examUtils.toLowerCase()).not.toContain('from campusweb');
+    expect(sessionCtx.toLowerCase()).not.toContain('from campusweb');
+    expect(sessionCtx.toLowerCase()).not.toContain('on campusweb');
   });
 
   it('FloatingDock more menu is centered and never clipped on mobile', () => {

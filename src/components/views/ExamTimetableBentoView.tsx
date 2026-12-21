@@ -35,8 +35,6 @@ import {
 } from 'lucide-react';
 import {
   InteractiveBentoCard,
-  StaggerContainer,
-  StaggerItem,
   SpringPress,
 } from '../common/motion';
 
@@ -187,8 +185,9 @@ export const ExamTimetableBentoView: React.FC = () => {
     const currentCount = total - backlogCount;
     const seatsDueCount = enrichedExams.filter((e) => e.seatStatus.isActionable).length;
     const enrolledCount = enrichedExams.filter((e) => e.isEnrolled).length;
+    const myCoursesCount = enrichedExams.filter((e) => e.isEnrolled || e.isBacklog).length;
     const monthLabel = enrichedExams.find((e) => e.exam.month)?.exam.month || '';
-    return { total, backlogCount, tbaCount, currentCount, seatsDueCount, enrolledCount, monthLabel };
+    return { total, backlogCount, tbaCount, currentCount, seatsDueCount, enrolledCount, myCoursesCount, monthLabel };
   }, [enrichedExams]);
 
   const filteredExams = useMemo(() => {
@@ -270,7 +269,7 @@ export const ExamTimetableBentoView: React.FC = () => {
     setImportWarnings([]);
   };
 
-  const handleRefreshFromCampusWeb = async () => {
+  const handleRefreshExams = async () => {
     if (!syncExamTimetable) return;
     await syncExamTimetable(true);
   };
@@ -447,7 +446,13 @@ export const ExamTimetableBentoView: React.FC = () => {
     const { exam: ex, key, isBacklog, isScheduled, seatStatus, countdown, isEnrolled, matchedBy } = entry;
     const semLabel = ex.semester ? `sem ${String(ex.semester).toLowerCase()}` : '';
     return (
-      <StaggerItem key={key}>
+      <motion.div
+        key={key}
+        initial={shouldReduceMotion ? false : { opacity: 0.99, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+        className="h-full"
+      >
         <InteractiveBentoCard
           className={`p-5 flex flex-col justify-between space-y-4 hover:border-black/20 dark:hover:border-white/20 transition-all h-full ${
             isScheduled && countdown.isPast ? 'opacity-70' : ''
@@ -549,7 +554,7 @@ export const ExamTimetableBentoView: React.FC = () => {
             </span>
           </div>
         </InteractiveBentoCard>
-      </StaggerItem>
+      </motion.div>
     );
   };
 
@@ -565,7 +570,7 @@ export const ExamTimetableBentoView: React.FC = () => {
           </h1>
           <p className="text-xs sm:text-sm text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1">
             {[
-              examSyncSource === 'campusweb' ? 'synced from campusweb' : 'campusweb-ready schedule',
+              examSyncSource === 'campusweb' ? 'synced live' : 'university exam schedule',
               examLastCheckedAt ? formatRelativeCheckedTime(examLastCheckedAt) : '',
               `${summary.total} exam${summary.total === 1 ? '' : 's'}`,
               summary.backlogCount > 0 ? `${summary.backlogCount} backlog` : '',
@@ -592,7 +597,7 @@ export const ExamTimetableBentoView: React.FC = () => {
 
           {typeof syncExamTimetable === 'function' && (
             <SpringPress
-              onClick={handleRefreshFromCampusWeb}
+              onClick={handleRefreshExams}
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors lowercase cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncingExams ? 'animate-spin' : ''}`} />
@@ -636,7 +641,7 @@ export const ExamTimetableBentoView: React.FC = () => {
             </button>
           ))}
 
-        {summary.enrolledCount > 0 && (
+        {summary.myCoursesCount > 0 && summary.myCoursesCount < summary.total && (
           <button
             type="button"
             onClick={() => setOnlyMyCourses((prev) => !prev)}
@@ -646,7 +651,7 @@ export const ExamTimetableBentoView: React.FC = () => {
                 : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] border-black/[0.06] dark:border-white/[0.06] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
             }`}
           >
-            my courses{summary.backlogCount > 0 ? ' + backlog' : ''} ({summary.enrolledCount})
+            my courses{summary.backlogCount > 0 ? ' + backlog' : ''} ({summary.myCoursesCount})
           </button>
         )}
       </div>
@@ -662,7 +667,7 @@ export const ExamTimetableBentoView: React.FC = () => {
                   connect student portal to sync exams & seats
                 </h3>
                 <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
-                  your student portal session needs to be renewed to import all university exams, backlogs, and hall/seat numbers from campusweb.
+                  your student portal session needs to be renewed to import all university exams, backlogs, and hall/seat numbers.
                 </p>
                 {spAuthMsg && (
                   <p className="text-xs text-rose-500 lowercase mt-1">{spAuthMsg}</p>
@@ -699,9 +704,9 @@ export const ExamTimetableBentoView: React.FC = () => {
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 auto-rows-[minmax(180px,auto)] [grid-auto-flow:dense]">
-        {/* 1. Next Upcoming Exam Hero Tile (col-span-12 lg:col-span-7) */}
+        {/* 1. Next Upcoming Exam Hero Tile */}
         {nextExamEntry && (
-          <InteractiveBentoCard className="col-span-12 lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden border border-amber-500/20 glow-amber">
+          <InteractiveBentoCard className="col-span-1 md:col-span-12 lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden border border-amber-500/20 glow-amber">
             <div className="flex items-center justify-between gap-2 z-10">
               <span className="text-xs font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
                 next examination
@@ -799,8 +804,8 @@ export const ExamTimetableBentoView: React.FC = () => {
           </InteractiveBentoCard>
         )}
 
-        {/* 2. Candidate Information (col-span-12 lg:col-span-5) */}
-        <InteractiveBentoCard className="col-span-12 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
+        {/* 2. Candidate Information */}
+        <InteractiveBentoCard className="col-span-1 md:col-span-12 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
           <div>
             <span className="text-xs font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase block">
               student credentials
@@ -810,7 +815,7 @@ export const ExamTimetableBentoView: React.FC = () => {
             </h3>
             <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1.5 leading-relaxed">
               {summary.backlogCount > 0
-                ? `showing all ${summary.total} university exams from campusweb, including ${summary.backlogCount} backlog/arrear paper${summary.backlogCount === 1 ? '' : 's'}.`
+                ? `showing all ${summary.total} university exams for your account, including ${summary.backlogCount} backlog/arrear paper${summary.backlogCount === 1 ? '' : 's'}.`
                 : `showing all ${summary.total} scheduled and announced university exams for your account.`}
             </p>
           </div>
@@ -845,8 +850,8 @@ export const ExamTimetableBentoView: React.FC = () => {
           </div>
         </InteractiveBentoCard>
 
-        {/* 3. Chronological Scheduled Exam Cards (col-span-12) */}
-        <InteractiveBentoCard className="col-span-12 p-6 sm:p-8 space-y-6">
+        {/* 3. Chronological Scheduled Exam Cards */}
+        <InteractiveBentoCard className="col-span-1 md:col-span-12 p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
               <h2 className="text-base sm:text-lg font-bold lowercase text-[#111111] dark:text-[#FAFAFA]">
@@ -867,9 +872,9 @@ export const ExamTimetableBentoView: React.FC = () => {
           ) : (
             <>
               {scheduledExams.length > 0 && (
-                <StaggerContainer viewportReveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {scheduledExams.map(renderExamCard)}
-                </StaggerContainer>
+                </div>
               )}
 
               {tbaExams.length > 0 && (
@@ -877,21 +882,21 @@ export const ExamTimetableBentoView: React.FC = () => {
                   <div className="text-xs font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
                     to be announced ({tbaExams.length})
                   </div>
-                  <StaggerContainer viewportReveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {tbaExams.map(renderExamCard)}
-                  </StaggerContainer>
+                  </div>
                 </div>
               )}
             </>
           )}
         </InteractiveBentoCard>
 
-        {/* 4. University Examination Rules Tile (col-span-12) */}
-        <InteractiveBentoCard className="col-span-12 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#71717A] dark:text-[#A1A1AA]">
+        {/* 4. University Examination Rules Tile */}
+        <InteractiveBentoCard className="col-span-1 md:col-span-12 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#71717A] dark:text-[#A1A1AA]">
           <div className="flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
             <span className="lowercase">
-              hall and seat numbers are usually published 1–2 days before each exam — tap refresh to pull updates from campusweb.
+              hall and seat numbers are usually published 1–2 days before each exam — tap refresh to pull latest updates.
             </span>
           </div>
           <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase shrink-0">
@@ -927,7 +932,7 @@ export const ExamTimetableBentoView: React.FC = () => {
                         edit / sync exam schedule
                       </h2>
                       <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
-                        manage dates, backlogs, hall/seat updates, or import campusweb json / csv / tsv
+                        manage dates, backlogs, hall/seat updates, or import json / csv / tsv
                       </p>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -951,7 +956,7 @@ export const ExamTimetableBentoView: React.FC = () => {
                   {showImportPanel && (
                     <div className="mt-4 p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                        <span>campusweb json (`examTimeTable`), csv, or tsv</span>
+                        <span>json (`examTimeTable`), csv, or tsv</span>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
