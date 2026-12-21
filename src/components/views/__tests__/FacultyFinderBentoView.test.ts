@@ -158,5 +158,10 @@ describe('FacultyFinderBentoView', () => {
     expect(lower).toContain('thenmozs@srmist.edu.in');
     expect(lower).toContain('9876543210');
     expect(lower).toContain('open on srmist');
+
+    // Zero pills or decorative icons inside FacultyProfileModal
+    const modalSrc = fs.readFileSync(path.resolve(__dirname, '../../modals/FacultyProfileModal.tsx'), 'utf-8');
+    expect(modalSrc).not.toContain('rounded-full');
+    expect(modalSrc).not.toMatch(/\b(IdCard|Building2|MapPin|Sparkles|BookOpen|ExternalLink|Mail|Phone|Copy|Check)\b/);
   });
 });

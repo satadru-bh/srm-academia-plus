@@ -1,20 +1,10 @@
 import React, { useEffect, useState, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import {
-  X,
-  Mail,
-  Phone,
-  MapPin,
-  Copy,
-  Check,
-  ExternalLink,
-  Building2,
-  BookOpen,
-  IdCard,
-  Sparkles,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import type { FacultyMember } from '../../data/facultyDirectory';
+import { fetchFacultyProfile, getCachedFacultyProfile } from '../../api/facultyProfile';
+import type { FacultyProfileDetails } from '../../utils/facultyProfileParser';
 
 export function getFacultyInitials(name: string): string {
   return (
@@ -84,10 +74,41 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
   const shouldReduceMotion = useReducedMotion();
   const titleId = useId();
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [liveDetails, setLiveDetails] = useState<FacultyProfileDetails | null>(null);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !faculty) return;
     setCopiedField(null);
+
+    const cached = getCachedFacultyProfile(faculty.profileUrl);
+    if (cached) {
+      setLiveDetails(cached);
+      setIsLoadingDetails(false);
+    } else if (faculty.profileUrl) {
+      setLiveDetails(null);
+      setIsLoadingDetails(true);
+    } else {
+      setLiveDetails(null);
+      setIsLoadingDetails(false);
+    }
+
+    const controller = new AbortController();
+    if (!cached && faculty.profileUrl) {
+      fetchFacultyProfile(faculty.profileUrl, controller.signal)
+        .then((details) => {
+          if (!controller.signal.aborted) {
+            setLiveDetails(details);
+            setIsLoadingDetails(false);
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setIsLoadingDetails(false);
+          }
+        });
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -95,8 +116,21 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      controller.abort();
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, faculty, onClose]);
+
+  const email = faculty?.email || liveDetails?.email;
+  const phone = faculty?.phone || liveDetails?.phone;
+  const department = faculty?.department || liveDetails?.department;
+  const campus = liveDetails?.campus;
+  const experience = liveDetails?.experience;
+  const specialization = faculty?.specialization || liveDetails?.specialization;
+  const researchInterest = liveDetails?.researchInterest;
+  const hasEnrolledCourses = Boolean(faculty?.coursesTaught && faculty.coursesTaught.length > 0);
+  const profileCourses = !hasEnrolledCourses && liveDetails?.courses?.length ? liveDetails.courses : [];
 
   const handleCopy = (value: string, field: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -107,10 +141,6 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
       setCopiedField((prev) => (prev === field ? null : prev));
     }, 1800);
   };
-
-  const hasContactOrLocation = Boolean(
-    faculty?.email || faculty?.phone || faculty?.cabin
-  );
 
   const modalContent = (
     <AnimatePresence>
@@ -149,34 +179,32 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
                 : { opacity: 0, scale: 0.97, y: 10 }
             }
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-lg max-h-[85vh] bento-card border border-black/10 dark:border-white/10 shadow-2xl rounded-3xl z-[99996] flex flex-col overflow-hidden"
+            className="relative w-full max-w-md max-h-[85vh] bento-card border border-black/10 dark:border-white/10 shadow-2xl rounded-3xl z-[99996] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="p-5 sm:p-6 border-b border-black/[0.06] dark:border-white/[0.06] flex items-start justify-between gap-4 shrink-0">
-              <div className="flex items-start gap-3.5 min-w-0">
+            <div className="px-6 pt-6 pb-5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-start justify-between gap-4 shrink-0">
+              <div className="flex items-start gap-4 min-w-0">
                 <FacultyAvatar
                   name={faculty.name}
                   avatarUrl={faculty.avatarUrl}
-                  sizeClass="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl"
-                  textClass="text-base sm:text-lg"
+                  sizeClass="w-14 h-14 rounded-2xl"
+                  textClass="text-base"
                 />
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2
-                      id={titleId}
-                      className="text-base sm:text-lg font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase leading-snug"
-                    >
-                      {faculty.name}
-                    </h2>
-                    {faculty.roleBadge && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA] lowercase">
-                        {faculty.roleBadge}
-                      </span>
-                    )}
-                  </div>
+                <div className="min-w-0 space-y-0.5">
+                  <h2
+                    id={titleId}
+                    className="text-lg font-bold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase leading-snug"
+                  >
+                    {faculty.name}
+                  </h2>
                   <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase leading-relaxed">
                     {faculty.designation}
                   </p>
+                  {faculty.roleBadge && (
+                    <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                      {faculty.roleBadge}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -184,207 +212,187 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="close faculty profile"
-                className="p-1.5 rounded-xl text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                className="p-1 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5">
-              {/* Basic Academic Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {faculty.department && (
-                  <div className="p-3.5 rounded-2xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] space-y-1 sm:col-span-2">
-                    <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                      <Building2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>department</span>
+            {/* Scrollable Body — pure typographic rows, no pills or decorative icons */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-4 divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              {(department || campus) && (
+                <div className="py-3 space-y-0.5">
+                  <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    department
+                  </div>
+                  <div className="text-xs text-[#111111] dark:text-[#FAFAFA] lowercase">
+                    {[department, campus].filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+              )}
+
+              {faculty.empId && (
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                      employee id
                     </div>
-                    <div className="text-xs font-medium text-[#111111] dark:text-[#FAFAFA] lowercase">
-                      {faculty.department}
+                    <div className="text-xs font-medium tabular-nums text-[#111111] dark:text-[#FAFAFA]">
+                      {faculty.empId}
                     </div>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(faculty.empId!, 'empId')}
+                    className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer shrink-0 lowercase"
+                  >
+                    {copiedField === 'empId' ? 'copied' : 'copy'}
+                  </button>
+                </div>
+              )}
 
-                {faculty.empId && (
-                  <div className="p-3.5 rounded-2xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] flex items-center justify-between gap-2">
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                        <IdCard className="w-3.5 h-3.5 shrink-0" />
-                        <span>employee id</span>
-                      </div>
-                      <div className="text-xs font-bold tabular-nums text-[#111111] dark:text-[#FAFAFA]">
-                        {faculty.empId}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(faculty.empId!, 'empId')}
-                      aria-label="copy employee id"
-                      className="p-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer shrink-0"
-                    >
-                      {copiedField === 'empId' ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
+              {faculty.cabin && (
+                <div className="py-3 space-y-0.5">
+                  <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    cabin
                   </div>
-                )}
-
-                {faculty.cabin && (
-                  <div className="p-3.5 rounded-2xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span>cabin location</span>
-                    </div>
-                    <div className="text-xs font-bold text-[#111111] dark:text-[#FAFAFA] lowercase">
-                      {faculty.cabin}
-                      {faculty.building && (
-                        <span className="font-normal text-[#71717A] dark:text-[#A1A1AA]">
-                          {' '}• {faculty.building}
-                        </span>
-                      )}
-                    </div>
+                  <div className="text-xs text-[#111111] dark:text-[#FAFAFA] lowercase">
+                    {faculty.cabin}
+                    {faculty.building ? ` · ${faculty.building}` : ''}
                   </div>
-                )}
+                </div>
+              )}
 
-                {faculty.specialization && (
-                  <div className="p-3.5 rounded-2xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] space-y-1 sm:col-span-2">
-                    <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                      <span>specialization</span>
-                    </div>
-                    <div className="text-xs text-[#111111] dark:text-[#FAFAFA] lowercase leading-relaxed">
-                      {faculty.specialization}
-                    </div>
+              {experience && (
+                <div className="py-3 space-y-0.5">
+                  <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    experience
                   </div>
-                )}
-              </div>
+                  <div className="text-xs text-[#111111] dark:text-[#FAFAFA] lowercase">
+                    {experience}
+                  </div>
+                </div>
+              )}
 
-              {/* Contact Information */}
-              <div className="space-y-2">
-                <h3 className="text-[11px] font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                  contact information
-                </h3>
+              {specialization && (
+                <div className="py-3 space-y-0.5">
+                  <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    specialization
+                  </div>
+                  <div className="text-xs text-[#111111] dark:text-[#FAFAFA] lowercase leading-relaxed">
+                    {specialization}
+                  </div>
+                </div>
+              )}
 
-                {faculty.email || faculty.phone ? (
-                  <div className="space-y-2">
-                    {faculty.email && (
-                      <div className="p-3 rounded-2xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] flex items-center justify-between gap-2">
+              {researchInterest && researchInterest.toLowerCase() !== specialization?.toLowerCase() && (
+                <div className="py-3 space-y-0.5">
+                  <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    research interest
+                  </div>
+                  <div className="text-xs text-[#111111] dark:text-[#FAFAFA] lowercase leading-relaxed">
+                    {researchInterest}
+                  </div>
+                </div>
+              )}
+
+              <div className="py-3 space-y-1.5">
+                <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                  contact
+                </div>
+                {email || phone ? (
+                  <div className="space-y-1.5">
+                    {email && (
+                      <div className="flex items-center justify-between gap-4">
                         <a
-                          href={`mailto:${faculty.email}`}
-                          className="flex items-center gap-2.5 min-w-0 text-xs text-[#111111] dark:text-[#FAFAFA] hover:underline underline-offset-2 lowercase"
+                          href={`mailto:${email}`}
+                          className="text-xs text-[#111111] dark:text-[#FAFAFA] hover:underline underline-offset-2 lowercase truncate"
                         >
-                          <Mail className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA] shrink-0" />
-                          <span className="truncate">{faculty.email}</span>
+                          {email}
                         </a>
                         <button
                           type="button"
-                          onClick={() => handleCopy(faculty.email!, 'email')}
-                          aria-label="copy email"
-                          className="px-2 py-1 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[10px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                          onClick={() => handleCopy(email, 'email')}
+                          className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer shrink-0 lowercase"
                         >
-                          {copiedField === 'email' ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-500" />
-                              <span>copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span>copy</span>
-                            </>
-                          )}
+                          {copiedField === 'email' ? 'copied' : 'copy'}
                         </button>
                       </div>
                     )}
-
-                    {faculty.phone && (
-                      <div className="p-3 rounded-2xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] flex items-center justify-between gap-2">
+                    {phone && (
+                      <div className="flex items-center justify-between gap-4">
                         <a
-                          href={`tel:${faculty.phone.replace(/\s+/g, '')}`}
-                          className="flex items-center gap-2.5 min-w-0 text-xs tabular-nums text-[#111111] dark:text-[#FAFAFA] hover:underline underline-offset-2"
+                          href={`tel:${phone.replace(/\s+/g, '')}`}
+                          className="text-xs tabular-nums text-[#111111] dark:text-[#FAFAFA] hover:underline underline-offset-2 truncate"
                         >
-                          <Phone className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA] shrink-0" />
-                          <span className="truncate">{faculty.phone}</span>
+                          {phone}
                         </a>
                         <button
                           type="button"
-                          onClick={() => handleCopy(faculty.phone!, 'phone')}
-                          aria-label="copy phone number"
-                          className="px-2 py-1 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[10px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                          onClick={() => handleCopy(phone, 'phone')}
+                          className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer shrink-0 lowercase"
                         >
-                          {copiedField === 'phone' ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-500" />
-                              <span>copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span>copy</span>
-                            </>
-                          )}
+                          {copiedField === 'phone' ? 'copied' : 'copy'}
                         </button>
                       </div>
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.04]">
-                    {hasContactOrLocation
-                      ? 'email and phone are not listed in the directory snapshot.'
-                      : 'contact details and cabin are not listed in the directory snapshot.'}
-                  </p>
+                  <div className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    {isLoadingDetails ? 'fetching details...' : 'not listed'}
+                  </div>
                 )}
               </div>
 
-              {/* Courses Taught */}
-              {faculty.coursesTaught && faculty.coursesTaught.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                    <span>your courses with this faculty</span>
+              {(hasEnrolledCourses || profileCourses.length > 0) && (
+                <div className="py-3 space-y-1.5">
+                  <div className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    courses
                   </div>
-                  <div className="space-y-1.5">
-                    {faculty.coursesTaught.map((c) => (
-                      <div
-                        key={c.code}
-                        className="p-3 rounded-2xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <span className="font-bold text-[#111111] dark:text-[#FAFAFA]">
-                            {c.code}
-                          </span>
-                          {c.title && (
-                            <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase">
-                              {' '}• {c.title.toLowerCase()}
+                  {hasEnrolledCourses ? (
+                    <div className="space-y-1">
+                      {faculty.coursesTaught!.map((c) => (
+                        <div
+                          key={c.code}
+                          className="flex items-baseline justify-between gap-3 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-semibold text-[#111111] dark:text-[#FAFAFA]">
+                              {c.code}
+                            </span>
+                            {c.title && (
+                              <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                                {' '}· {c.title.toLowerCase()}
+                              </span>
+                            )}
+                          </div>
+                          {c.slot && (
+                            <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase shrink-0">
+                              slot {c.slot.toLowerCase()}
                             </span>
                           )}
                         </div>
-                        {c.slot && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 text-[#71717A] dark:text-[#A1A1AA] shrink-0">
-                            slot {c.slot}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-[#111111] dark:text-[#FAFAFA] lowercase leading-relaxed">
+                      {profileCourses.join(' · ')}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
+            <div className="px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-4 shrink-0">
               {faculty.profileUrl ? (
                 <a
                   href={faculty.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors lowercase"
+                  className="text-xs text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:underline underline-offset-2 transition-colors lowercase"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>open on srmist</span>
+                  open on srmist
                 </a>
               ) : (
                 <span />
@@ -393,7 +401,7 @@ export const FacultyProfileModal: React.FC<FacultyProfileModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-[#111111] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#111111] text-xs font-semibold lowercase hover:opacity-90 transition-opacity cursor-pointer"
+                className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] hover:opacity-70 transition-opacity cursor-pointer lowercase"
               >
                 close
               </button>

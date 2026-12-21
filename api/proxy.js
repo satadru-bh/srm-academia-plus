@@ -45,6 +45,36 @@ export default async function handler(req, res) {
       subpath = match ? match[1] : '';
     }
 
+    // 0. Live SRMIST Faculty Profile details (strict slug allowlist — zero SSRF)
+    if (subpath === 'faculty-profile') {
+      const slug = (params.get('slug') || '').trim().toLowerCase();
+      if (!/^[a-z0-9-]{2,120}$/.test(slug)) {
+        res.statusCode = 400;
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, error: 'Invalid faculty slug' }));
+      }
+      const { parseFacultyProfileHtml } = await import('./facultyProfileParser.js');
+      const targetUrl = `https://www.srmist.edu.in/faculty/${slug}/`;
+      const response = await fetch(targetUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      });
+      if (!response.ok) {
+        res.statusCode = response.status === 404 ? 404 : 502;
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, status: response.status }));
+      }
+      const html = await response.text();
+      const profile = parseFacultyProfileHtml(html);
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+      return res.end(JSON.stringify({ ok: true, slug, profile }));
+    }
+
     // Route PYQ requests to SRM PYQ API
     if (subpath.startsWith('pyq/') || subpath === 'pyq') {
       const pyqSubpath = subpath.replace(/^pyq\/?/, '');

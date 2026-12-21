@@ -1,3 +1,5 @@
+import { parseFacultyProfileHtml, isValidFacultySlug } from '../src/utils/facultyProfileParser.ts';
+
 export const config = {
   runtime: 'edge',
 };
@@ -17,6 +19,62 @@ export default async function handler(req: Request) {
   }
 
   const url = new URL(req.url);
+
+  // 0. Live SRMIST Faculty Profile details (strict slug allowlist — zero SSRF)
+  if (url.pathname === '/api/faculty-profile') {
+    const slug = url.searchParams.get('slug') || '';
+    if (!isValidFacultySlug(slug)) {
+      return new Response(JSON.stringify({ ok: false, error: 'Invalid faculty slug' }), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+        },
+      });
+    }
+
+    try {
+      const targetUrl = `https://www.srmist.edu.in/faculty/${slug.toLowerCase()}/`;
+      const response = await fetch(targetUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      });
+
+      if (!response.ok) {
+        return new Response(JSON.stringify({ ok: false, status: response.status }), {
+          status: response.status === 404 ? 404 : 502,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+          },
+        });
+      }
+
+      const html = await response.text();
+      const profile = parseFacultyProfileHtml(html);
+
+      return new Response(JSON.stringify({ ok: true, slug: slug.toLowerCase(), profile }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+        },
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return new Response(JSON.stringify({ ok: false, error: message }), {
+        status: 502,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+        },
+      });
+    }
+  }
 
   // 1. Forward SRM PYQ API requests to https://srm-pyq-api.onrender.com
   if (url.pathname.startsWith('/api/pyq')) {
