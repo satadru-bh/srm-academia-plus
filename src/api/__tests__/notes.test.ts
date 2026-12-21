@@ -13,22 +13,22 @@ import {
 } from '../notes';
 
 describe('Notes Query Engine', () => {
-  it('loads the full thehelpers.tech catalogue with no legacy r2.dev URLs', () => {
+  it('loads the full merged catalogue with both thehelpers.tech and live srm-pyq-api papers', () => {
     const subjects = getAllSubjects();
     const stats = getCatalogueStats();
-    expect(subjects.length).toBeGreaterThan(800);
+    expect(subjects.length).toBeGreaterThan(850);
     expect(stats.totalSubjects).toBe(subjects.length);
     expect(stats.reg26Subjects).toBe(55);
-    expect(stats.totalFiles).toBe(2499);
-    expect(stats.uniqueFiles).toBe(2118);
+    expect(stats.totalFiles).toBe(3402);
+    expect(stats.uniqueFiles).toBe(3014);
     expect(subjects.some((s) => s.name.toLowerCase().includes('transforms'))).toBe(true);
 
-    const hasLegacyR2 = subjects.some((s) =>
-      [...s.notes, ...s.papers, ...s.syllabus, ...(s.strategies || [])].some(
-        (item) => item.url.includes('r2.dev') || item.url.includes('pub-5b7cf09755')
-      )
-    );
-    expect(hasLegacyR2).toBe(false);
+    // Core Sem 3 courses must retain full restored PYQ archives
+    expect(findNotesForCourse('21CSC201J', 'Data Structures and Algorithms')?.counts.papers).toBeGreaterThanOrEqual(20);
+    expect(findNotesForCourse('21CSS201T', 'Computer Organization and Architecture')?.counts.papers).toBeGreaterThanOrEqual(20);
+    expect(findNotesForCourse('21CSC202J', 'Operating Systems')?.counts.papers).toBeGreaterThanOrEqual(20);
+    expect(findNotesForCourse('21MAB201T', 'Transforms and Boundary Value Problems')?.counts.papers).toBeGreaterThanOrEqual(18);
+    expect(findNotesForCourse('21CSC203P', 'Advanced Programming Practice')?.counts.papers).toBeGreaterThanOrEqual(15);
   });
 
   it('includes all 55 Regulation 2026 courses with direct study packs and official syllabi', () => {
@@ -202,6 +202,21 @@ describe('Notes Query Engine', () => {
           if (/\/PYQs\//i.test(dec)) expect(kind, `PYQ URL misplaced in ${s.id}/${kind}`).toBe('papers');
           if (/\/Notes\s*&\s*Resources\//i.test(dec)) expect(kind, `Notes URL misplaced in ${s.id}/${kind}`).toBe('notes');
           if (/\/Syllabus\//i.test(dec)) expect(kind, `Syllabus URL misplaced in ${s.id}/${kind}`).toBe('syllabus');
+        }
+      }
+
+      // Guarantee zero duplicate display titles inside the same subject tab
+      for (const [kind, list] of [
+        ['notes', s.notes],
+        ['papers', s.papers],
+        ['syllabus', s.syllabus],
+        ['strategies', s.strategies || []],
+      ] as const) {
+        const seenNames = new Set<string>();
+        for (const f of list) {
+          const nk = (f.name || '').trim().toLowerCase();
+          expect(seenNames.has(nk), `duplicate title "${f.name}" in ${s.id}/${kind}`).toBe(false);
+          seenNames.add(nk);
         }
       }
     }

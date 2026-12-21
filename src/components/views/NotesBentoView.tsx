@@ -9,6 +9,8 @@ import {
   formatResourceTitle,
   getExternalResourceUrl,
   getExternalResourceLabel,
+  getCourseCodeForSubject,
+  fetchLivePapersForCourse,
   SubjectCatalogue, 
   NoteResource,
   ResourceKind
@@ -79,6 +81,55 @@ export const NotesBentoView: React.FC = () => {
   const [inspectedSubject, setInspectedSubject] = useState<SubjectCatalogue | null>(null);
   const [inspectedSubFilter, setInspectedSubFilter] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies' | 'saved'>('all');
   const [inspectedSearch, setInspectedSearch] = useState('');
+  const [livePapers, setLivePapers] = useState<NoteResource[]>([]);
+  const [isLoadingLivePapers, setIsLoadingLivePapers] = useState(false);
+
+  // Lazily check live SRM PYQ API when opening a subject with a known course code
+  useEffect(() => {
+    if (!inspectedSubject) {
+      setLivePapers([]);
+      setIsLoadingLivePapers(false);
+      return;
+    }
+
+    const code = inspectedSubject.courseCode || getCourseCodeForSubject(inspectedSubject.name);
+    if (!code) {
+      setLivePapers([]);
+      setIsLoadingLivePapers(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingLivePapers(true);
+    setLivePapers([]);
+
+    fetchLivePapersForCourse(code)
+      .then((papers) => {
+        if (cancelled || !Array.isArray(papers)) return;
+        const existingUrls = new Set(
+          [
+            ...inspectedSubject.notes,
+            ...inspectedSubject.papers,
+            ...inspectedSubject.syllabus,
+            ...(inspectedSubject.strategies || []),
+          ]
+            .map((r) => (r.url || '').trim())
+            .filter(Boolean)
+        );
+        const fresh = papers.filter((p) => p.url && !existingUrls.has(p.url.trim()));
+        setLivePapers(fresh);
+      })
+      .catch(() => {
+        if (!cancelled) setLivePapers([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingLivePapers(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [inspectedSubject]);
 
   // Local-only bookmarks & revised checklist per user
   const progressStorageKey = useMemo(
@@ -229,6 +280,14 @@ export const NotesBentoView: React.FC = () => {
         formattedTitle: formatResourceTitle(f.name, 'paper'),
       });
     });
+    livePapers.forEach((f) => {
+      list.push({
+        id: getResourceProgressId(inspectedSubject.id, f.url, f.name),
+        file: f,
+        kind: 'paper',
+        formattedTitle: formatResourceTitle(f.name, 'paper'),
+      });
+    });
     inspectedSubject.syllabus.forEach((f) => {
       list.push({
         id: getResourceProgressId(inspectedSubject.id, f.url, f.name),
@@ -246,7 +305,7 @@ export const NotesBentoView: React.FC = () => {
       });
     });
     return list;
-  }, [inspectedSubject]);
+  }, [inspectedSubject, livePapers]);
 
   const inspectedSavedCount = useMemo(
     () => inspectedAllResources.filter((item) => bookmarkSet.has(item.id)).length,
@@ -632,8 +691,18 @@ export const NotesBentoView: React.FC = () => {
                       </span>
                     )}
                     <span className="text-[#71717A] dark:text-[#A1A1AA]">
-                      • {inspectedSubject.counts.total} files
+                      • {inspectedSubject.counts.total + livePapers.length} files
                     </span>
+                    {isLoadingLivePapers && (
+                      <span className="text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                        • checking live pyqs...
+                      </span>
+                    )}
+                    {!isLoadingLivePapers && livePapers.length > 0 && (
+                      <span className="text-emerald-600 dark:text-emerald-400 font-medium lowercase tabular-nums">
+                        • +{livePapers.length} live
+                      </span>
+                    )}
                     {inspectedReadCount > 0 && (
                       <span className="text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
                         • {inspectedReadCount}/{inspectedAllResources.length} revised
@@ -665,9 +734,9 @@ export const NotesBentoView: React.FC = () => {
                   pillClassName="rounded-lg bg-[#FFFFFF] dark:bg-[#131316] shadow-xs"
                 >
                   {[
-                    { id: 'all', label: `all (${inspectedSubject.counts.total})` },
+                    { id: 'all', label: `all (${inspectedSubject.counts.total + livePapers.length})` },
                     { id: 'notes', label: `notes (${inspectedSubject.counts.notes})` },
-                    { id: 'papers', label: `pyqs (${inspectedSubject.counts.papers})` },
+                    { id: 'papers', label: `pyqs (${inspectedSubject.counts.papers + livePapers.length})` },
                     { id: 'syllabus', label: `syllabus (${inspectedSubject.counts.syllabus})` },
                     ...((inspectedSubject.counts.strategies || 0) > 0
                       ? [{ id: 'strategies', label: `strategies (${inspectedSubject.counts.strategies})` }]
