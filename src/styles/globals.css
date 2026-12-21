@@ -606,3 +606,85 @@ html.theme-transitioning .glass-dock {
   border-width: 1px;
   border-style: solid;
 }
+
+/* Scoped animations & adaptive theme colors for public/day-off-minimal.svg */
+.day-off-svg {
+  color: var(--color-text-primary);
+}
+
+.day-off-svg .day-off-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.day-off-svg .day-off-tree,
+.day-off-svg .day-off-hammock {
+  opacity: 0.82;
+}
+
+.day-off-svg .day-off-ground {
+  opacity: 0.24;
+}
+
+.day-off-svg .day-off-sun {
+  color: var(--color-accent, currentColor);
+  opacity: 0.9;
+}
+
+.day-off-svg .day-off-sun-rays {
+  opacity: 0.85;
+  transform-origin: 154px 40px;
+  animation: dayOffSunSpin 38s linear infinite, dayOffRayBreath 4.6s ease-in-out infinite;
+}
+
+.day-off-svg .day-off-crown-l {
+  transform-origin: 54px 58px;
+  animation: dayOffSwayL 5.8s ease-in-out infinite;
+}
+
+.day-off-svg .day-off-crown-r {
+  transform-origin: 224px 82px;
+  animation: dayOffSwayR 6.9s ease-in-out -2.1s infinite;
+}
+
+.day-off-svg .day-off-hammock {
+  transform-origin: 142px 122px;
+  animation: dayOffRock 5.2s ease-in-out infinite;
+}
+
+@keyframes dayOffSunSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dayOffRayBreath {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes dayOffSwayL {
+  0%, 100% { transform: rotate(-1.8deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+@keyframes dayOffSwayR {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(2.8deg); }
+}
+
+@keyframes dayOffRock {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-off-svg .day-off-sun-rays,
+  .day-off-svg .day-off-crown-l,
+  .day-off-svg .day-off-crown-r,
+  .day-off-svg .day-off-hammock {
+    animation-play-state: paused;
+  }
+}

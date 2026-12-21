@@ -337,125 +337,60 @@ export const AtAGlanceView: React.FC = () => {
                 >
                   {isHoliday ? (
                     <>
-                      <div className="relative flex items-center justify-center w-36 h-28 mb-4 text-[#111111] dark:text-[#FAFAFA]">
-                        {/* Soft ambient halo */}
-                        <div className="absolute w-24 h-24 rounded-full bg-current opacity-[0.045]" />
+                      <div className="mb-3 flex items-center justify-center">
+                        {/* Inline render of public/day-off-minimal.svg so strokes adapt via CSS theme tokens */}
                         <svg
-                          viewBox="0 0 160 120"
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 280 190"
                           fill="none"
-                          aria-hidden="true"
-                          className="relative w-36 h-28 text-current"
+                          role="img"
+                          aria-label="minimalist day off hammock between two asymmetric palm trees under an overhead sun"
+                          className="day-off-svg w-48 sm:w-56 h-auto"
                         >
-                          {/* Subtle concentric horizon arc */}
-                          <path
-                            d="M28 84 A52 52 0 0 1 132 84"
-                            stroke="currentColor"
-                            strokeOpacity="0.12"
-                            strokeWidth="1.25"
-                            strokeDasharray="3 4"
-                            strokeLinecap="round"
-                          />
+                          {/* 1. Continuous Ground Line */}
+                          <line className="day-off-stroke day-off-ground" x1="24" y1="168" x2="256" y2="168" />
 
-                          {/* Quiet sun rising behind tabletop */}
-                          <path
-                            d="M52 84 A28 28 0 0 1 108 84"
-                            fill="currentColor"
-                            fillOpacity="0.06"
-                            stroke="currentColor"
-                            strokeOpacity="0.32"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                          />
-                          {/* Delicate sun rays */}
-                          <path d="M80 44 V38" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.4" strokeLinecap="round" />
-                          <path d="M58 52 L54 48" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.4" strokeLinecap="round" />
-                          <path d="M102 52 L106 48" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.4" strokeLinecap="round" />
+                          {/* 2. Overhead Sun (adaptive theme accent) */}
+                          <g className="day-off-sun">
+                            <circle className="day-off-stroke" cx="154" cy="40" r="12" />
+                            <g className="day-off-sun-rays">
+                              <line className="day-off-stroke" x1="154" y1="19" x2="154" y2="14" />
+                              <line className="day-off-stroke" x1="154" y1="19" x2="154" y2="14" transform="rotate(60 154 40)" />
+                              <line className="day-off-stroke" x1="154" y1="19" x2="154" y2="14" transform="rotate(120 154 40)" />
+                              <line className="day-off-stroke" x1="154" y1="19" x2="154" y2="14" transform="rotate(180 154 40)" />
+                              <line className="day-off-stroke" x1="154" y1="19" x2="154" y2="14" transform="rotate(240 154 40)" />
+                              <line className="day-off-stroke" x1="154" y1="19" x2="154" y2="14" transform="rotate(300 154 40)" />
+                            </g>
+                          </g>
 
-                          {/* Small floating cloud on left */}
-                          <path
-                            d="M24 66 H46 C49.5 66 52 63.5 52 60.5 C52 57.5 49.5 55 46.5 55 C45.8 51.8 43 49.5 39.5 49.5 C36.2 49.5 33.4 51.7 32.5 54.8 C29.5 55 27 57.3 27 60.5 C27 63.5 24 66 24 66 Z"
-                            fill="currentColor"
-                            fillOpacity="0.045"
-                            stroke="currentColor"
-                            strokeOpacity="0.28"
-                            strokeWidth="1.35"
-                            strokeLinejoin="round"
-                          />
+                          {/* 3. Left Palm Tree (taller, leaning outward-left) */}
+                          <g className="day-off-tree">
+                            <path className="day-off-stroke" d="M 76 168 Q 76 116 54 58" />
+                            <g className="day-off-crown-l">
+                              <path className="day-off-stroke" d="M 54 58 Q 28 58 20 80" />
+                              <path className="day-off-stroke" d="M 54 58 Q 34 34 18 48" />
+                              <path className="day-off-stroke" d="M 54 58 Q 76 28 102 46" />
+                              <path className="day-off-stroke" d="M 54 58 Q 84 54 96 74" />
+                            </g>
+                          </g>
 
-                          {/* Delicate sparkle on right */}
-                          <path
-                            d="M126 42 Q126 48 132 48 Q126 48 126 54 Q126 48 120 48 Q126 48 126 42 Z"
-                            fill="currentColor"
-                            fillOpacity="0.22"
-                          />
-                          <circle cx="114" cy="36" r="1.4" fill="currentColor" fillOpacity="0.2" />
+                          {/* 4. Right Palm Tree (shorter, leaning outward-right) */}
+                          <g className="day-off-tree">
+                            <path className="day-off-stroke" d="M 208 168 Q 209 124 224 82" />
+                            <g className="day-off-crown-r">
+                              <path className="day-off-stroke" d="M 224 82 Q 200 80 190 98" />
+                              <path className="day-off-stroke" d="M 224 82 Q 206 58 190 72" />
+                              <path className="day-off-stroke" d="M 224 82 Q 246 56 266 74" />
+                              <path className="day-off-stroke" d="M 224 82 Q 252 80 260 100" />
+                            </g>
+                          </g>
 
-                          {/* Ceramic mug resting on the horizon line */}
-                          <path
-                            d="M66 66 H92 V80 C92 82.2 90.2 84 88 84 H70 C67.8 84 66 82.2 66 80 V66 Z"
-                            fill="var(--color-bento-card, #ffffff)"
-                            stroke="currentColor"
-                            strokeOpacity="0.58"
-                            strokeWidth="1.6"
-                            strokeLinejoin="round"
-                          />
-                          {/* Mug handle */}
-                          <path
-                            d="M92 70 H96 C98.5 70 100.5 71.8 100.5 74.2 C100.5 76.6 98.5 78.4 96 78.4 H92"
-                            stroke="currentColor"
-                            strokeOpacity="0.5"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                          />
-                          {/* Subtle steam wisps */}
-                          <path
-                            d="M74 60 C72.5 57.5 75.5 55 74 52.5"
-                            stroke="currentColor"
-                            strokeOpacity="0.34"
-                            strokeWidth="1.35"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M80 58 C78.5 55.2 81.5 52.5 80 49.5"
-                            stroke="currentColor"
-                            strokeOpacity="0.38"
-                            strokeWidth="1.35"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M86 60 C84.5 57.5 87.5 55 86 52.5"
-                            stroke="currentColor"
-                            strokeOpacity="0.3"
-                            strokeWidth="1.35"
-                            strokeLinecap="round"
-                          />
-
-                          {/* Small sprig / leaf tucked next to mug */}
-                          <path
-                            d="M52 84 C52 78 56 75 61 75 C61 80 57 84 52 84 Z"
-                            fill="currentColor"
-                            fillOpacity="0.08"
-                            stroke="currentColor"
-                            strokeOpacity="0.38"
-                            strokeWidth="1.3"
-                            strokeLinejoin="round"
-                          />
-
-                          {/* Tabletop / horizon grounding line */}
-                          <path
-                            d="M22 84 H138"
-                            stroke="currentColor"
-                            strokeOpacity="0.22"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M42 91 H118"
-                            stroke="currentColor"
-                            strokeOpacity="0.1"
-                            strokeWidth="1.25"
-                            strokeLinecap="round"
-                          />
+                          {/* 5. Hammock */}
+                          <g className="day-off-hammock">
+                            <path className="day-off-stroke" d="M 72 120 Q 142 146 212 124" />
+                            <path className="day-off-stroke" d="M 94 127 Q 142 172 190 130" />
+                            <path className="day-off-stroke" d="M 102 129 Q 115 111 126 133" />
+                          </g>
                         </svg>
                       </div>
                       <p className="text-sm font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase">

@@ -84,7 +84,9 @@ describe('Living Overview, Attendance, Timetable & Marks Bento Views Suite', () 
       mockHolidayName = undefined;
 
       expect(html).toContain('data-testid="holiday-empty-illustration"');
-      expect(html).toContain('<svg');
+      expect(html).toContain('day-off-svg');
+      expect(html).toContain('day-off-hammock');
+      expect(html).toContain('day-off-sun');
       expect(html).toContain('pongal - holiday');
       expect(html).toContain('no lectures scheduled — take it easy today');
     });

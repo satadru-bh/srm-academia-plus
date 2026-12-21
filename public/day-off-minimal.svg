@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 190" width="260" height="176" fill="none" role="img" aria-label="minimalist day off hammock between two asymmetric palm trees under an overhead sun">
+        <style>
+          .s {
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+          .ground {
+            opacity: 0.36;
+          }
+          .sun-rays {
+            opacity: 0.85;
+            transform-origin: 154px 40px;
+            animation: sunSpin 38s linear infinite, rayBreath 4.6s ease-in-out infinite;
+          }
+          .crown-l {
+            transform-origin: 54px 58px;
+            animation: swayL 5.8s ease-in-out infinite;
+          }
+          .crown-r {
+            transform-origin: 224px 82px;
+            animation: swayR 6.9s ease-in-out -2.1s infinite;
+          }
+          .hammock {
+            transform-origin: 142px 122px;
+            animation: rock 5.2s ease-in-out infinite;
+          }
+          .paused .sun-rays,
+          .paused .crown-l,
+          .paused .crown-r,
+          .paused .hammock {
+            animation-play-state: paused;
+          }
+          @keyframes sunSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+          }
+          @keyframes rayBreath {
+            0%, 100% { opacity: 0.72; }
+            50% { opacity: 1; }
+          }
+          @keyframes swayL {
+            0%, 100% { transform: rotate(-1.8deg); }
+            50% { transform: rotate(2.4deg); }
+          }
+          @keyframes swayR {
+            0%, 100% { transform: rotate(-1.4deg); }
+            50% { transform: rotate(2.8deg); }
+          }
+          @keyframes rock {
+            0%, 100% { transform: rotate(-1.4deg); }
+            50% { transform: rotate(1.4deg); }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .sun-rays, .crown-l, .crown-r, .hammock {
+              animation-play-state: paused;
+            }
+          }
+        </style>
+
+        <!-- 1. Continuous Ground Line -->
+        <line class="s ground" x1="24" y1="168" x2="256" y2="168"/>
+
+        <!-- 2. Overhead Sun -->
+        <g>
+          <circle class="s" cx="154" cy="40" r="12"/>
+          <g class="sun-rays">
+            <line class="s" x1="154" y1="19" x2="154" y2="14"/>
+            <line class="s" x1="154" y1="19" x2="154" y2="14" transform="rotate(60 154 40)"/>
+            <line class="s" x1="154" y1="19" x2="154" y2="14" transform="rotate(120 154 40)"/>
+            <line class="s" x1="154" y1="19" x2="154" y2="14" transform="rotate(180 154 40)"/>
+            <line class="s" x1="154" y1="19" x2="154" y2="14" transform="rotate(240 154 40)"/>
+            <line class="s" x1="154" y1="19" x2="154" y2="14" transform="rotate(300 154 40)"/>
+          </g>
+        </g>
+
+        <!-- 3. Left Palm Tree (taller, leaning outward-left) -->
+        <path class="s" d="M 76 168 Q 76 116 54 58"/>
+        <g class="crown-l">
+          <path class="s" d="M 54 58 Q 28 58 20 80"/>
+          <path class="s" d="M 54 58 Q 34 34 18 48"/>
+          <path class="s" d="M 54 58 Q 76 28 102 46"/>
+          <path class="s" d="M 54 58 Q 84 54 96 74"/>
+        </g>
+
+        <!-- 4. Right Palm Tree (shorter, leaning outward-right) -->
+        <path class="s" d="M 208 168 Q 209 124 224 82"/>
+        <g class="crown-r">
+          <path class="s" d="M 224 82 Q 200 80 190 98"/>
+          <path class="s" d="M 224 82 Q 206 58 190 72"/>
+          <path class="s" d="M 224 82 Q 246 56 266 74"/>
+          <path class="s" d="M 224 82 Q 252 80 260 100"/>
+        </g>
+
+        <!-- 5. Hammock -->
+        <g class="hammock">
+          <path class="s" d="M 72 120 Q 142 146 212 124"/>
+          <path class="s" d="M 94 127 Q 142 172 190 130"/>
+          <path class="s" d="M 102 129 Q 115 111 126 133"/>
+        </g>
+      </svg>
