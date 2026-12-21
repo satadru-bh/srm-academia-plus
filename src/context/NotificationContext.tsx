@@ -7,7 +7,57 @@ import { diffStudentSnapshots } from '../utils/notificationDiff';
 const LEGACY_STORAGE_KEYS = ['srm_notifications_v1', 'srm_notifications_v2'];
 const NOTIF_STORAGE_PREFIX = 'srm_notifications_v3:';
 const BASELINE_STORAGE_PREFIX = 'srm_notif_baseline_v1:';
+const DESKTOP_NOTIF_PREF_KEY = 'srm_desktop_notif_enabled_v1';
 const MAX_NOTIFICATIONS = 50;
+
+const getDesktopPermission = (): NotificationPermission | 'unsupported' => {
+  if (typeof window === 'undefined' || typeof Notification === 'undefined') return 'unsupported';
+  return Notification.permission;
+};
+
+const readDesktopPref = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(DESKTOP_NOTIF_PREF_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
+const syncAppBadge = (count: number): void => {
+  if (typeof navigator === 'undefined') return;
+  const nav = navigator as Navigator & {
+    setAppBadge?: (count?: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  };
+  try {
+    if (count > 0 && typeof nav.setAppBadge === 'function') {
+      nav.setAppBadge(count).catch(() => {});
+    } else if (count === 0 && typeof nav.clearAppBadge === 'function') {
+      nav.clearAppBadge().catch(() => {});
+    }
+  } catch {
+    // ignore unsupported badge implementations
+  }
+};
+
+const dispatchOsNotification = (notif: AppNotification, extraCount: number): void => {
+  if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+  if (Notification.permission !== 'granted') return;
+  try {
+    const title = extraCount > 0
+      ? `${notif.courseCode} (+${extraCount} more) • academia+`
+      : `${notif.courseCode} • ${notif.title}`;
+    new Notification(title, {
+      body: notif.message,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: notif.dedupeKey || notif.id,
+    });
+  } catch {
+    // ignore browser restrictions (e.g., mobile contexts requiring SW registration)
+  }
+};
 
 const getUserKey = (user: StudentUserResponse | null): string => {
   const id = user?.profile?.regNo || user?.profile?.email || '';
@@ -79,6 +129,43 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     readStoredNotifications(storageKey)
   );
   const [activeToast, setActiveToast] = useState<AppNotification | null>(null);
+  const [desktopPermission, setDesktopPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    getDesktopPermission()
+  );
+  const [desktopNotificationsEnabled, setDesktopNotificationsEnabledState] = useState<boolean>(() =>
+    readDesktopPref()
+  );
+  const desktopSupported = desktopPermission !== 'unsupported';
+
+  const setDesktopNotificationsEnabled = useCallback((enabled: boolean) => {
+    setDesktopNotificationsEnabledState(enabled);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(DESKTOP_NOTIF_PREF_KEY, String(enabled));
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const requestDesktopNotifications = useCallback(async (): Promise<NotificationPermission | 'unsupported'> => {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') {
+      setDesktopPermission('unsupported');
+      return 'unsupported';
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setDesktopPermission(permission);
+      if (permission === 'granted') {
+        setDesktopNotificationsEnabled(true);
+      } else {
+        setDesktopNotificationsEnabled(false);
+      }
+      return permission;
+    } catch {
+      return getDesktopPermission();
+    }
+  }, [setDesktopNotificationsEnabled]);
 
   // Purge legacy fake/seed storage keys once
   useEffect(() => {
@@ -190,8 +277,12 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         return [...filtered, ...prev].slice(0, MAX_NOTIFICATIONS);
       });
       setActiveToast(newItems[0]);
+
+      if (desktopNotificationsEnabled && getDesktopPermission() === 'granted') {
+        dispatchOsNotification(newItems[0], Math.max(0, newItems.length - 1));
+      }
     },
-    [attendanceTargetPercent]
+    [attendanceTargetPercent, desktopNotificationsEnabled]
   );
 
   // React to live server sync events from SessionContext
@@ -228,6 +319,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  useEffect(() => {
+    syncAppBadge(unreadCount);
+  }, [unreadCount]);
+
   return (
     <NotificationContext.Provider
       value={{
@@ -241,6 +336,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         clearAll,
         dismissToast,
         processSnapshotUpdate,
+        desktopSupported,
+        desktopPermission,
+        desktopNotificationsEnabled,
+        requestDesktopNotifications,
+        setDesktopNotificationsEnabled,
       }}
     >
       {children}

@@ -1,7 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useSession } from '../../context/SessionContext';
-import { Mail, Phone, Moon, Sun, RefreshCw, LogOut, CheckCircle, GraduationCap, Building2, Camera, Trash2 } from 'lucide-react';
+import { useNotifications } from '../../context/NotificationContext';
+import { usePwaInstall } from '../../hooks/usePwaInstall';
+import { compressAvatarImage } from '../../utils/avatarCompression';
+import { Mail, Phone, Moon, Sun, RefreshCw, LogOut, CheckCircle, GraduationCap, Building2, Camera, Trash2, Download, Bell, BellOff } from 'lucide-react';
 import { stripEmployeeId } from '../../utils/facultyMatcher';
 import {
   InteractiveBentoCard,
@@ -12,35 +15,58 @@ import {
 
 export const ProfileBentoView: React.FC = () => {
   const { user, logout, refreshData, isSyncing, isDarkMode, toggleDarkMode, openFaculty } = useSession();
+  const {
+    desktopSupported,
+    desktopPermission,
+    desktopNotificationsEnabled,
+    requestDesktopNotifications,
+    setDesktopNotificationsEnabled,
+  } = useNotifications();
+  const { canInstall, isInstalled, isIosHint, promptInstall } = usePwaInstall();
+
   const [customAvatar, setCustomAvatar] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('srm_student_custom_avatar');
     }
     return null;
   });
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarNote, setAvatarNote] = useState<string | null>(null);
+  const [isCompressingAvatar, setIsCompressingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Photo must be less than 5MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      setCustomAvatar(result);
+
+    setAvatarError(null);
+    setAvatarNote(null);
+    setIsCompressingAvatar(true);
+
+    try {
+      const { dataUrl, compressedBytes } = await compressAvatarImage(file, 256);
       if (typeof window !== 'undefined') {
-        localStorage.setItem('srm_student_custom_avatar', result);
+        try {
+          window.localStorage.setItem('srm_student_custom_avatar', dataUrl);
+        } catch {
+          throw new Error('browser storage is full. try clearing old cached data below.');
+        }
       }
-    };
-    reader.readAsDataURL(file);
+      setCustomAvatar(dataUrl);
+      setAvatarNote(`saved locally (${Math.max(1, Math.round(compressedBytes / 1024))} kb)`);
+    } catch (err: unknown) {
+      setAvatarError(err instanceof Error ? err.message : 'could not process the selected photo.');
+    } finally {
+      setIsCompressingAvatar(false);
+    }
   };
 
   const removeAvatar = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     setCustomAvatar(null);
+    setAvatarError(null);
+    setAvatarNote(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('srm_student_custom_avatar');
     }
@@ -122,6 +148,21 @@ export const ProfileBentoView: React.FC = () => {
                     <h2 className="text-xl sm:text-2xl font-extrabold text-[#111111] dark:text-[#FAFAFA] lowercase">
                       {user.profile.name.toLowerCase()}
                     </h2>
+                    {isCompressingAvatar && (
+                      <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
+                        optimizing photo for local storage...
+                      </div>
+                    )}
+                    {avatarError && (
+                      <div className="text-[10px] text-rose-500 lowercase mt-0.5">
+                        {avatarError}
+                      </div>
+                    )}
+                    {!avatarError && avatarNote && (
+                      <div className="text-[10px] text-emerald-500 dark:text-emerald-400 lowercase mt-0.5">
+                        {avatarNote}
+                      </div>
+                    )}
                     {customAvatar && (
                       <SpringPress
                         onClick={removeAvatar}
@@ -405,6 +446,83 @@ export const ProfileBentoView: React.FC = () => {
                   <span>{isSyncing ? 'syncing...' : 'refresh'}</span>
                 </SpringPress>
               </div>
+
+              {/* Browser / Desktop Alerts Toggle */}
+              {desktopSupported && (
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06]">
+                  <div>
+                    <span className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase block">
+                      desktop alerts
+                    </span>
+                    <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                      {desktopPermission === 'denied'
+                        ? 'blocked in browser settings'
+                        : desktopPermission === 'granted' && desktopNotificationsEnabled
+                          ? 'os alerts enabled on new marks & attendance'
+                          : 'notify when live sync spots new updates'}
+                    </span>
+                  </div>
+                  <SpringPress
+                    onClick={() => {
+                      if (desktopPermission === 'granted') {
+                        setDesktopNotificationsEnabled?.(!desktopNotificationsEnabled);
+                      } else {
+                        requestDesktopNotifications?.();
+                      }
+                    }}
+                    disabled={desktopPermission === 'denied'}
+                    scaleHover={1.04}
+                    scaleTap={0.96}
+                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/[0.06] dark:border-white/[0.06] text-xs font-medium text-[#111111] dark:text-[#FAFAFA] hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {desktopPermission === 'granted' && desktopNotificationsEnabled ? (
+                      <>
+                        <Bell className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>on</span>
+                      </>
+                    ) : (
+                      <>
+                        <BellOff className="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]" />
+                        <span>{desktopPermission === 'denied' ? 'blocked' : 'enable'}</span>
+                      </>
+                    )}
+                  </SpringPress>
+                </div>
+              )}
+
+              {/* PWA Install App Row */}
+              {(canInstall || isInstalled || isIosHint) && (
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06]">
+                  <div>
+                    <span className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase block">
+                      install app
+                    </span>
+                    <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                      {isInstalled
+                        ? 'running as installed standalone app'
+                        : isIosHint
+                          ? 'in safari, tap share → add to home screen'
+                          : 'add academia+ to your home screen or desktop'}
+                    </span>
+                  </div>
+                  {canInstall && (
+                    <SpringPress
+                      onClick={() => promptInstall()}
+                      scaleHover={1.04}
+                      scaleTap={0.96}
+                      className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold lowercase hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>install</span>
+                    </SpringPress>
+                  )}
+                  {isInstalled && (
+                    <span className="text-[11px] font-semibold text-emerald-500 dark:text-emerald-400 lowercase shrink-0">
+                      installed
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Sign Out */}

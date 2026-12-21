@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { 
   calculatePrediction, 
   getClassesForDateRange, 
+  getDefaultPredictorDateRange,
   ClassPredictionItem 
 } from '../predictor';
 import { AttendanceItem, TimetableResponse } from '../types';
@@ -102,5 +103,26 @@ describe('Attendance Predictor Engine', () => {
     const schedule = getClassesForDateRange('2026-11-23', '2026-11-24', testTimetable);
     expect(schedule.length).toBeGreaterThan(0);
     expect(schedule[0].slots).toBeDefined();
+  });
+
+  it('honors custom target percentage inside calculatePrediction', () => {
+    const result75 = calculatePrediction(sampleAttendance, [], 75);
+    const result85 = calculatePrediction(sampleAttendance, [], 85);
+
+    const mab75 = result75.courseBreakdown.find(c => c.courseCode === '21MAB201T');
+    const mab85 = result85.courseBreakdown.find(c => c.courseCode === '21MAB201T');
+
+    expect(mab75?.status).toBe('safe');
+    expect(mab75?.marginLabel).toContain('can skip');
+
+    expect(mab85?.status).toBe('danger');
+    expect(mab85?.marginLabel).toContain('to hit 85%');
+  });
+
+  it('computes dynamic default predictor date range from baseDateStr', () => {
+    const range = getDefaultPredictorDateRange('2026-11-23', 5);
+    expect(range.startDate).toBe('2026-11-23');
+    expect(range.endDate >= range.startDate).toBe(true);
+    expect(/^\d{4}-\d{2}-\d{2}$/.test(range.endDate)).toBe(true);
   });
 });

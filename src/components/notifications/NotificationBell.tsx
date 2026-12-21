@@ -15,7 +15,19 @@ export const NotificationBell: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  const { notifications, unreadCount, markAsRead, markAllAsRead, removeNotification, clearAll } = useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    removeNotification,
+    clearAll,
+    desktopSupported,
+    desktopPermission,
+    desktopNotificationsEnabled,
+    requestDesktopNotifications,
+    setDesktopNotificationsEnabled,
+  } = useNotifications();
   const { openCourseAttendance, openCourseMarks } = useSession();
 
   const popoverPosition = useAnchoredPopover({
@@ -146,6 +158,29 @@ export const NotificationBell: React.FC = () => {
                 )}
               </div>
               <div className="flex items-center space-x-2">
+                {desktopSupported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (desktopPermission === 'granted') {
+                        setDesktopNotificationsEnabled?.(!desktopNotificationsEnabled);
+                      } else {
+                        requestDesktopNotifications?.();
+                      }
+                    }}
+                    className={`hover:underline transition-colors cursor-pointer text-[11px] lowercase ${
+                      desktopPermission === 'granted' && desktopNotificationsEnabled
+                        ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                        : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                    }`}
+                  >
+                    {desktopPermission === 'denied'
+                      ? 'alerts blocked'
+                      : desktopPermission === 'granted' && desktopNotificationsEnabled
+                        ? 'alerts on'
+                        : 'enable alerts'}
+                  </button>
+                )}
                 {unreadCount > 0 && (
                   <button
                     type="button"

@@ -13,6 +13,7 @@ import { ExamTimetableBentoView } from './components/views/ExamTimetableBentoVie
 import { ProfileBentoView } from './components/views/ProfileBentoView';
 import { NotesBentoView } from './components/views/NotesBentoView';
 import { FacultyFinderBentoView } from './components/views/FacultyFinderBentoView';
+import { DataPrivacyFooter } from './components/common/DataPrivacyFooter';
 
 export const ORDERED_TABS = [
   'overview',
@@ -230,6 +231,8 @@ const MainApp: React.FC = () => {
         >
           <ProfileBentoView />
         </section>
+
+        <DataPrivacyFooter />
       </div>
     </AppLayout>
   );

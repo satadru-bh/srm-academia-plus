@@ -1,13 +1,16 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AttendanceItem, TimetableResponse } from '../../api/types';
 import { 
   calculatePrediction, 
   getClassesForDateRange, 
+  getDefaultPredictorDateRange,
+  getLocalTodayDateStr,
   ClassPredictionItem 
 } from '../../api/predictor';
 import { formatCourseTitle } from '../../api/grades';
+import { useSession } from '../../context/SessionContext';
 import { 
   X, 
   RotateCcw, 
@@ -31,11 +34,24 @@ export const AttendancePredictorModal: React.FC<AttendancePredictorModalProps> =
   timetable,
   onApplyPrediction
 }) => {
+  const { attendanceTargetPercent = 75, todayDateStr } = useSession();
+  const baseDateStr = todayDateStr || getLocalTodayDateStr();
   const [activeMode, setActiveMode] = useState<'dates' | 'courses'>('dates');
-  
-  // Date range defaults: upcoming 5 days in current semester
-  const [startDate, setStartDate] = useState('2026-11-23');
-  const [endDate, setEndDate] = useState('2026-11-27');
+
+  // Dynamic date range defaults: starts today (or simulated date) spanning upcoming 5 working days
+  const [startDate, setStartDate] = useState(() => getDefaultPredictorDateRange(baseDateStr, 5).startDate);
+  const [endDate, setEndDate] = useState(() => getDefaultPredictorDateRange(baseDateStr, 5).endDate);
+  const lastBaseDateRef = useRef<string>(baseDateStr);
+
+  // Sync default window when modal opens or simulated date changes
+  useEffect(() => {
+    if (isOpen && lastBaseDateRef.current !== baseDateStr) {
+      lastBaseDateRef.current = baseDateStr;
+      const next = getDefaultPredictorDateRange(baseDateStr, 5);
+      setStartDate(next.startDate);
+      setEndDate(next.endDate);
+    }
+  }, [isOpen, baseDateStr]);
 
   // Prediction items state: { [classId]: 'attend' | 'miss' }
   const [classActions, setClassActions] = useState<Record<string, 'attend' | 'miss'>>({});
@@ -85,10 +101,10 @@ export const AttendancePredictorModal: React.FC<AttendancePredictorModalProps> =
     }
   }, [activeMode, dateRangeSchedule, classActions, courseCounters, courses]);
 
-  // Calculate prediction result
+  // Calculate prediction result using the student's active target percentage
   const predictionResult = useMemo(() => {
-    return calculatePrediction(courses, predictionItems);
-  }, [courses, predictionItems]);
+    return calculatePrediction(courses, predictionItems, attendanceTargetPercent);
+  }, [courses, predictionItems, attendanceTargetPercent]);
 
   const handleToggleClassAction = (classKey: string) => {
     setClassActions(prev => ({
@@ -206,7 +222,7 @@ export const AttendancePredictorModal: React.FC<AttendancePredictorModalProps> =
                   {predictionResult.marginLabel}
                 </div>
                 <div className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase mt-0.5">
-                  simulated {predictionItems.length} future classes
+                  simulated {predictionItems.length} future classes • target {attendanceTargetPercent}%
                 </div>
               </div>
             </div>

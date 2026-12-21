@@ -127,20 +127,73 @@ export interface DayRangeSchedule {
   slots: TimetableSlot[];
 }
 
+export function getLocalTodayDateStr(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function parseLocalDate(dateStr: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateStr || '').trim());
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  const fallback = new Date(dateStr);
+  return Number.isNaN(fallback.getTime()) ? new Date() : fallback;
+}
+
+/**
+ * Computes a dynamic predictor default range starting at baseDateStr and spanning
+ * the next `workingDays` instructional days (capped at 14 calendar days).
+ */
+export function getDefaultPredictorDateRange(
+  baseDateStr: string = getLocalTodayDateStr(),
+  workingDays: number = 5
+): { startDate: string; endDate: string } {
+  const start = parseLocalDate(baseDateStr);
+  const startDate = getLocalTodayDateStr(start);
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+
+  let foundWorkingDays = 0;
+  let endDate = startDate;
+
+  for (let i = 0; i < 14; i++) {
+    const candidateStr = getLocalTodayDateStr(cursor);
+    const info = getDayOrderForDate(candidateStr);
+    if (info.isWorkingDay && info.dayOrder > 0) {
+      foundWorkingDays += 1;
+      endDate = candidateStr;
+      if (foundWorkingDays >= workingDays) {
+        break;
+      }
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  // Fallback to a 5-day calendar window if calendar has no working days ahead
+  if (foundWorkingDays === 0) {
+    const fallbackEnd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 4);
+    endDate = getLocalTodayDateStr(fallbackEnd);
+  }
+
+  return { startDate, endDate };
+}
+
 export function getClassesForDateRange(
   startDateStr: string,
   endDateStr: string,
   timetable: TimetableResponse
 ): DayRangeSchedule[] {
   const result: DayRangeSchedule[] = [];
-  const current = new Date(startDateStr);
-  const end = new Date(endDateStr);
+  const current = parseLocalDate(startDateStr);
+  const end = parseLocalDate(endDateStr);
 
   // Guard against runaway ranges (max 30 days)
   let count = 0;
   while (current <= end && count < 30) {
     count++;
-    const dateStr = current.toISOString().split('T')[0];
+    const dateStr = getLocalTodayDateStr(current);
     const { dayOrder, isWorkingDay, holidayName } = getDayOrderForDate(dateStr);
 
     let slots: TimetableSlot[] = [];

@@ -12,8 +12,20 @@ import {
   GRADE_POINTS,
   GRADES_ORDER 
 } from '../../api/grades';
-import { X, RotateCcw, EyeOff, Eye } from 'lucide-react';
+import { X, RotateCcw, EyeOff, Eye, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { GlidingTabGroup, GlidingTabItem } from '../common/motion/GlidingTabPill';
+import {
+  PastSemesterRecord,
+  calculateCumulativeGpa,
+  getCgpaStorageKeys,
+  loadCreditOverrides,
+  loadPastSemesters,
+  normalizeCreditValue,
+  normalizeSemesterCredits,
+  normalizeSgpaValue,
+  saveCreditOverrides,
+  savePastSemesters,
+} from '../../utils/cgpa';
 
 export interface PredictedCourseEntry {
   credit: number;
@@ -56,6 +68,32 @@ interface GpaPredictorModalProps {
 export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, onClose }) => {
   const { user } = useSession();
   const gradingScheme = useMemo(() => getGradingScheme(user?.profile), [user?.profile]);
+  const userStorageKey = useMemo(
+    () => (user?.profile?.regNo || user?.profile?.email || 'anonymous').trim().toLowerCase(),
+    [user?.profile?.regNo, user?.profile?.email]
+  );
+  const { pastSemestersKey, creditOverridesKey } = useMemo(
+    () => getCgpaStorageKeys(userStorageKey),
+    [userStorageKey]
+  );
+
+  const [creditOverrides, setCreditOverrides] = useState<Record<string, number>>(() =>
+    loadCreditOverrides(creditOverridesKey)
+  );
+  const [pastSemesters, setPastSemesters] = useState<PastSemesterRecord[]>(() =>
+    loadPastSemesters(pastSemestersKey)
+  );
+  const [isCgpaOpen, setIsCgpaOpen] = useState(false);
+  const [editingCreditCode, setEditingCreditCode] = useState<string | null>(null);
+  const [newSemLabel, setNewSemLabel] = useState('');
+  const [newSemCredits, setNewSemCredits] = useState('21');
+  const [newSemSgpa, setNewSemSgpa] = useState('');
+
+  // Reload per-user saved CGPA data & credit overrides when user changes
+  useEffect(() => {
+    setCreditOverrides(loadCreditOverrides(creditOverridesKey));
+    setPastSemesters(loadPastSemesters(pastSemestersKey));
+  }, [creditOverridesKey, pastSemestersKey]);
 
   // Initial grades mapped from best possible scenario based on continuous internals
   const initialCourseGrades = useMemo(() => {
@@ -63,8 +101,11 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
     const map: Record<string, { credit: number; grade: string; defaultGrade: string; hasEndSem: boolean; score: number; maxScore: number }> = {};
 
     user.marks.forEach((m) => {
-      // Fetch credit for each course from source / curriculum mapping
-      const credit = inferCourseCredits(m.courseCode, m.credit);
+      // Prefer student's local credit override when configured, otherwise infer from curriculum mapping
+      const credit =
+        m.courseCode in creditOverrides
+          ? creditOverrides[m.courseCode]
+          : inferCourseCredits(m.courseCode, m.credit);
 
       const totalScore = typeof m.totalScore === 'number'
         ? m.totalScore
@@ -87,7 +128,7 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
     });
 
     return map;
-  }, [user, gradingScheme]);
+  }, [user, gradingScheme, creditOverrides]);
 
   const [courseState, setCourseState] = useState<Record<string, PredictedCourseEntry>>({});
   const [excludedCourses, setExcludedCourses] = useState<Record<string, boolean>>({});
@@ -106,10 +147,57 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
   const currentCourses = Object.keys(courseState).length > 0 ? courseState : initialCourseGrades;
 
   // Calculate live credit-weighted GPA (skipping excluded subjects)
-  const { gpa, excludedCount } = useMemo(
+  const { gpa, totalCredits, excludedCount } = useMemo(
     () => calculatePredictedGpa(currentCourses, excludedCourses),
     [currentCourses, excludedCourses]
   );
+
+  // Calculate cumulative GPA combining past semesters stored locally
+  const cumulative = useMemo(
+    () => calculateCumulativeGpa(pastSemesters, gpa, totalCredits),
+    [pastSemesters, gpa, totalCredits]
+  );
+
+  const handleCreditOverrideChange = (courseCode: string, rawValue: string) => {
+    const parsed = Number(rawValue);
+    if (!Number.isFinite(parsed)) return;
+    const credit = normalizeCreditValue(parsed);
+    const nextOverrides = { ...creditOverrides, [courseCode]: credit };
+    setCreditOverrides(nextOverrides);
+    saveCreditOverrides(creditOverridesKey, nextOverrides);
+    setCourseState((prev) => {
+      if (!prev[courseCode]) return prev;
+      return { ...prev, [courseCode]: { ...prev[courseCode], credit } };
+    });
+  };
+
+  const handleResetCourseCredit = (courseCode: string) => {
+    const nextOverrides = { ...creditOverrides };
+    delete nextOverrides[courseCode];
+    setCreditOverrides(nextOverrides);
+    saveCreditOverrides(creditOverridesKey, nextOverrides);
+  };
+
+  const handleAddPastSemester = () => {
+    const credits = normalizeSemesterCredits(Number(newSemCredits));
+    const sgpa = normalizeSgpaValue(Number(newSemSgpa));
+    if (credits <= 0 || sgpa <= 0) return;
+    const label = newSemLabel.trim().toLowerCase() || `sem ${pastSemesters.length + 1}`;
+    const next: PastSemesterRecord[] = [
+      ...pastSemesters,
+      { id: `sem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, semester: label, credits, sgpa },
+    ];
+    setPastSemesters(next);
+    savePastSemesters(pastSemestersKey, next);
+    setNewSemLabel('');
+    setNewSemSgpa('');
+  };
+
+  const handleRemovePastSemester = (id: string) => {
+    const next = pastSemesters.filter((s) => s.id !== id);
+    setPastSemesters(next);
+    savePastSemesters(pastSemestersKey, next);
+  };
 
   const toggleExcludeCourse = (courseCode: string) => {
     setExcludedCourses((prev) => {
@@ -220,20 +308,45 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
 
             {/* Core GPA Display Card */}
             <div className="my-5 p-5 sm:p-6 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase block">
-                  projected semester gpa
-                </span>
-                <div className="flex items-baseline space-x-2 mt-1">
-                  <span className="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums text-[#111111] dark:text-[#FAFAFA]">
-                    {gpa.toFixed(2)}
+              <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+                <div>
+                  <span className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase block">
+                    projected semester gpa
                   </span>
-                  <span className="text-sm text-[#71717A] dark:text-[#A1A1AA]">
-                    / 10.00
-                  </span>
+                  <div className="flex items-baseline space-x-2 mt-1">
+                    <span className="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums text-[#111111] dark:text-[#FAFAFA]">
+                      {gpa.toFixed(2)}
+                    </span>
+                    <span className="text-sm text-[#71717A] dark:text-[#A1A1AA]">
+                      / 10.00
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase tabular-nums">
+                    {totalCredits} active credits
+                  </div>
                 </div>
+
+                {cumulative.hasPastSemesters && (
+                  <div className="pl-0 sm:pl-6 sm:border-l border-black/[0.06] dark:border-white/[0.06]">
+                    <span className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase block">
+                      projected cgpa
+                    </span>
+                    <div className="flex items-baseline space-x-1.5 mt-1">
+                      <span className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-emerald-500 dark:text-emerald-400">
+                        {cumulative.cgpa.toFixed(2)}
+                      </span>
+                      <span className="text-xs text-[#71717A] dark:text-[#A1A1AA]">
+                        / 10
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase tabular-nums">
+                      {cumulative.totalCredits} total credits
+                    </div>
+                  </div>
+                )}
+
                 {excludedCount > 0 && (
-                  <div className="mt-1 flex items-center space-x-1.5 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                  <div className="w-full flex items-center space-x-1.5 text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
                     <span>
                       {excludedCount} {excludedCount === 1 ? 'subject' : 'subjects'} excluded
                     </span>
@@ -336,9 +449,56 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA]">
                             {m.courseCode}
                           </span>
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
-                            {current.credit} credits
-                          </span>
+                          {editingCreditCode === m.courseCode ? (
+                            <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10">
+                              <input
+                                type="number"
+                                min={0}
+                                max={20}
+                                step={0.5}
+                                defaultValue={current.credit}
+                                autoFocus
+                                onBlur={(e) => {
+                                  handleCreditOverrideChange(m.courseCode, e.target.value);
+                                  setEditingCreditCode(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    handleCreditOverrideChange(m.courseCode, (e.target as HTMLInputElement).value);
+                                    setEditingCreditCode(null);
+                                  } else if (e.key === 'Escape') {
+                                    setEditingCreditCode(null);
+                                  }
+                                }}
+                                aria-label={`credits for ${m.courseCode}`}
+                                className="w-11 bg-transparent text-[11px] font-bold text-[#111111] dark:text-[#FAFAFA] focus:outline-none tabular-nums"
+                              />
+                              <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA]">cr</span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setEditingCreditCode(m.courseCode)}
+                              title="click to override course credits"
+                              className={`text-[11px] px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+                                m.courseCode in creditOverrides
+                                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
+                                  : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                              }`}
+                            >
+                              {current.credit} credits{m.courseCode in creditOverrides ? ' *' : ''}
+                            </button>
+                          )}
+                          {m.courseCode in creditOverrides && editingCreditCode !== m.courseCode && (
+                            <button
+                              type="button"
+                              onClick={() => handleResetCourseCredit(m.courseCode)}
+                              title="reset overridden credit"
+                              className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] cursor-pointer"
+                            >
+                              <RotateCcw className="w-2.5 h-2.5" />
+                            </button>
+                          )}
                           <span className="text-xs font-medium text-[#71717A] dark:text-[#A1A1AA]">
                             internals {score} / {max}
                           </span>
@@ -446,6 +606,97 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                   </div>
                 );
               })}
+            </div>
+
+            {/* Collapsible Previous Semesters (Local CGPA Tracker) */}
+            <div className="mt-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.06] bg-black/[0.015] dark:bg-white/[0.015] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setIsCgpaOpen((prev) => !prev)}
+                className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
+              >
+                <span className="flex items-center space-x-2">
+                  <span>previous semesters (cgpa tracker)</span>
+                  {cumulative.hasPastSemesters && (
+                    <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      • {pastSemesters.length} saved • cgpa {cumulative.cgpa.toFixed(2)}
+                    </span>
+                  )}
+                </span>
+                {isCgpaOpen ? <ChevronUp className="w-3.5 h-3.5 text-[#71717A]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />}
+              </button>
+
+              {isCgpaOpen && (
+                <div className="px-4 pb-3.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.05] space-y-2.5">
+                  {pastSemesters.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {pastSemesters.map((s) => (
+                        <div
+                          key={s.id}
+                          className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/5 text-[11px] text-[#111111] dark:text-[#FAFAFA]"
+                        >
+                          <span className="font-semibold lowercase">{s.semester}</span>
+                          <span className="text-[#71717A] dark:text-[#A1A1AA] tabular-nums">
+                            {s.sgpa.toFixed(2)} • {s.credits}cr
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePastSemester(s.id)}
+                            aria-label={`remove ${s.semester}`}
+                            className="text-[#71717A] hover:text-rose-500 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={newSemLabel}
+                      onChange={(e) => setNewSemLabel(e.target.value)}
+                      placeholder={`sem ${pastSemesters.length + 1}`}
+                      className="w-24 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none lowercase"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      step={0.5}
+                      value={newSemCredits}
+                      onChange={(e) => setNewSemCredits(e.target.value)}
+                      placeholder="credits"
+                      className="w-20 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none tabular-nums"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      step={0.01}
+                      value={newSemSgpa}
+                      onChange={(e) => setNewSemSgpa(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleAddPastSemester();
+                      }}
+                      placeholder="sgpa (e.g. 8.9)"
+                      className="w-32 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#111111] dark:text-[#FAFAFA] border border-black/[0.06] dark:border-white/[0.06] focus:outline-none tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddPastSemester}
+                      className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold lowercase hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>add</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+                    stored strictly on this device • click any course&apos;s credit chip above to override it
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Footer Controls */}

@@ -37,4 +37,9 @@ export interface NotificationContextType {
   clearAll: () => void;
   dismissToast: () => void;
   processSnapshotUpdate?: (snapshot: StudentUserResponse, source: 'login' | 'revalidate' | 'refresh') => void;
+  desktopSupported?: boolean;
+  desktopPermission?: NotificationPermission | 'unsupported';
+  desktopNotificationsEnabled?: boolean;
+  requestDesktopNotifications?: () => Promise<NotificationPermission | 'unsupported'>;
+  setDesktopNotificationsEnabled?: (enabled: boolean) => void;
 }

@@ -19,8 +19,18 @@ import {
   ChevronRight,
   FileText,
   ExternalLink,
-  X
+  X,
+  Bookmark,
+  CheckCircle2
 } from 'lucide-react';
+import {
+  NotesProgressState,
+  getNotesProgressKey,
+  getResourceProgressId,
+  loadNotesProgress,
+  saveNotesProgress,
+  toggleProgressItem,
+} from '../../utils/notesProgress';
 import { PdfViewerModal } from '../modals/PdfViewerModal';
 import {
   InteractiveBentoCard,
@@ -67,8 +77,38 @@ export const NotesBentoView: React.FC = () => {
 
   // Currently inspected subject in the File Explorer modal
   const [inspectedSubject, setInspectedSubject] = useState<SubjectCatalogue | null>(null);
-  const [inspectedSubFilter, setInspectedSubFilter] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies'>('all');
+  const [inspectedSubFilter, setInspectedSubFilter] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies' | 'saved'>('all');
   const [inspectedSearch, setInspectedSearch] = useState('');
+
+  // Local-only bookmarks & revised checklist per user
+  const progressStorageKey = useMemo(
+    () => getNotesProgressKey(user?.profile?.regNo || user?.profile?.email || 'anonymous'),
+    [user?.profile?.regNo, user?.profile?.email]
+  );
+  const [progress, setProgress] = useState<NotesProgressState>(() => loadNotesProgress(progressStorageKey));
+
+  useEffect(() => {
+    setProgress(loadNotesProgress(progressStorageKey));
+  }, [progressStorageKey]);
+
+  const handleToggleBookmark = (id: string) => {
+    setProgress((prev) => {
+      const next = { ...prev, bookmarks: toggleProgressItem(prev.bookmarks, id) };
+      saveNotesProgress(progressStorageKey, next);
+      return next;
+    });
+  };
+
+  const handleToggleRead = (id: string) => {
+    setProgress((prev) => {
+      const next = { ...prev, read: toggleProgressItem(prev.read, id) };
+      saveNotesProgress(progressStorageKey, next);
+      return next;
+    });
+  };
+
+  const bookmarkSet = useMemo(() => new Set(progress.bookmarks), [progress.bookmarks]);
+  const readSet = useMemo(() => new Set(progress.read), [progress.read]);
 
   // Automatically open inspected subject when targeted externally (from Ctrl+K, Glance tile, etc.)
   useEffect(() => {
@@ -165,44 +205,75 @@ export const NotesBentoView: React.FC = () => {
   }, [filteredSubjects, visibleCount]);
 
   // 3. Files of the inspected subject filtered by type & local search
-  const inspectedFiles = useMemo(() => {
+  const inspectedAllResources = useMemo(() => {
     if (!inspectedSubject) return [];
-
     const list: Array<{
+      id: string;
       file: NoteResource;
       kind: ResourceKind;
       formattedTitle: string;
     }> = [];
-
-    if (inspectedSubFilter === 'all' || inspectedSubFilter === 'notes') {
-      inspectedSubject.notes.forEach((f) => {
-        list.push({ file: f, kind: 'note', formattedTitle: formatResourceTitle(f.name, 'note') });
+    inspectedSubject.notes.forEach((f) => {
+      list.push({
+        id: getResourceProgressId(inspectedSubject.id, f.url, f.name),
+        file: f,
+        kind: 'note',
+        formattedTitle: formatResourceTitle(f.name, 'note'),
       });
-    }
-
-    if (inspectedSubFilter === 'all' || inspectedSubFilter === 'papers') {
-      inspectedSubject.papers.forEach((f) => {
-        list.push({ file: f, kind: 'paper', formattedTitle: formatResourceTitle(f.name, 'paper') });
+    });
+    inspectedSubject.papers.forEach((f) => {
+      list.push({
+        id: getResourceProgressId(inspectedSubject.id, f.url, f.name),
+        file: f,
+        kind: 'paper',
+        formattedTitle: formatResourceTitle(f.name, 'paper'),
       });
-    }
-
-    if (inspectedSubFilter === 'all' || inspectedSubFilter === 'syllabus') {
-      inspectedSubject.syllabus.forEach((f) => {
-        list.push({ file: f, kind: 'syllabus', formattedTitle: formatResourceTitle(f.name, 'syllabus') });
+    });
+    inspectedSubject.syllabus.forEach((f) => {
+      list.push({
+        id: getResourceProgressId(inspectedSubject.id, f.url, f.name),
+        file: f,
+        kind: 'syllabus',
+        formattedTitle: formatResourceTitle(f.name, 'syllabus'),
       });
-    }
-
-    if (inspectedSubFilter === 'all' || inspectedSubFilter === 'strategies') {
-      (inspectedSubject.strategies || []).forEach((f) => {
-        list.push({ file: f, kind: 'strategy', formattedTitle: formatResourceTitle(f.name, 'strategy') });
+    });
+    (inspectedSubject.strategies || []).forEach((f) => {
+      list.push({
+        id: getResourceProgressId(inspectedSubject.id, f.url, f.name),
+        file: f,
+        kind: 'strategy',
+        formattedTitle: formatResourceTitle(f.name, 'strategy'),
       });
-    }
+    });
+    return list;
+  }, [inspectedSubject]);
 
-    if (!inspectedSearch.trim()) return list;
+  const inspectedSavedCount = useMemo(
+    () => inspectedAllResources.filter((item) => bookmarkSet.has(item.id)).length,
+    [inspectedAllResources, bookmarkSet]
+  );
+
+  const inspectedReadCount = useMemo(
+    () => inspectedAllResources.filter((item) => readSet.has(item.id)).length,
+    [inspectedAllResources, readSet]
+  );
+
+  const inspectedFiles = useMemo(() => {
+    const byType = inspectedAllResources.filter((item) => {
+      if (inspectedSubFilter === 'all') return true;
+      if (inspectedSubFilter === 'saved') return bookmarkSet.has(item.id);
+      if (inspectedSubFilter === 'notes') return item.kind === 'note';
+      if (inspectedSubFilter === 'papers') return item.kind === 'paper';
+      if (inspectedSubFilter === 'syllabus') return item.kind === 'syllabus';
+      if (inspectedSubFilter === 'strategies') return item.kind === 'strategy';
+      return true;
+    });
+
+    if (!inspectedSearch.trim()) return byType;
 
     const q = inspectedSearch.trim().toLowerCase();
-    return list.filter((item) => item.formattedTitle.toLowerCase().includes(q) || item.file.name.toLowerCase().includes(q));
-  }, [inspectedSubject, inspectedSubFilter, inspectedSearch]);
+    return byType.filter((item) => item.formattedTitle.toLowerCase().includes(q) || item.file.name.toLowerCase().includes(q));
+  }, [inspectedAllResources, inspectedSubFilter, inspectedSearch, bookmarkSet]);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 pb-6 sm:pb-8 max-w-7xl mx-auto w-full space-y-8">
@@ -563,6 +634,11 @@ export const NotesBentoView: React.FC = () => {
                     <span className="text-xs text-[#71717A] dark:text-[#A1A1AA]">
                       {inspectedSubject.counts.total} files
                     </span>
+                    {inspectedReadCount > 0 && (
+                      <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
+                        • {inspectedReadCount}/{inspectedAllResources.length} revised
+                      </span>
+                    )}
                   </div>
 
                   <h2 className="text-lg sm:text-xl font-extrabold text-[#111111] dark:text-[#FAFAFA] lowercase">
@@ -595,6 +671,9 @@ export const NotesBentoView: React.FC = () => {
                     { id: 'syllabus', label: `syllabus (${inspectedSubject.counts.syllabus})` },
                     ...((inspectedSubject.counts.strategies || 0) > 0
                       ? [{ id: 'strategies', label: `strategies (${inspectedSubject.counts.strategies})` }]
+                      : []),
+                    ...(inspectedSavedCount > 0 || inspectedSubFilter === 'saved'
+                      ? [{ id: 'saved', label: `saved (${inspectedSavedCount})` }]
                       : [])
                   ].map((tab) => (
                     <GlidingTabItem key={tab.id} tabKey={tab.id}>
@@ -631,62 +710,101 @@ export const NotesBentoView: React.FC = () => {
                     no files found matching this filter.
                   </div>
                 ) : (
-                  inspectedFiles.map((item, idx) => (
-                    <motion.div
-                      key={idx}
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.99 }}
-                      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                      className="py-3 px-3 rounded-2xl hover:bg-black/[0.02] dark:hover:bg-white/[0.02] flex items-center justify-between gap-3 transition-colors group cursor-pointer"
-                    >
-                      <div className="flex items-center space-x-3 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-black/5 dark:bg-white/5 flex items-center justify-center shrink-0 text-[#71717A] dark:text-[#A1A1AA]">
-                          <FileText className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs sm:text-sm font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase">
-                            {item.formattedTitle}
-                          </div>
-                          <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] flex items-center space-x-2 mt-0.5">
-                            <span className="lowercase">
-                              {item.kind === 'note'
-                                ? 'lecture resource'
-                                : item.kind === 'paper'
-                                  ? 'university pyq'
-                                  : item.kind === 'strategy'
-                                    ? 'exam strategy'
-                                    : 'syllabus'}
-                            </span>
-                            {item.file.unit && <span>• unit {item.file.unit}</span>}
-                          </div>
-                        </div>
-                      </div>
+                  inspectedFiles.map((item) => {
+                    const isBookmarked = bookmarkSet.has(item.id);
+                    const isRead = readSet.has(item.id);
 
-                      {/* File Action Buttons */}
-                      <div className="flex items-center space-x-1.5 shrink-0">
-                        <SpringPress
-                          onClick={() => openViewer(item.formattedTitle, inspectedSubject.name, item.file.url, item.kind)}
-                          scaleHover={1.02}
-                          scaleTap={0.96}
-                          className="px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-xs text-[#111111] dark:text-[#FAFAFA] font-medium transition-colors cursor-pointer"
-                        >
-                          <span>view</span>
-                        </SpringPress>
-                        <motion.a
-                          whileHover={{ scale: 1.08 }}
-                          whileTap={{ scale: 0.94 }}
-                          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                          href={getExternalResourceUrl(item.file.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors"
-                          title={getExternalResourceLabel(item.file.url)}
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </motion.a>
-                      </div>
-                    </motion.div>
-                  ))
+                    return (
+                      <motion.div
+                        key={item.id}
+                        whileHover={{ scale: 1.005 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                        className={`py-3 px-3 rounded-2xl hover:bg-black/[0.02] dark:hover:bg-white/[0.02] flex items-center justify-between gap-3 transition-colors group ${
+                          isRead ? 'opacity-75' : ''
+                        }`}
+                      >
+                        <div className="flex items-center space-x-3 min-w-0">
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                            isRead
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]'
+                          }`}>
+                            <FileText className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className={`text-xs sm:text-sm font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase ${
+                              isRead ? 'line-through decoration-black/25 dark:decoration-white/25' : ''
+                            }`}>
+                              {item.formattedTitle}
+                            </div>
+                            <div className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] flex items-center space-x-2 mt-0.5">
+                              <span className="lowercase">
+                                {item.kind === 'note'
+                                  ? 'lecture resource'
+                                  : item.kind === 'paper'
+                                    ? 'university pyq'
+                                    : item.kind === 'strategy'
+                                      ? 'exam strategy'
+                                      : 'syllabus'}
+                              </span>
+                              {item.file.unit && <span>• unit {item.file.unit}</span>}
+                              {isRead && <span className="text-emerald-600 dark:text-emerald-400 font-medium">• revised</span>}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* File Action Buttons */}
+                        <div className="flex items-center space-x-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRead(item.id)}
+                            aria-label={isRead ? 'mark as unrevised' : 'mark as revised'}
+                            title={isRead ? 'Mark as unrevised' : 'Mark as revised'}
+                            className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
+                              isRead
+                                ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
+                                : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5'
+                            }`}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleBookmark(item.id)}
+                            aria-label={isBookmarked ? 'remove bookmark' : 'bookmark resource'}
+                            title={isBookmarked ? 'Remove bookmark' : 'Bookmark for quick access'}
+                            className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
+                              isBookmarked
+                                ? 'text-amber-500 bg-amber-500/10'
+                                : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5'
+                            }`}
+                          >
+                            <Bookmark className="w-3.5 h-3.5" fill={isBookmarked ? 'currentColor' : 'none'} />
+                          </button>
+                          <SpringPress
+                            onClick={() => openViewer(item.formattedTitle, inspectedSubject.name, item.file.url, item.kind)}
+                            scaleHover={1.02}
+                            scaleTap={0.96}
+                            className="px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-xs text-[#111111] dark:text-[#FAFAFA] font-medium transition-colors cursor-pointer"
+                          >
+                            <span>view</span>
+                          </SpringPress>
+                          <motion.a
+                            whileHover={{ scale: 1.08 }}
+                            whileTap={{ scale: 0.94 }}
+                            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                            href={getExternalResourceUrl(item.file.url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] transition-colors"
+                            title={getExternalResourceLabel(item.file.url)}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </motion.a>
+                        </div>
+                      </motion.div>
+                    );
+                  })
                 )}
               </div>
             </motion.div>
