@@ -45,15 +45,17 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(fileContent).toContain('handleAvatarChange');
   });
 
-  it('FacultyFinderBentoView omits courses taught from card preview and keeps email/phone copy and profile actions', () => {
+  it('FacultyFinderBentoView keeps card preview minimal with inline copy email/phone and profile actions', () => {
     const fileContent = fs.readFileSync(
       path.resolve(__dirname, '../FacultyFinderBentoView.tsx'),
       'utf-8'
     );
     expect(fileContent).not.toContain('courses taught:');
-    expect(fileContent).toContain('mailto:${f.email}');
+    expect(fileContent).not.toContain('specialization: {f.specialization}');
     expect(fileContent).toContain('`email:${f.id}`');
     expect(fileContent).toContain('`phone:${f.id}`');
+    expect(fileContent).toContain('{f.email}');
+    expect(fileContent).toContain('{f.phone}');
   });
 
   it('PWA manifest exists and is configured for standalone installation with versioned icons', () => {

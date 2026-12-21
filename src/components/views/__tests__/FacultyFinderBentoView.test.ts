@@ -178,6 +178,7 @@ describe('FacultyFinderBentoView', () => {
     const facultySrc = fs.readFileSync(path.resolve(__dirname, '../FacultyFinderBentoView.tsx'), 'utf-8');
     expect(facultySrc).not.toContain('px-2.5 py-1 rounded-xl bg-black/5');
     expect(facultySrc).not.toContain('courses taught:');
+    expect(facultySrc).not.toContain('specialization: {f.specialization}');
     expect(facultySrc).not.toContain('id: {f.empId}');
     expect(facultySrc.toLowerCase()).toContain('copy phone');
     expect(facultySrc).toContain('fetchFacultyProfile');
