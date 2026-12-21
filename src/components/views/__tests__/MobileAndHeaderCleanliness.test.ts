@@ -35,14 +35,16 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(fileContent).not.toContain('user.profile.regNo');
   });
 
-  it('ProfileBentoView has removed ACTIVE STUDENT and SRMIST KTR badges', () => {
+  it('AccountManagerModal stays clean with zero icons, zero pills, and biometric switch up to 5 accounts', () => {
     const fileContent = fs.readFileSync(
-      path.resolve(__dirname, '../ProfileBentoView.tsx'),
+      path.resolve(__dirname, '../../modals/AccountManagerModal.tsx'),
       'utf-8'
     );
-    expect(fileContent).not.toContain('active student');
-    expect(fileContent).not.toContain('srmist ktr');
-    expect(fileContent).toContain('handleAvatarChange');
+    expect(fileContent).toContain('account manager');
+    expect(fileContent).toContain('MAX_SAVED_ACCOUNTS');
+    expect(fileContent).not.toContain('lucide-react');
+    expect(fileContent).not.toContain('<svg');
+    expect(fileContent).not.toContain('rounded-full');
   });
 
   it('FacultyFinderBentoView keeps card preview minimal with inline copy email/phone and profile actions', () => {
@@ -90,7 +92,7 @@ describe('Header Cleanliness and Design Verification', () => {
     expect(appTsx).toContain('id="section-faculty"');
     expect(appTsx).toContain('id="section-exam-timetable"');
     expect(appTsx).toContain('id="section-calendar"');
-    expect(appTsx).toContain('id="section-profile"');
+    expect(appTsx).not.toContain('id="section-profile"');
     expect(appTsx).toContain('scrollIntoView');
     expect(appTsx).not.toContain('mode="popLayout"');
   });

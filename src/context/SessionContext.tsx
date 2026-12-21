@@ -10,6 +10,14 @@ import {
   loadStoredExams,
   saveStoredExams,
 } from '../utils/examSchedule';
+import {
+  SavedAccount,
+  buildSavedAccount,
+  deriveNetIdFromUser,
+  loadSavedAccounts,
+  upsertSavedAccount,
+  removeSavedAccount,
+} from '../utils/accountManager';
 
 export type ThemeMode = 'oled' | 'batman' | 'slate' | 'barbie' | 'tropicana' | 'matcha' | 'blue-ice' | 'banana' | 'light';
 
@@ -83,7 +91,7 @@ export interface LiveSyncEvent {
   snapshot: StudentUserResponse;
 }
 
-export type AppTab = 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty';
+export type AppTab = 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'notes' | 'faculty';
 
 export interface NavRequest {
   tab: AppTab;
@@ -121,6 +129,12 @@ interface SessionContextType {
   login: (netId: string, pass: string) => Promise<{ success: boolean; message?: string }>;
   loginStudentPortal: (pass: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
+  savedAccounts: SavedAccount[];
+  switchAccount: (netId: string) => Promise<{ success: boolean; message?: string }>;
+  removeAccount: (netId: string) => void;
+  addAccountLogin: (netId: string, pass: string) => Promise<{ success: boolean; message?: string }>;
+  isAccountManagerOpen: boolean;
+  setIsAccountManagerOpen: (open: boolean) => void;
   refreshData: () => Promise<void>;
   currentDayOrder: number;
   isHoliday: boolean;
@@ -231,6 +245,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [activeTab, setActiveTabState] = useState<AppTab>('overview');
   const [navRequest, setNavRequest] = useState<NavRequest | null>(null);
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => loadSavedAccounts());
+  const [isAccountManagerOpen, setIsAccountManagerOpen] = useState(false);
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = window.localStorage.getItem('cw_theme_v3') as ThemeMode;
@@ -541,6 +557,26 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [user]
   );
 
+  // Ensure an already-authenticated user from before multi-account support is saved immediately
+  useEffect(() => {
+    if (!user) return;
+    const sessionInfo = apiClient.getSessionInfo();
+    if (!sessionInfo.sessionToken) return;
+    const next = upsertSavedAccount(
+      buildSavedAccount(
+        user,
+        {
+          sessionToken: sessionInfo.sessionToken,
+          csrfToken: sessionInfo.csrfToken,
+          netId: sessionInfo.netId,
+          spSessionId: sessionInfo.spSessionId,
+        },
+        timetable
+      )
+    );
+    setSavedAccounts(next);
+  }, []);
+
   // Background silent revalidation on mount (never blocks UI or wipes valid cached state)
   useEffect(() => {
     const backgroundRevalidate = async () => {
@@ -559,6 +595,13 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setUser(userData);
         setTimetable(ttData);
         setLastSyncedAt(new Date());
+        if (sessionInfo.sessionToken) {
+          setSavedAccounts(
+            upsertSavedAccount(
+              buildSavedAccount(userData, apiClient.getSessionInfo() as { sessionToken: string; csrfToken?: string | null; netId?: string | null; spSessionId?: string | null }, ttData)
+            )
+          );
+        }
         setSyncEvent((prev) => ({
           version: (prev?.version ?? 0) + 1,
           source: 'revalidate',
@@ -598,6 +641,19 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const tt = await apiClient.fetchTimetable(res.user.profile.batch ? Number(res.user.profile.batch) : 2, false);
         setTimetable(tt);
         setLastSyncedAt(new Date());
+        const sessionInfo = apiClient.getSessionInfo();
+        if (sessionInfo.sessionToken) {
+          setSavedAccounts(
+            upsertSavedAccount(
+              buildSavedAccount(res.user, {
+                sessionToken: sessionInfo.sessionToken,
+                csrfToken: sessionInfo.csrfToken,
+                netId: sessionInfo.netId,
+                spSessionId: sessionInfo.spSessionId,
+              }, tt)
+            )
+          );
+        }
         // Hydrate this student's cached exams immediately, then sync live from Student Portal
         const scopeId = getStudentScopeId(res.user);
         const stored = loadStoredExams(scopeId);
@@ -619,6 +675,142 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return { success: false, message };
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const addAccountLogin = async (netId: string, pass: string) => {
+    setError(null);
+    try {
+      const res = await apiClient.login(netId, pass);
+      if (res.success && res.user) {
+        const tt = await apiClient.fetchTimetable(res.user.profile.batch ? Number(res.user.profile.batch) : 2, true).catch(() => null);
+        setUser(res.user);
+        setTimetable(tt);
+        setLastSyncedAt(new Date());
+        const sessionInfo = apiClient.getSessionInfo();
+        if (sessionInfo.sessionToken) {
+          setSavedAccounts(
+            upsertSavedAccount(
+              buildSavedAccount(res.user, {
+                sessionToken: sessionInfo.sessionToken,
+                csrfToken: sessionInfo.csrfToken,
+                netId: sessionInfo.netId,
+                spSessionId: sessionInfo.spSessionId,
+              }, tt)
+            )
+          );
+        }
+        const scopeId = getStudentScopeId(res.user);
+        const stored = loadStoredExams(scopeId);
+        const meta = loadExamSyncMeta(scopeId);
+        setExamTimetable(stored);
+        setExamLastCheckedAt(meta?.lastCheckedAt ?? null);
+        setExamSyncSource(meta?.source ?? null);
+        setExamNeedsStudentPortalAuth(false);
+        setExamSyncError(null);
+        setSyncEvent((prev) => ({
+          version: (prev?.version ?? 0) + 1,
+          source: 'login',
+          snapshot: res.user!,
+        }));
+        void syncExamTimetable(false, res.user);
+        return { success: true };
+      }
+      return { success: false, message: res.message || 'invalid credentials' };
+    } catch (err: unknown) {
+      return { success: false, message: err instanceof Error ? err.message : 'could not sign in' };
+    }
+  };
+
+  const switchAccount = async (targetNetId: string) => {
+    const normalized = targetNetId.split('@')[0].trim().toLowerCase();
+    const target = savedAccounts.find((a) => a.netId === normalized);
+    if (!target) {
+      return { success: false, message: 'saved account not found.' };
+    }
+
+    // Persist current account's freshest snapshot/timetable before leaving it
+    const currentSession = apiClient.getSessionInfo();
+    if (user && currentSession.sessionToken) {
+      upsertSavedAccount(
+        buildSavedAccount(user, {
+          sessionToken: currentSession.sessionToken,
+          csrfToken: currentSession.csrfToken,
+          netId: currentSession.netId,
+          spSessionId: currentSession.spSessionId,
+        }, timetable)
+      );
+    }
+
+    apiClient.clearSession();
+    apiClient.setSession(target.sessionToken, target.csrfToken, target.netId);
+    if (target.spSessionId) {
+      apiClient.setStudentPortalSession(target.spSessionId);
+      setIsStudentPortalActive(true);
+    } else {
+      setIsStudentPortalActive(false);
+    }
+
+    defaultCache.set('user_snapshot', target.snapshot);
+    setUser(target.snapshot);
+    setTimetable(target.timetable ?? null);
+    setLastSyncedAt(new Date());
+    setSavedAccounts(upsertSavedAccount({ ...target, lastUsedAt: Date.now() }));
+
+    const scopeId = getStudentScopeId(target.snapshot);
+    const stored = loadStoredExams(scopeId);
+    const meta = loadExamSyncMeta(scopeId);
+    setExamTimetable(stored);
+    setExamLastCheckedAt(meta?.lastCheckedAt ?? null);
+    setExamSyncSource(meta?.source ?? null);
+    setExamNeedsStudentPortalAuth(false);
+    setExamSyncError(null);
+    setSyncEvent((prev) => ({
+      version: (prev?.version ?? 0) + 1,
+      source: 'revalidate',
+      snapshot: target.snapshot,
+    }));
+    setActiveTab('overview');
+
+    // Silent background refresh so switched account gets fresh live data
+    void (async () => {
+      try {
+        const freshUser = await apiClient.fetchUser(true);
+        const freshTt = await apiClient.fetchTimetable(
+          freshUser.profile?.batch ? Number(freshUser.profile.batch) : 2,
+          false
+        );
+        setUser(freshUser);
+        setTimetable(freshTt);
+        const latestSession = apiClient.getSessionInfo();
+        if (latestSession.sessionToken) {
+          setSavedAccounts(
+            upsertSavedAccount(
+              buildSavedAccount(freshUser, {
+                sessionToken: latestSession.sessionToken,
+                csrfToken: latestSession.csrfToken,
+                netId: latestSession.netId,
+                spSessionId: latestSession.spSessionId,
+              }, freshTt)
+            )
+          );
+        }
+        void syncExamTimetable(false, freshUser);
+      } catch {
+        // Keep cached switched account snapshot if offline or upstream session expired
+      }
+    })();
+
+    return { success: true };
+  };
+
+  const removeAccount = (targetNetId: string) => {
+    const normalized = targetNetId.split('@')[0].trim().toLowerCase();
+    const activeNetId = user ? deriveNetIdFromUser(user, apiClient.getSessionInfo().netId) : '';
+    const next = removeSavedAccount(normalized);
+    setSavedAccounts(next);
+    if (activeNetId && normalized === activeNetId) {
+      logout();
     }
   };
 
@@ -671,6 +863,19 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setUser(userData);
       setTimetable(ttData);
       setLastSyncedAt(new Date());
+      const sessionInfo = apiClient.getSessionInfo();
+      if (sessionInfo.sessionToken) {
+        setSavedAccounts(
+          upsertSavedAccount(
+            buildSavedAccount(userData, {
+              sessionToken: sessionInfo.sessionToken,
+              csrfToken: sessionInfo.csrfToken,
+              netId: sessionInfo.netId,
+              spSessionId: sessionInfo.spSessionId,
+            }, ttData)
+          )
+        );
+      }
       setSyncEvent((prev) => ({
         version: (prev?.version ?? 0) + 1,
         source: 'refresh',
@@ -721,6 +926,12 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         login,
         loginStudentPortal,
         logout,
+        savedAccounts,
+        switchAccount,
+        removeAccount,
+        addAccountLogin,
+        isAccountManagerOpen,
+        setIsAccountManagerOpen,
         refreshData,
         currentDayOrder,
         isHoliday,

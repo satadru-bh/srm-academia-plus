@@ -37,6 +37,13 @@ vi.mock('../../../context/SessionContext', () => ({
     setFocusedCourseCode: vi.fn(),
     attendanceTargetPercent: mockAttendanceTarget,
     setAttendanceTargetPercent: vi.fn(),
+    savedAccounts: [],
+    isAccountManagerOpen: false,
+    setIsAccountManagerOpen: vi.fn(),
+    switchAccount: vi.fn(),
+    removeAccount: vi.fn(),
+    addAccountLogin: vi.fn(),
+    logout: vi.fn(),
   }),
 }));
 
@@ -49,8 +56,8 @@ describe('Living Overview, Attendance, Timetable & Marks Bento Views Suite', () 
       expect(html).toContain('bento-card');
       expect(html).toContain('card-spotlight');
 
-      // Student name button micro-interaction
-      expect(html).toContain('view student profile');
+      // Student name button opens account manager
+      expect(html).toContain('open account manager');
 
       // Tabular numbers for animated attendance & GPA
       expect(html).toContain('tabular-nums');

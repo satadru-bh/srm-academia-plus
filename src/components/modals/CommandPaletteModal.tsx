@@ -259,7 +259,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     setTheme,
     refreshData,
     isSyncing,
-    logout
+    logout,
+    setIsAccountManagerOpen
   } = useSession();
 
   const shouldReduceMotion = useReducedMotion();
@@ -553,19 +554,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         }
       },
       {
-        id: 'action-advisor',
-        category: 'quick actions',
-        title: 'view faculty advisor & classroom venue',
-        subtitle: 'student profile, classroom & academic advisor information',
-        icon: User,
-        badge: 'profile',
-        keywords: ['advisor', 'faculty advisor', 'contact', 'venue', 'tp 706', 'profile'],
-        action: () => {
-          setActiveTab('profile');
-          onClose();
-        }
-      },
-      {
         id: 'action-faculty-finder',
         category: 'quick actions',
         title: 'find faculty & staff cabins',
@@ -695,14 +683,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         }
       },
       {
-        id: 'view-profile',
+        id: 'view-account-manager',
         category: 'views',
-        title: 'profile & srm credentials',
-        subtitle: 'official NetID, student details & faculty advisor',
+        title: 'account manager',
+        subtitle: 'switch saved accounts with biometrics or sign out',
         icon: User,
-        keywords: ['profile', 'netid', 'email', 'advisor', 'registration', 'user', 'account'],
+        keywords: ['account', 'switch', 'biometric', 'sign out', 'logout', 'user'],
         action: () => {
-          setActiveTab('profile');
+          setIsAccountManagerOpen(true);
           onClose();
         }
       }

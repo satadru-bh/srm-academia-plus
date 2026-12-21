@@ -11,7 +11,6 @@ import { TimetableBentoView } from './components/views/TimetableBentoView';
 import { MarksBentoView } from './components/views/MarksBentoView';
 import { CalendarBentoView } from './components/views/CalendarBentoView';
 import { ExamTimetableBentoView } from './components/views/ExamTimetableBentoView';
-import { ProfileBentoView } from './components/views/ProfileBentoView';
 import { NotesBentoView } from './components/views/NotesBentoView';
 import { FacultyFinderBentoView } from './components/views/FacultyFinderBentoView';
 import { DataPrivacyFooter } from './components/common/DataPrivacyFooter';
@@ -24,8 +23,7 @@ export const ORDERED_TABS = [
   'notes',
   'faculty',
   'exam-timetable',
-  'calendar',
-  'profile'
+  'calendar'
 ] as const;
 
 const SECTION_LABELS: Record<AppTab, string> = {
@@ -37,7 +35,6 @@ const SECTION_LABELS: Record<AppTab, string> = {
   faculty: 'faculty finder',
   'exam-timetable': 'exam timetable',
   calendar: 'academic calendar',
-  profile: 'profile',
 };
 
 interface ErrorBoundaryProps {
@@ -221,16 +218,6 @@ const MainApp: React.FC = () => {
           className="w-full scroll-mt-16 focus:outline-none"
         >
           <CalendarBentoView />
-        </section>
-
-        <section
-          id="section-profile"
-          data-section="profile"
-          tabIndex={-1}
-          aria-label={SECTION_LABELS.profile}
-          className="w-full scroll-mt-16 focus:outline-none"
-        >
-          <ProfileBentoView />
         </section>
 
         <DataPrivacyFooter />

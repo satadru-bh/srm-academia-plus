@@ -610,6 +610,7 @@ html.theme-transitioning .glass-dock {
 /* Scoped animations & adaptive theme colors for public/day-off-minimal.svg */
 .day-off-svg {
   color: var(--color-text-primary);
+  opacity: 0.42;
 }
 
 .day-off-svg .day-off-stroke {

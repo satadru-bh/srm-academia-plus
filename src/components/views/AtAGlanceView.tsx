@@ -12,6 +12,7 @@ import { getUpcomingEvents } from '../../data/academicCalendar';
 import { stripEmployeeId } from '../../utils/facultyMatcher';
 import { TimetableSlot, hasAssignedVenue } from '../../api/types';
 import { GpaPredictorModal } from '../modals/GpaPredictorModal';
+import { AccountManagerModal } from '../modals/AccountManagerModal';
 import { 
   MapPin, 
   ArrowUpRight,
@@ -40,7 +41,9 @@ export const AtAGlanceView: React.FC = () => {
     openFaculty,
     todayDateStr,
     currentTime,
-    attendanceTargetPercent = 75
+    attendanceTargetPercent = 75,
+    isAccountManagerOpen = false,
+    setIsAccountManagerOpen
   } = useSession();
   const [isGpaPredictorOpen, setIsGpaPredictorOpen] = useState(false);
 
@@ -178,9 +181,9 @@ export const AtAGlanceView: React.FC = () => {
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] dark:text-[#FAFAFA] lowercase">
                 hey,{' '}
                 <SpringPress
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => setIsAccountManagerOpen?.(true)}
                   className="hover:underline underline-offset-8 decoration-black/20 dark:decoration-white/20 transition-all cursor-pointer hover:opacity-85 text-left inline-block"
-                  title="view student profile"
+                  title="open account manager"
                 >
                   {studentFirstName}.
                 </SpringPress>
@@ -815,6 +818,12 @@ export const AtAGlanceView: React.FC = () => {
       <GpaPredictorModal
         isOpen={isGpaPredictorOpen}
         onClose={() => setIsGpaPredictorOpen(false)}
+      />
+
+      {/* Account Manager Modal */}
+      <AccountManagerModal
+        isOpen={isAccountManagerOpen}
+        onClose={() => setIsAccountManagerOpen?.(false)}
       />
     </div>
   );

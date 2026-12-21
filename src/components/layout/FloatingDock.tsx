@@ -11,7 +11,6 @@ import {
   CalendarDays,
   CalendarRange,
   Calendar,
-  User,
   RefreshCw,
   Check,
   Ellipsis,
@@ -20,8 +19,8 @@ import {
 } from 'lucide-react';
 
 interface FloatingDockProps {
-  activeTab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty';
-  setActiveTab: (tab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'profile' | 'notes' | 'faculty') => void;
+  activeTab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'notes' | 'faculty';
+  setActiveTab: (tab: 'overview' | 'attendance' | 'timetable' | 'marks' | 'calendar' | 'exam-timetable' | 'notes' | 'faculty') => void;
 }
 
 const LUXURY_EASE = [0.22, 1, 0.36, 1] as const;
@@ -167,8 +166,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     { id: 'notes' as const, label: 'notes & pyqs', desc: 'unit-wise notes, slide decks & previous papers', icon: BookOpen },
     { id: 'faculty' as const, label: 'faculty finder', desc: 'cabins, contacts & advisors in tp & ub', icon: Users },
     { id: 'exam-timetable' as const, label: 'exam timetable', desc: 'end semester dates, backlogs & seats', icon: CalendarRange },
-    { id: 'calendar' as const, label: 'academic calendar', desc: '2026 day orders, holidays & milestones', icon: Calendar },
-    { id: 'profile' as const, label: 'profile & portals', desc: 'academia & student portal authentication', icon: User },
+    { id: 'calendar' as const, label: 'academic calendar', desc: '2026-27 even day orders, holidays & milestones', icon: Calendar },
   ];
 
   const isSecondaryActive = secondaryTabs.some(t => t.id === activeTab);
