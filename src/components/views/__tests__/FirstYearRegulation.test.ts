@@ -3,6 +3,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MarksBentoView } from '../MarksBentoView';
 import { NotesBentoView } from '../NotesBentoView';
+import { GpaPredictorModal } from '../../modals/GpaPredictorModal';
 
 const FIRST_YEAR_USER = {
   profile: {
@@ -76,5 +77,16 @@ describe('First-year (RA26 / sem 1-2) defaults and marks calculation', () => {
     const html = renderToString(React.createElement(NotesBentoView)).replace(/<!-- -->/g, '');
     expect(html).toContain('55 subjects found');
     expect(html).toContain('26EEE1001T');
+  });
+
+  it('renders GpaPredictorModal with 50/50 (out of 100) scale for first-year students', () => {
+    const html = renderToString(
+      React.createElement(GpaPredictorModal, { isOpen: true, onClose: () => {} })
+    ).replace(/<!-- -->/g, '');
+    expect(html).toContain('10.00');
+    expect(html).toContain('needs 98 / 100 in end sem');
+    expect(html).toContain('(49/50 converted)');
+    expect(html).not.toContain('/ 75 in end sem');
+    expect(html).not.toContain('/40 converted');
   });
 });
