@@ -293,17 +293,20 @@ export const ExamTimetableBentoView: React.FC = () => {
               </span>
               <div className="flex items-center space-x-2">
                 {nextExamCountdown && (
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold lowercase tabular-nums ${
+                  <span className={`text-xs font-bold lowercase tabular-nums ${
                     nextExamCountdown.isToday
-                      ? 'bg-rose-500/15 text-rose-500 border border-rose-500/20'
+                      ? 'text-rose-500'
                       : nextExamCountdown.isPast
-                        ? 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]'
-                        : 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/20'
+                        ? 'text-[#71717A] dark:text-[#A1A1AA]'
+                        : 'text-emerald-500 dark:text-emerald-400'
                   }`}>
                     {nextExamCountdown.label}
                   </span>
                 )}
-                <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/20 text-xs font-bold lowercase">
+                {nextExamCountdown && (
+                  <span className="text-[10px] text-[#71717A]/50 dark:text-[#A1A1AA]/40">•</span>
+                )}
+                <span className="text-amber-500 dark:text-amber-400 text-xs font-bold lowercase tabular-nums">
                   {nextExam.examDate}
                 </span>
               </div>
@@ -402,7 +405,7 @@ export const ExamTimetableBentoView: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-black/5 dark:bg-white/5 text-[11px] font-bold text-[#111111] dark:text-[#FAFAFA]">
+                        <span className="text-[11px] font-bold text-[#111111] dark:text-[#FAFAFA]">
                           {ex.courseCode}
                         </span>
                         <span className={`text-[11px] font-bold tabular-nums lowercase ${
@@ -565,7 +568,7 @@ export const ExamTimetableBentoView: React.FC = () => {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center space-x-2">
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-sm bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA]">
+                              <span className="text-[11px] font-bold text-[#111111] dark:text-[#FAFAFA]">
                                 {ex.courseCode}
                               </span>
                               <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA]">

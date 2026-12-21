@@ -446,9 +446,10 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA]">
+                          <span className="text-[11px] font-bold text-[#111111] dark:text-[#FAFAFA]">
                             {m.courseCode}
                           </span>
+                          <span className="text-[#71717A]/50 dark:text-[#A1A1AA]/40 text-[10px]">•</span>
                           {editingCreditCode === m.courseCode ? (
                             <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10">
                               <input
@@ -480,10 +481,10 @@ export const GpaPredictorModal: React.FC<GpaPredictorModalProps> = ({ isOpen, on
                               type="button"
                               onClick={() => setEditingCreditCode(m.courseCode)}
                               title="click to override course credits"
-                              className={`text-[11px] px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+                              className={`text-[11px] transition-colors cursor-pointer hover:underline underline-offset-2 ${
                                 m.courseCode in creditOverrides
-                                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
-                                  : 'bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
+                                  ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
                               }`}
                             >
                               {current.credit} credits{m.courseCode in creditOverrides ? ' *' : ''}

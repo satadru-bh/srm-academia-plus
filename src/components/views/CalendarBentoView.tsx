@@ -124,15 +124,15 @@ export const CalendarBentoView: React.FC = () => {
   const getCategoryBadge = (cat: AcademicEvent['category']) => {
     switch (cat) {
       case 'exam':
-        return 'bg-amber-500/10 text-amber-500 border-amber-500/20';
+        return 'text-amber-500 dark:text-amber-400';
       case 'holiday':
-        return 'bg-rose-500/10 text-rose-500 border-rose-500/20';
+        return 'text-rose-500 dark:text-rose-400';
       case 'milestone':
-        return 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+        return 'text-indigo-500 dark:text-indigo-400';
       case 'cultural':
-        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+        return 'text-emerald-500 dark:text-emerald-400';
       default:
-        return 'bg-neutral-500/10 text-neutral-400 border-neutral-500/20';
+        return 'text-[#71717A] dark:text-[#A1A1AA]';
     }
   };
 
@@ -345,10 +345,10 @@ export const CalendarBentoView: React.FC = () => {
                   </div>
                 </div>
 
-                <span className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${
+                <span className={`text-[11px] font-medium lowercase ${
                   selectedDayInfo.isWorkingDay 
-                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                    : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
+                    ? 'text-emerald-500 dark:text-emerald-400' 
+                    : 'text-rose-500 dark:text-rose-400'
                 }`}>
                   {selectedDayInfo.isWorkingDay ? 'classes scheduled' : 'recess'}
                 </span>
@@ -370,7 +370,7 @@ export const CalendarBentoView: React.FC = () => {
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold lowercase text-[#111111] dark:text-[#FAFAFA]">{e.title}</span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full border ${getCategoryBadge(e.category)}`}>
+                      <span className={`text-[11px] font-medium lowercase ${getCategoryBadge(e.category)}`}>
                         {e.category}
                       </span>
                     </div>
@@ -409,7 +409,7 @@ export const CalendarBentoView: React.FC = () => {
                           {s.courseCode} • {s.timeRange}
                         </div>
                       </div>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] shrink-0">
+                      <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] shrink-0">
                         {s.room}
                       </span>
                     </motion.div>
@@ -472,7 +472,7 @@ export const CalendarBentoView: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${getCategoryBadge(e.category)}`}>
+                        <span className={`text-[11px] font-medium lowercase ${getCategoryBadge(e.category)}`}>
                           {e.category}
                         </span>
                         <span className="text-xs font-bold text-[#111111] dark:text-[#FAFAFA]">

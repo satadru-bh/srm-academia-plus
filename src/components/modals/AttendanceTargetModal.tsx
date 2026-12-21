@@ -49,16 +49,6 @@ export const AttendanceTargetModal: React.FC<AttendanceTargetModalProps> = ({
     return "highest distinction threshold. qualifies for department honors and merit awards.";
   };
 
-  const getBadge = (val: number) => {
-    if (val === 75) return { label: 'srm minimum', style: 'bg-black/5 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA]' };
-    if (val < 75) return { label: 'below cutoff', style: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' };
-    if (val < 82) return { label: 'safe buffer', style: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20' };
-    if (val < 88) return { label: 'placement tier', style: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' };
-    return { label: 'honors & merit', style: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20' };
-  };
-
-  const badge = getBadge(target);
-
   // Dynamic slider track fill gradient from min (60%) to max (95%)
   const minVal = 60;
   const maxVal = 95;
@@ -121,11 +111,8 @@ export const AttendanceTargetModal: React.FC<AttendanceTargetModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-1.5">
-                  <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full lowercase tracking-tight ${badge.style}`}>
-                    {badge.label}
-                  </span>
-                  <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] lowercase font-medium">
+                <div className="flex flex-col items-end">
+                  <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] lowercase font-medium">
                     {target === 75
                       ? 'standard cutoff'
                       : target > 75

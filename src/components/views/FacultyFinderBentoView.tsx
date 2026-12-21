@@ -125,7 +125,7 @@ export const FacultyFinderBentoView: React.FC = () => {
   }, [sortedFaculty]);
 
   const getRoleBadgeStyle = (_role?: string) => {
-    return 'bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA] border border-black/10 dark:border-white/10';
+    return 'text-[#71717A] dark:text-[#A1A1AA]';
   };
 
   const visibleFaculty = useMemo(() => {
@@ -323,9 +323,9 @@ export const FacultyFinderBentoView: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Role Badge */}
+                      {/* Role Label */}
                       {f.roleBadge && (
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border shrink-0 lowercase ${getRoleBadgeStyle(f.roleBadge)}`}>
+                        <span className={`text-[11px] font-medium shrink-0 lowercase ${getRoleBadgeStyle(f.roleBadge)}`}>
                           {f.roleBadge}
                         </span>
                       )}

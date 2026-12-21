@@ -207,9 +207,10 @@ export const AttendanceBentoView: React.FC = () => {
                   {/* Header row: Course Code & Margin Status */}
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center space-x-2">
-                      <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA] font-bold">
+                      <span className="text-[11px] text-[#111111] dark:text-[#FAFAFA] font-bold">
                         {course.courseCode}
                       </span>
+                      <span className="text-[10px] text-[#71717A]/50 dark:text-[#A1A1AA]/40">•</span>
                       <span className="text-xs text-[#71717A] dark:text-[#A1A1AA] uppercase">
                         slot {course.slot}
                       </span>

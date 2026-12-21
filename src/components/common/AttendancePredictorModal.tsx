@@ -344,10 +344,10 @@ export const AttendancePredictorModal: React.FC<AttendancePredictorModalProps> =
                                   </div>
                                 </div>
 
-                                <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold lowercase shrink-0 ${
+                                <span className={`text-[11px] font-bold lowercase shrink-0 ${
                                   isAttending 
-                                    ? 'bg-emerald-500/20 text-emerald-400' 
-                                    : 'bg-rose-500/20 text-rose-500'
+                                    ? 'text-emerald-400' 
+                                    : 'text-rose-500'
                                 }`}>
                                   {isAttending ? 'attending' : 'skipping'}
                                 </span>

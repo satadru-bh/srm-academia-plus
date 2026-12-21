@@ -450,7 +450,7 @@ export const NotesBentoView: React.FC = () => {
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 font-bold text-xs text-[#111111] dark:text-[#FAFAFA]">
+                        <span className="font-bold text-xs text-[#111111] dark:text-[#FAFAFA]">
                           {item.courseCode}
                         </span>
                         {entry && (
@@ -528,23 +528,23 @@ export const NotesBentoView: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] shrink-0">
+                        <div className="flex items-center gap-1.5 min-w-0 text-[11px]">
+                          <span className="font-semibold text-[#71717A] dark:text-[#A1A1AA] shrink-0">
                             {subject.semester ? `sem ${subject.semester}` : 'core / elective'}
                           </span>
                           {subject.regulation === '2026' && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#111111] text-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#111111] shrink-0">
-                              2026 reg
+                            <span className="font-bold text-[#111111] dark:text-[#FAFAFA] shrink-0">
+                              • 2026 reg
                             </span>
                           )}
                           {subject.isElective && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] shrink-0">
-                              elective
+                            <span className="font-medium text-[#71717A] dark:text-[#A1A1AA] shrink-0">
+                              • elective
                             </span>
                           )}
                           {subject.courseCode && (
-                            <span className="text-[10px] font-medium text-[#71717A] dark:text-[#A1A1AA] truncate">
-                              {subject.courseCode}
+                            <span className="font-medium text-[#71717A] dark:text-[#A1A1AA] truncate">
+                              • {subject.courseCode}
                             </span>
                           )}
                         </div>
@@ -610,32 +610,32 @@ export const NotesBentoView: React.FC = () => {
               {/* Header */}
               <div className="p-5 sm:p-6 border-b border-black/[0.06] dark:border-white/[0.06] flex items-start justify-between gap-4 shrink-0">
                 <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     {inspectedSubject.semester && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+                      <span className="font-medium text-[#71717A] dark:text-[#A1A1AA]">
                         semester {inspectedSubject.semester}
                       </span>
                     )}
                     {inspectedSubject.regulation === '2026' && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#111111] text-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#111111]">
-                        2026 regulation
+                      <span className="font-bold text-[#111111] dark:text-[#FAFAFA]">
+                        • 2026 regulation
                       </span>
                     )}
                     {inspectedSubject.isElective && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
-                        elective
+                      <span className="font-medium text-[#71717A] dark:text-[#A1A1AA]">
+                        • elective
                       </span>
                     )}
                     {inspectedSubject.courseCode && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA]">
-                        {inspectedSubject.courseCode}
+                      <span className="font-bold text-[#111111] dark:text-[#FAFAFA]">
+                        • {inspectedSubject.courseCode}
                       </span>
                     )}
-                    <span className="text-xs text-[#71717A] dark:text-[#A1A1AA]">
-                      {inspectedSubject.counts.total} files
+                    <span className="text-[#71717A] dark:text-[#A1A1AA]">
+                      • {inspectedSubject.counts.total} files
                     </span>
                     {inspectedReadCount > 0 && (
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
+                      <span className="text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
                         • {inspectedReadCount}/{inspectedAllResources.length} revised
                       </span>
                     )}

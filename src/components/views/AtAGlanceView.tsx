@@ -165,7 +165,7 @@ export const AtAGlanceView: React.FC = () => {
                 overview
               </span>
               <div className="flex items-center space-x-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-xs font-medium text-[#111111] dark:text-[#FAFAFA] lowercase">
+                <span className="text-xs font-medium text-[#111111] dark:text-[#FAFAFA] lowercase">
                   {isHoliday ? 'holiday' : `day order ${currentDayOrder}`}
                 </span>
               </div>
@@ -213,7 +213,7 @@ export const AtAGlanceView: React.FC = () => {
               <span className="text-xs font-semibold tracking-tight text-[#71717A] dark:text-[#A1A1AA] lowercase">
                 attendance
               </span>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+              <span className="text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] lowercase">
                 target 75%
               </span>
             </div>
@@ -263,7 +263,7 @@ export const AtAGlanceView: React.FC = () => {
               <span className="text-xs font-semibold tracking-tight text-[#71717A] dark:text-[#A1A1AA] lowercase">
                 predicted gpa
               </span>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[#71717A] dark:text-[#A1A1AA] lowercase">
+              <span className="text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] lowercase">
                 {gpaData.totalCredits} credits
               </span>
             </div>
@@ -434,14 +434,14 @@ export const AtAGlanceView: React.FC = () => {
                       {event.date}
                     </div>
                   </div>
-                  <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-medium lowercase ${
+                  <span className={`shrink-0 text-[11px] font-medium lowercase ${
                     event.category === 'holiday'
-                      ? 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/20'
+                      ? 'text-rose-500 dark:text-rose-400'
                       : event.category === 'exam'
-                      ? 'bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/20'
+                      ? 'text-amber-500 dark:text-amber-400'
                       : event.category === 'milestone'
-                      ? 'bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 border border-indigo-500/20'
-                      : 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/20'
+                      ? 'text-indigo-500 dark:text-indigo-400'
+                      : 'text-emerald-500 dark:text-emerald-400'
                   }`}>
                     {event.category}
                   </span>
@@ -590,7 +590,7 @@ export const AtAGlanceView: React.FC = () => {
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0">
-                                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+                                <span className="inline-block text-[11px] font-bold text-[#71717A] dark:text-[#A1A1AA]">
                                   {c.courseCode}
                                 </span>
                                 <div className="text-xs font-semibold text-[#111111] dark:text-[#FAFAFA] truncate lowercase mt-2">
@@ -669,14 +669,15 @@ export const AtAGlanceView: React.FC = () => {
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center space-x-1.5 min-w-0">
-                                <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+                                <span className="shrink-0 text-[11px] font-bold text-[#71717A] dark:text-[#A1A1AA]">
                                   {m.courseCode}
                                 </span>
-                                <span className="shrink-0 text-[10px] text-[#71717A] dark:text-[#A1A1AA]">
+                                <span className="shrink-0 text-[10px] text-[#71717A]/50 dark:text-[#A1A1AA]/40">•</span>
+                                <span className="shrink-0 text-[11px] text-[#71717A] dark:text-[#A1A1AA]">
                                   {m.credits} cr
                                 </span>
                               </div>
-                              <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA] lowercase">
+                              <span className="shrink-0 text-[11px] font-bold text-[#111111] dark:text-[#FAFAFA] lowercase">
                                 grade {gradeCode.toLowerCase()}
                               </span>
                             </div>

@@ -238,7 +238,7 @@ export const DevConsole: React.FC<{ forceShow?: boolean }> = ({ forceShow }) => 
                         </div>
                       </div>
                       <div className="shrink-0 flex items-center space-x-1.5">
-                        <span className="text-[9px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA] font-mono">
+                        <span className="text-[10px] text-[#71717A] dark:text-[#A1A1AA] font-mono">
                           {preset.time}
                         </span>
                         <Play className="w-3 h-3 text-[#71717A] group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all" />

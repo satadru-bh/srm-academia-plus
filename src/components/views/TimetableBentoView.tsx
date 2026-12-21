@@ -412,8 +412,8 @@ export const TimetableBentoView: React.FC = () => {
                         {`day ${day}`}
                       </span>
                       {isCurrentDay && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 lowercase">
-                          today
+                        <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 lowercase">
+                          • today
                         </span>
                       )}
                     </div>

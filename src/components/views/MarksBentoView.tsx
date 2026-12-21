@@ -170,29 +170,27 @@ export const MarksBentoView: React.FC = () => {
                   {/* Header row: Course Code, Auto Credits & Projected Grade Chip */}
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
-                      <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-black/5 dark:bg-white/5 text-[#111111] dark:text-[#FAFAFA] font-bold">
+                      <span className="text-[11px] text-[#111111] dark:text-[#FAFAFA] font-bold">
                         {course.courseCode}
                       </span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+                      <span className="text-[10px] text-[#71717A]/50 dark:text-[#A1A1AA]/40">•</span>
+                      <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA]">
                         {credits} credits
                       </span>
                     </div>
 
                     <div className="flex items-center space-x-2">
-                      <motion.span
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold cursor-default select-none ${
+                      <span
+                        className={`text-xs font-bold select-none ${
                           bestGrade.status === 'outstanding' || bestGrade.status === 'safe'
-                            ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/20'
+                            ? 'text-emerald-500 dark:text-emerald-400'
                             : bestGrade.status === 'borderline'
-                            ? 'bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/20'
-                            : 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/20'
+                            ? 'text-amber-500 dark:text-amber-400'
+                            : 'text-rose-500 dark:text-rose-400'
                         }`}
                       >
                         grade {bestGrade.grade}
-                      </motion.span>
+                      </span>
                     </div>
                   </div>
 
