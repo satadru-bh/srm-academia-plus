@@ -41,7 +41,7 @@ export const CalendarBentoView: React.FC = () => {
     }
     return new Date().getMonth();
   });
-  const [selectedDate, setSelectedDate] = useState<string>(() => todayDateStr || '2026-11-24');
+  const [selectedDate, setSelectedDate] = useState<string>(() => todayDateStr || '2027-01-07');
   const [monthDirection, setMonthDirection] = useState<number>(1);
 
   // Synchronized academic events including official exam timetable
@@ -148,7 +148,7 @@ export const CalendarBentoView: React.FC = () => {
             academic calendar
           </h1>
           <p className="text-xs sm:text-sm text-[#71717A] dark:text-[#A1A1AA] lowercase mt-1">
-            srm university official schedule, day order cycles & examination milestones
+            even semester 2026-27 official planner, day order cycles & examination milestones
           </p>
         </div>
 

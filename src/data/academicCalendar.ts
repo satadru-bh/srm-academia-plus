@@ -13,198 +13,203 @@ export interface AcademicEvent {
   isWorkingDay: boolean;
 }
 
+export const EVEN_2026_27_PLANNER_META = {
+  semester: '2026-27 EVEN',
+  title: 'Academic Planner 2026 - 27 EVEN, College of Engineering and Technology',
+  sourcePage: 'Academic_Planner_2026_27_EVEN',
+  fetchedAt: '2026-12-21',
+  enrolmentDate: '2027-01-06',
+  commencementDate: '2027-01-07',
+  lastWorkingDay: '2027-05-05',
+  nextOddEnrolmentDate: '2027-07-19',
+  totalWorkingDays: 77,
+} as const;
+
+/**
+ * Exact Day Order lookup scraped from SRM Academia Academic_Planner_2026_27_EVEN
+ * (Jan 7, 2027 – May 5, 2027; 77 working days; DO 1:16, DO 2:16, DO 3:15, DO 4:15, DO 5:15).
+ */
+export const EVEN_2026_27_DAY_ORDERS: Record<string, number> = {
+  // 2027-01
+  '2027-01-07': 1, '2027-01-08': 2, '2027-01-11': 3, '2027-01-12': 4, '2027-01-13': 5,
+  '2027-01-14': 1, '2027-01-18': 2, '2027-01-19': 3, '2027-01-20': 4, '2027-01-21': 5,
+  '2027-01-25': 1, '2027-01-27': 2, '2027-01-28': 3, '2027-01-29': 4,
+  // 2027-02
+  '2027-02-01': 5, '2027-02-02': 1, '2027-02-03': 2, '2027-02-04': 3, '2027-02-05': 4,
+  '2027-02-08': 5, '2027-02-09': 1, '2027-02-10': 2, '2027-02-11': 3, '2027-02-12': 4,
+  '2027-02-15': 5, '2027-02-16': 1, '2027-02-17': 2, '2027-02-18': 3, '2027-02-19': 4,
+  '2027-02-22': 5, '2027-02-23': 1, '2027-02-24': 2, '2027-02-25': 3, '2027-02-26': 4,
+  // 2027-03
+  '2027-03-01': 5, '2027-03-02': 1, '2027-03-03': 2, '2027-03-04': 3, '2027-03-05': 4,
+  '2027-03-08': 5, '2027-03-09': 1, '2027-03-11': 2, '2027-03-12': 3, '2027-03-15': 4,
+  '2027-03-16': 5, '2027-03-17': 1, '2027-03-18': 2, '2027-03-19': 3, '2027-03-22': 4,
+  '2027-03-23': 5, '2027-03-24': 1, '2027-03-25': 2, '2027-03-29': 3, '2027-03-30': 4,
+  '2027-03-31': 5,
+  // 2027-04
+  '2027-04-01': 1, '2027-04-02': 2, '2027-04-05': 3, '2027-04-06': 4, '2027-04-08': 5,
+  '2027-04-09': 1, '2027-04-12': 2, '2027-04-13': 3, '2027-04-15': 4, '2027-04-16': 5,
+  '2027-04-20': 1, '2027-04-21': 2, '2027-04-22': 3, '2027-04-23': 4, '2027-04-26': 5,
+  '2027-04-27': 1, '2027-04-28': 2, '2027-04-29': 3, '2027-04-30': 4,
+  // 2027-05
+  '2027-05-03': 5, '2027-05-04': 1, '2027-05-05': 2,
+};
+
 export const BASE_ACADEMIC_CALENDAR_EVENTS: AcademicEvent[] = [
-  // July 2026
+  // January 2027
   {
-    id: 'ev-jul-20',
-    title: 'enrolment day - b.tech ii, iii, iv',
-    date: '2026-07-20',
-    category: 'milestone',
-    description: 'official registration and course allocation verification for senior batches',
+    id: 'ev-2027-jan-01',
+    title: 'new year’s day - holiday',
+    date: '2027-01-01',
+    category: 'holiday',
+    description: 'public holiday (even semester 2026-27 planner)',
     isWorkingDay: false
   },
   {
-    id: 'ev-jul-21',
-    title: 'commencement of classes (day order 1)',
-    date: '2026-07-21',
+    id: 'ev-2027-jan-06',
+    title: 'enrolment day',
+    date: '2027-01-06',
     category: 'milestone',
-    description: 'inaugural academic cycle lecture schedule for odd semester 2026',
+    description: 'enrolment for b.tech i–iv, m.tech (int) i–v, b.arch i–v, b.des i–iv, m.tech/m.arch/m.des i–ii & minor degree',
+    isWorkingDay: false
+  },
+  {
+    id: 'ev-2027-jan-07',
+    title: 'commencement of classes (day order 1)',
+    date: '2027-01-07',
+    category: 'milestone',
+    description: 'inaugural lecture schedule for even semester 2026-27 (b.tech, m.tech int, b.arch, b.des, pg & minor degree)',
     isWorkingDay: true,
     dayOrder: 1
   },
+  {
+    id: 'ev-2027-jan-15',
+    title: 'pongal - holiday',
+    date: '2027-01-15',
+    category: 'holiday',
+    description: 'festival holiday',
+    isWorkingDay: false
+  },
+  {
+    id: 'ev-2027-jan-16',
+    title: 'thiruvalluvar day - holiday',
+    date: '2027-01-16',
+    category: 'holiday',
+    description: 'festival holiday',
+    isWorkingDay: false
+  },
+  {
+    id: 'ev-2027-jan-17',
+    title: 'uzhavar thirunal - holiday',
+    date: '2027-01-17',
+    category: 'holiday',
+    description: 'festival holiday',
+    isWorkingDay: false
+  },
+  {
+    id: 'ev-2027-jan-22',
+    title: 'thaipoosam - holiday',
+    date: '2027-01-22',
+    category: 'holiday',
+    description: 'festival holiday',
+    isWorkingDay: false
+  },
+  {
+    id: 'ev-2027-jan-26',
+    title: 'republic day - holiday',
+    date: '2027-01-26',
+    category: 'holiday',
+    description: 'national holiday',
+    isWorkingDay: false
+  },
 
-  // August 2026
+  // March 2027
   {
-    id: 'ev-aug-03',
-    title: 'commencement of minor degree classes',
-    date: '2026-08-03',
-    category: 'academic',
-    description: 'specialization and inter-disciplinary minor courses start',
-    isWorkingDay: true,
-    dayOrder: 5
-  },
-  {
-    id: 'ev-aug-15',
-    title: 'independence day - holiday',
-    date: '2026-08-15',
+    id: 'ev-2027-mar-10',
+    title: 'ramzan - holiday',
+    date: '2027-03-10',
     category: 'holiday',
-    description: 'national holiday flag hoisting ceremony at srm kattankulathur',
+    description: 'festival holiday',
     isWorkingDay: false
   },
   {
-    id: 'ev-aug-24',
-    title: 'chancellor birthday celebration - no classes',
-    date: '2026-08-24',
-    category: 'holiday',
-    description: 'university celebration & academic holiday across all faculties',
-    isWorkingDay: false
-  },
-  {
-    id: 'ev-aug-26',
-    title: 'milad - un - nabi - holiday',
-    date: '2026-08-26',
+    id: 'ev-2027-mar-26',
+    title: 'good friday - holiday',
+    date: '2027-03-26',
     category: 'holiday',
     description: 'public holiday',
     isWorkingDay: false
   },
 
-  // September 2026
+  // April 2027
   {
-    id: 'ev-sep-04',
-    title: 'krishna jayanthi - holiday',
-    date: '2026-09-04',
+    id: 'ev-2027-apr-07',
+    title: 'telugu new year’s day - holiday',
+    date: '2027-04-07',
     category: 'holiday',
     description: 'festival holiday',
     isWorkingDay: false
   },
   {
-    id: 'ev-sep-14',
-    title: 'vinayakar chathurthi - holiday',
-    date: '2026-09-14',
+    id: 'ev-2027-apr-14',
+    title: "tamil new year’s day / dr. b.r. ambedkar's birthday - holiday",
+    date: '2027-04-14',
     category: 'holiday',
-    description: 'festival holiday',
+    description: 'festival and national observance holiday',
+    isWorkingDay: false
+  },
+  {
+    id: 'ev-2027-apr-19',
+    title: 'mahaveer jayanthi - holiday',
+    date: '2027-04-19',
+    category: 'holiday',
+    description: 'public holiday',
     isWorkingDay: false
   },
 
-  // October 2026
+  // May 2027
   {
-    id: 'ev-oct-02',
-    title: 'gandhi jayanthi - holiday',
-    date: '2026-10-02',
+    id: 'ev-2027-may-01',
+    title: 'may day - holiday',
+    date: '2027-05-01',
     category: 'holiday',
-    description: 'national holiday',
+    description: 'international workers’ day holiday',
     isWorkingDay: false
   },
   {
-    id: 'ev-oct-19',
-    title: 'ayutha pooja - holiday',
-    date: '2026-10-19',
-    category: 'holiday',
-    description: 'navratri festive break',
-    isWorkingDay: false
-  },
-  {
-    id: 'ev-oct-20',
-    title: 'vijaya dasami - holiday',
-    date: '2026-10-20',
-    category: 'holiday',
-    description: 'vijayadashami vacation',
-    isWorkingDay: false
-  },
-
-  // November 2026 (Active Current Month)
-  {
-    id: 'ev-nov-08',
-    title: 'deepavali - holiday',
-    date: '2026-11-08',
-    category: 'holiday',
-    description: 'festival of lights',
-    isWorkingDay: false
-  },
-  {
-    id: 'ev-nov-09',
-    title: 'deepavali holiday',
-    date: '2026-11-09',
-    category: 'holiday',
-    description: 'special university post-diwali holiday',
-    isWorkingDay: false
-  },
-  {
-    id: 'ev-nov-20',
-    title: 'last working day - b.tech ii, iii, iv',
-    date: '2026-11-20',
+    id: 'ev-2027-may-05',
+    title: 'last working day (day order 2)',
+    date: '2027-05-05',
     category: 'milestone',
-    description: 'final attendance calculation cutoff (75% mandatory condonation threshold)',
+    description: 'last instructional day for even semester 2026-27 (b.tech, m.tech int, b.arch, b.des, pg & minor degree)',
     isWorkingDay: true,
     dayOrder: 2
   },
   {
-    id: 'ev-nov-21-24-study',
-    title: 'study holiday / exam prep',
-    date: '2026-11-21',
-    endDate: '2026-11-24',
+    id: 'ev-2027-may-17',
+    title: 'bakrid - holiday',
+    date: '2027-05-17',
     category: 'holiday',
-    description: 'study holidays & preparatory leave for end-semester theory examinations',
-    isWorkingDay: false
-  },
-  {
-    id: 'ev-nov-23-study',
-    title: 'study holiday',
-    date: '2026-11-23',
-    category: 'holiday',
-    description: 'study holidays & preparatory leave for end-semester theory examinations',
-    isWorkingDay: false
-  },
-  {
-    id: 'ev-nov-24-study',
-    title: 'study holiday',
-    date: '2026-11-24',
-    category: 'holiday',
-    description: 'study holidays & preparatory leave for end-semester theory examinations',
+    description: 'festival holiday',
     isWorkingDay: false
   },
 
-  // November 2026 End-Semester Examinations (Official Controller of Examinations Schedule)
+  // June 2027
   {
-    id: 'ev-nov-25-exam',
-    title: 'end sem exam: transforms & bvp (21mab201t)',
-    date: '2026-11-25',
-    category: 'exam',
-    description: 'afternoon session (02:00 pm – 05:00 pm) • slot a',
-    isWorkingDay: true
-  },
-  {
-    id: 'ev-nov-26-exam',
-    title: 'end sem exam: computer organization & arch (21css201t)',
-    date: '2026-11-26',
-    category: 'exam',
-    description: 'afternoon session (02:00 pm – 05:00 pm) • slot c',
-    isWorkingDay: true
-  },
-  {
-    id: 'ev-nov-27-exam',
-    title: 'end sem exam: data structures & algos (21csc201j)',
-    date: '2026-11-27',
-    category: 'exam',
-    description: 'afternoon session (02:00 pm – 05:00 pm) • slot b',
-    isWorkingDay: true
-  },
-  {
-    id: 'ev-nov-30-exam',
-    title: 'end sem exam: operating systems (21csc202j)',
-    date: '2026-11-30',
-    category: 'exam',
-    description: 'afternoon session (02:00 pm – 05:00 pm) • slot f',
-    isWorkingDay: true
+    id: 'ev-2027-jun-15',
+    title: 'muharram - holiday',
+    date: '2027-06-15',
+    category: 'holiday',
+    description: 'public holiday',
+    isWorkingDay: false
   },
 
-  // December 2026
+  // July 2027 (next academic year note from official planner footer)
   {
-    id: 'ev-dec-25',
-    title: 'christmas - holiday',
-    date: '2026-12-25',
-    category: 'holiday',
-    description: 'winter break & christmas vacation',
+    id: 'ev-2027-jul-19',
+    title: 'enrolment day - odd semester 2027-28',
+    date: '2027-07-19',
+    category: 'milestone',
+    description: 'tentative enrolment date for academic year 2027-28 odd semester',
     isWorkingDay: false
   }
 ];
@@ -302,9 +307,17 @@ export function getUpcomingEvents(limit = 5, referenceDateStr?: string, customEx
 }
 
 /**
- * Get Day Order for a date using academic calendar and cycle calculation.
- * Accurately reflects official working days, holidays, weekends, and study holidays.
+ * Get Day Order for a date using the exact scraped Even 2026-27 Academic Planner.
+ * Accurately reflects official working days, holidays, weekends, and pre/post-semester breaks.
  */
+function getIsoDayOfWeek(dateStr: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (match) {
+    return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay();
+  }
+  return new Date(dateStr).getUTCDay();
+}
+
 export function getDayOrderForDate(dateStr: string): { dayOrder: number; isWorkingDay: boolean; holidayName?: string } {
   // Check exact date or date within event range in synced events
   const events = getSyncedAcademicEvents();
@@ -327,28 +340,26 @@ export function getDayOrderForDate(dateStr: string): { dayOrder: number; isWorki
     }
   }
 
-  const d = new Date(dateStr);
-  const dayOfWeek = d.getDay(); // 0 = Sun, 6 = Sat
+  // Exact official Day Order lookup from Academic_Planner_2026_27_EVEN
+  const officialDayOrder = EVEN_2026_27_DAY_ORDERS[dateStr];
+  if (officialDayOrder) {
+    return { dayOrder: officialDayOrder, isWorkingDay: true };
+  }
+
+  const dayOfWeek = getIsoDayOfWeek(dateStr); // 0 = Sun, 6 = Sat
   if (dayOfWeek === 0 || dayOfWeek === 6) {
     return { dayOrder: 0, isWorkingDay: false, holidayName: dayOfWeek === 0 ? 'sunday' : 'saturday' };
   }
 
-  // After the last working day (2026-11-20), regular semester lectures have concluded
-  if (dateStr > '2026-11-20') {
-    return { dayOrder: 0, isWorkingDay: false, holidayName: 'study holiday' };
-  }
-
-  // Before commencement of classes (2026-07-21)
-  if (dateStr < '2026-07-21') {
+  // Before commencement of Even 2026-27 classes (2027-01-07)
+  if (dateStr < EVEN_2026_27_PLANNER_META.commencementDate) {
     return { dayOrder: 0, isWorkingDay: false, holidayName: 'pre-semester break' };
   }
 
-  // Deterministic 5-day cycle based on day of year
-  const start = new Date(d.getFullYear(), 0, 0);
-  const diff = (d.getTime() - start.getTime()) + ((start.getTimezoneOffset() - d.getTimezoneOffset()) * 60 * 1000);
-  const oneDay = 1000 * 60 * 60 * 24;
-  const dayOfYear = Math.floor(diff / oneDay);
+  // After the last working day (2027-05-05), regular semester lectures have concluded
+  if (dateStr > EVEN_2026_27_PLANNER_META.lastWorkingDay) {
+    return { dayOrder: 0, isWorkingDay: false, holidayName: 'post-semester break' };
+  }
 
-  const dayOrder = ((dayOfYear % 5) + 1);
-  return { dayOrder, isWorkingDay: true };
+  return { dayOrder: 0, isWorkingDay: false, holidayName: 'holiday' };
 }
