@@ -56,7 +56,6 @@ export const NotesBentoView: React.FC = () => {
   const lastStudentKeyRef = useRef<string>(
     `${user?.profile?.regNo || ''}|${user?.profile?.semester || ''}`
   );
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'notes' | 'papers' | 'syllabus' | 'strategies'>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Default to 2026 regulation materials when a first-year student (RA26 / sem 1-2) signs in
@@ -76,7 +75,7 @@ export const NotesBentoView: React.FC = () => {
   // Reset pagination when filters change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [searchQuery, selectedSemester, selectedRegulation, selectedCategory]);
+  }, [searchQuery, selectedSemester, selectedRegulation]);
 
   // Currently inspected subject in the File Explorer modal
   const [inspectedSubject, setInspectedSubject] = useState<SubjectCatalogue | null>(null);
@@ -249,8 +248,8 @@ export const NotesBentoView: React.FC = () => {
 
   // 2. Filtered catalogue of all subjects
   const filteredSubjects = useMemo(() => {
-    return searchNotes(searchQuery, selectedSemester, selectedCategory, selectedRegulation);
-  }, [searchQuery, selectedSemester, selectedCategory, selectedRegulation]);
+    return searchNotes(searchQuery, selectedSemester, 'all', selectedRegulation);
+  }, [searchQuery, selectedSemester, selectedRegulation]);
 
   const displayedSubjects = useMemo(() => {
     return filteredSubjects.slice(0, visibleCount);
@@ -361,40 +360,8 @@ export const NotesBentoView: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Row: Category Tabs & Semester Chips (Clean Minimalist Monochrome) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-black/[0.04] dark:border-white/[0.04]">
-        {/* Category switcher */}
-        <div className="overflow-x-auto max-w-full">
-          <GlidingTabGroup
-            activeKey={selectedCategory}
-            role="tablist"
-            ariaLabel="Resource category filter"
-            className="inline-flex items-center space-x-1 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06]"
-            pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
-          >
-            {[
-              { id: 'all', label: 'all resources' },
-              { id: 'notes', label: 'notes & ppts' },
-              { id: 'papers', label: 'past papers' },
-              { id: 'syllabus', label: 'syllabus' },
-              { id: 'strategies', label: 'strategies' }
-            ].map((cat) => (
-              <GlidingTabItem key={cat.id} tabKey={cat.id}>
-                <SpringPress
-                  onClick={() => setSelectedCategory(cat.id as any)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium lowercase whitespace-nowrap transition-colors cursor-pointer ${
-                    selectedCategory === cat.id
-                      ? 'text-[#111111] dark:text-[#FAFAFA] font-bold'
-                      : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA]'
-                  }`}
-                >
-                  <span>{cat.label}</span>
-                </SpringPress>
-              </GlidingTabItem>
-            ))}
-          </GlidingTabGroup>
-        </div>
-
+      {/* Filter Row: Regulation + Semester Chips (Clean Minimalist Monochrome) */}
+      <div className="flex flex-wrap items-center justify-start gap-3 pt-1 border-t border-black/[0.04] dark:border-white/[0.04]">
         {/* Regulation + Semester Chips */}
         <div className="flex flex-wrap items-center gap-2 max-w-full">
           <div className="overflow-x-auto max-w-full">

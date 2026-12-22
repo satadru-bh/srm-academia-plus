@@ -11,6 +11,7 @@ import {
   CalendarDays,
   CalendarRange,
   Calendar,
+  User,
   RefreshCw,
   Check,
   Ellipsis,
@@ -82,7 +83,7 @@ const itemVariants: Variants = {
 };
 
 export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActiveTab }) => {
-  const { theme, cycleTheme, isSyncing, refreshData } = useSession();
+  const { theme, cycleTheme, isSyncing, refreshData, setIsAccountManagerOpen } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [justSynced, setJustSynced] = useState(false);
   const prevSyncingRef = useRef(isSyncing);
@@ -113,7 +114,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     offset: 14,
     margin: 16,
     estimatedWidth: 320,
-    estimatedHeight: 340,
+    estimatedHeight: 400,
   });
 
   // Responsive mobile viewport listener
@@ -242,6 +243,31 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
             </motion.button>
           );
         })}
+      </div>
+
+      <div className="mt-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+        <motion.button
+          variants={itemVariants}
+          whileTap={{ scale: 0.985 }}
+          transition={{ duration: 0.14, ease: LUXURY_EASE }}
+          onClick={() => {
+            setIsMenuOpen(false);
+            setIsAccountManagerOpen(true);
+          }}
+          className="w-full flex items-center space-x-3 p-2.5 rounded-2xl text-left transition-colors cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 text-[#111111] dark:text-[#FAFAFA]"
+        >
+          <div className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-[#71717A] dark:text-[#A1A1AA]">
+            <User className="w-[17px] h-[17px]" strokeWidth={1.65} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-bold lowercase">
+              account manager
+            </div>
+            <div className="text-[10px] truncate text-[#71717A] dark:text-[#A1A1AA]">
+              switch saved accounts or sign out
+            </div>
+          </div>
+        </motion.button>
       </div>
     </>
   );
