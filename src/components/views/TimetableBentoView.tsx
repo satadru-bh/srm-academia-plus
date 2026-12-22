@@ -208,16 +208,8 @@ export const TimetableBentoView: React.FC = () => {
           </p>
         </div>
 
-        {/* Controls: Automatic Batch Indicator & View Mode */}
+        {/* Controls: View Mode */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Automatic Allocated Batch Badge */}
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/[0.06] dark:border-white/[0.06] text-xs font-medium lowercase">
-            <span className="font-bold text-[#111111] dark:text-[#FAFAFA]">combo batch {activeBatch}</span>
-            <span className="text-[#71717A] dark:text-[#A1A1AA]">
-              ({activeBatch === 2 ? 'afternoon theory' : 'morning theory'})
-            </span>
-          </div>
-
           {/* View mode switcher with gliding pill */}
           <GlidingTabGroup
             activeKey={viewMode}

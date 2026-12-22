@@ -19,8 +19,8 @@ describe('Notes Query Engine', () => {
     expect(subjects.length).toBeGreaterThan(850);
     expect(stats.totalSubjects).toBe(subjects.length);
     expect(stats.reg26Subjects).toBe(55);
-    expect(stats.totalFiles).toBe(3402);
-    expect(stats.uniqueFiles).toBe(3014);
+    expect(stats.totalFiles).toBe(5461);
+    expect(stats.uniqueFiles).toBe(4760);
     expect(subjects.some((s) => s.name.toLowerCase().includes('transforms'))).toBe(true);
 
     // Core Sem 3 courses must retain full restored PYQ archives
@@ -36,7 +36,7 @@ describe('Notes Query Engine', () => {
     expect(reg26.length).toBe(55);
 
     const featured = reg26.filter((s) => s.counts.notes > 0 || s.counts.papers > 0);
-    expect(featured.length).toBe(17);
+    expect(featured.length).toBe(21);
 
     const beee = findNotesForCourse('26EEE1001T', 'Basic Electrical and Electronics Engineering');
     expect(beee?.regulation).toBe('2026');

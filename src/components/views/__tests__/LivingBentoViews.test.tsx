@@ -145,8 +145,8 @@ describe('Living Overview, Attendance, Timetable & Marks Bento Views Suite', () 
       expect(html).toContain('grid layout');
       expect(html).toContain('day cards');
 
-      // Combo batch badge
-      expect(html).toContain('combo batch');
+      // Combo batch badge removed
+      expect(html).not.toContain('combo batch');
 
       // Timetable grid layout with day orders
       expect(html).toContain('day order');

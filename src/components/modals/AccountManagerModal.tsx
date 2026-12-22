@@ -196,15 +196,13 @@ export const AccountManagerModal: React.FC<AccountManagerModalProps> = ({ isOpen
                       key={acc.netId}
                       className="py-3.5 first:pt-1 flex items-center justify-between gap-4"
                     >
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase truncate">
+                      <div className="min-w-0 flex items-baseline gap-2">
+                        <span className="text-sm font-semibold text-[#111111] dark:text-[#FAFAFA] lowercase truncate">
                           {acc.name}
-                        </div>
-                        <div className="text-xs text-[#71717A] dark:text-[#A1A1AA] lowercase truncate mt-0.5">
+                        </span>
+                        <span className="text-xs font-normal text-[#71717A] dark:text-[#A1A1AA] lowercase shrink-0">
                           {acc.netId}
-                          {acc.regNo ? ` • ${acc.regNo}` : ''}
-                          {acc.semester ? ` • sem ${acc.semester}` : ''}
-                        </div>
+                        </span>
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0 text-xs lowercase">
