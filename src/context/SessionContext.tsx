@@ -19,21 +19,54 @@ import {
   removeSavedAccount,
 } from '../utils/accountManager';
 
-export type ThemeMode = 'oled' | 'batman' | 'slate' | 'barbie' | 'tropicana' | 'matcha' | 'blue-ice' | 'banana' | 'light';
+export type ThemeMode =
+  | 'oled'
+  | 'batman'
+  | 'slate'
+  | 'espresso'
+  | 'nordic'
+  | 'forest-ink'
+  | 'midnight-plum'
+  | 'barbie'
+  | 'tropicana'
+  | 'matcha'
+  | 'blue-ice'
+  | 'banana'
+  | 'lavender'
+  | 'oat-milk'
+  | 'sage-clay'
+  | 'sakura'
+  | 'light';
 
 export const THEME_LIST: ThemeMode[] = [
   'oled',
   'batman',
   'slate',
+  'espresso',
+  'nordic',
+  'forest-ink',
+  'midnight-plum',
   'barbie',
   'tropicana',
   'matcha',
   'blue-ice',
   'banana',
+  'lavender',
+  'oat-milk',
+  'sage-clay',
+  'sakura',
   'light'
 ];
 
-export const DARK_THEMES: ThemeMode[] = ['oled', 'batman', 'slate'];
+export const DARK_THEMES: ThemeMode[] = [
+  'oled',
+  'batman',
+  'slate',
+  'espresso',
+  'nordic',
+  'forest-ink',
+  'midnight-plum'
+];
 
 export const applyThemeToDOM = (newTheme: ThemeMode) => {
   if (typeof document === 'undefined') return;
@@ -71,11 +104,19 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeInfo> = {
   oled: { id: 'oled', name: 'oled black', desc: 'darkness, imprisoning me', accent: '#FFFFFF', previewBg: '#000000', isDark: true },
   batman: { id: 'batman', name: 'batman', desc: 'i\'m batman', accent: '#71717A', previewBg: '#000000', isDark: true },
   slate: { id: 'slate', name: 'slate dark', desc: 'classic gray dark mode', accent: '#E4E4E7', previewBg: '#121214', isDark: true },
+  espresso: { id: 'espresso', name: 'espresso', desc: 'dark roast & warm crema', accent: '#D4A373', previewBg: '#140F0C', isDark: true },
+  nordic: { id: 'nordic', name: 'nordic night', desc: 'arctic slate & glacier', accent: '#38BDF8', previewBg: '#0D1422', isDark: true },
+  'forest-ink': { id: 'forest-ink', name: 'forest ink', desc: 'deep pine & moss', accent: '#9AC495', previewBg: '#0B130F', isDark: true },
+  'midnight-plum': { id: 'midnight-plum', name: 'midnight plum', desc: 'velvet aubergine & rose', accent: '#E08DA6', previewBg: '#130C16', isDark: true },
   barbie: { id: 'barbie', name: 'barbie', desc: 'i\'m a barbie girl', accent: '#EC4899', previewBg: '#FCE7F3', isDark: false },
   tropicana: { id: 'tropicana', name: 'tropicana', desc: 'light orange theme', accent: '#F97316', previewBg: '#FFEDD5', isDark: false },
   matcha: { id: 'matcha', name: 'matcha', desc: 'not performative at all', accent: '#16A34A', previewBg: '#DCFCE7', isDark: false },
   'blue-ice': { id: 'blue-ice', name: 'blue ice', desc: 'light blue theme', accent: '#0EA5E9', previewBg: '#E0F2FE', isDark: false },
   banana: { id: 'banana', name: 'banana oo-na-na', desc: 'half of  my heart is in banana', accent: '#EAB308', previewBg: '#FEF9C3', isDark: false },
+  lavender: { id: 'lavender', name: 'lavender haze', desc: 'soft lilac daydream', accent: '#7C3AED', previewBg: '#F3E8FF', isDark: false },
+  'oat-milk': { id: 'oat-milk', name: 'oat milk', desc: 'warm cream & caramel', accent: '#B25634', previewBg: '#F2ECE2', isDark: false },
+  'sage-clay': { id: 'sage-clay', name: 'sage & clay', desc: 'eucalyptus & terracotta', accent: '#B05E3E', previewBg: '#E6EBE3', isDark: false },
+  sakura: { id: 'sakura', name: 'sakura paper', desc: 'muted blush & mulberry', accent: '#BE4B6E', previewBg: '#F7ECEF', isDark: false },
   light: { id: 'light', name: 'minimal light', desc: 'apple monochrome daylight', accent: '#111111', previewBg: '#FAFAFA', isDark: false }
 };
 

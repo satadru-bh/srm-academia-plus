@@ -93,7 +93,15 @@ h4,
 .theme-tropicana .bento-card,
 .theme-matcha .bento-card,
 .theme-blue-ice .bento-card,
-.theme-banana .bento-card {
+.theme-banana .bento-card,
+.theme-lavender .bento-card,
+.theme-oat-milk .bento-card,
+.theme-sage-clay .bento-card,
+.theme-sakura .bento-card,
+.theme-espresso .bento-card,
+.theme-nordic .bento-card,
+.theme-forest-ink .bento-card,
+.theme-midnight-plum .bento-card {
   border: 1px solid transparent;
   box-shadow: var(--color-card-shadow);
 }
@@ -102,7 +110,15 @@ h4,
 .theme-tropicana .bento-card:hover,
 .theme-matcha .bento-card:hover,
 .theme-blue-ice .bento-card:hover,
-.theme-banana .bento-card:hover {
+.theme-banana .bento-card:hover,
+.theme-lavender .bento-card:hover,
+.theme-oat-milk .bento-card:hover,
+.theme-sage-clay .bento-card:hover,
+.theme-sakura .bento-card:hover,
+.theme-espresso .bento-card:hover,
+.theme-nordic .bento-card:hover,
+.theme-forest-ink .bento-card:hover,
+.theme-midnight-plum .bento-card:hover {
   border: 1px solid transparent;
   box-shadow: var(--color-card-shadow-hover);
 }
