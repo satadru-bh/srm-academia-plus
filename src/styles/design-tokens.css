@@ -34,9 +34,15 @@
   --card-radius: 24px;
   --period-radius: 12px;
   --dock-radius: 9999px;
+  --inner-radius: 12px;
+  --pill-radius: 9999px;
   --card-border-width: 1px;
   --card-border-color: transparent;
   --card-border-hover-color: transparent;
+  --inner-border-width: 1px;
+  --inner-border-color: transparent;
+  --inner-shadow: none;
+  --color-divider: rgba(0, 0, 0, 0.06);
   --card-hover-translate: 0 -2px;
   --dock-blur: 24px;
   --canvas-pattern: none;
@@ -114,7 +120,7 @@
    Study resource viewers ([data-resource-viewer="true"]) stay unfiltered so PDFs,
    slides, and diagrams always render in their original colors. */
 .theme-batman header,
-.theme-batman .bento-card:not([data-resource-viewer="true"]),
+.theme-batman .bento-card:not([data-resource-viewer="true"]):not([data-theme-menu="true"]),
 .theme-batman .glass-dock,
 .theme-batman [data-selected="true"],
 .theme-batman .dock-item-selected,
@@ -928,42 +934,48 @@
    GROUP 3 — Editorial, Outlined & Brutalist Themes
    ========================================================================= */
 
-/* 17. Editorial Brutalist: Warm Paper, Bold Ink Outlines & Cobalt Accent */
+/* 17. Editorial Brutalist: Warm Paper, Heavy Ink Outlines, Hard Offset Shadows & Cobalt */
 .theme-editorial-brutalist {
   --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  --font-numeral: var(--font-sans);
-  --color-canvas: #F4F1EA;
+  --font-numeral: "Space Grotesk", var(--font-sans);
+  --color-canvas: #F2ECE0;
   --color-bento-card: #FFFFFF;
-  --color-bento-sub: #EAE5D9;
-  --color-border: #0F0F0F;
+  --color-bento-sub: #E6DFCE;
+  --color-border: #0A0A0A;
   --color-border-hover: #2563EB;
-  --color-text-primary: #0F0F0F;
-  --color-text-secondary: #404040;
-  --color-text-tertiary: #666666;
+  --color-divider: #0A0A0A;
+  --color-text-primary: #0A0A0A;
+  --color-text-secondary: #383838;
+  --color-text-tertiary: #5E5E5E;
   --color-dock-bg: #FFFFFF;
-  --color-dock-border: #0F0F0F;
+  --color-dock-border: #0A0A0A;
 
   --color-accent: #2563EB;
   --color-accent-text: #FFFFFF;
-  --color-accent-sub: rgba(255, 255, 255, 0.22);
+  --color-accent-sub: rgba(255, 255, 255, 0.24);
   --color-selection-bg: #2563EB;
   --color-selection-text: #FFFFFF;
 
   --color-emerald: #15803D;
   --color-amber: #B45309;
-  --color-rose: #BE123C;
+  --color-rose: #DC2626;
 
   --card-radius: 6px;
   --period-radius: 4px;
-  --dock-radius: 10px;
+  --dock-radius: 8px;
+  --inner-radius: 4px;
+  --pill-radius: 4px;
   --card-border-width: 2px;
-  --card-border-color: #0F0F0F;
-  --card-border-hover-color: #0F0F0F;
+  --card-border-color: #0A0A0A;
+  --card-border-hover-color: #0A0A0A;
+  --inner-border-width: 1.5px;
+  --inner-border-color: #0A0A0A;
+  --inner-shadow: 2px 2px 0 0 #0A0A0A;
   --card-hover-translate: -2px -2px;
   --dock-blur: 0px;
-  --color-card-shadow: 4px 4px 0 0 #0F0F0F;
-  --color-card-shadow-hover: 6px 6px 0 0 #0F0F0F;
-  --dock-shadow: 4px 4px 0 0 #0F0F0F;
+  --color-card-shadow: 5px 5px 0 0 #0A0A0A;
+  --color-card-shadow-hover: 7px 7px 0 0 #0A0A0A;
+  --dock-shadow: 5px 5px 0 0 #0A0A0A;
 }
 
 .theme-editorial-brutalist .bento-card,
@@ -978,7 +990,7 @@
   background-color: var(--color-bento-sub) !important;
 }
 .theme-editorial-brutalist .bg-black\/10 {
-  background-color: rgba(15, 15, 15, 0.14) !important;
+  background-color: rgba(10, 10, 10, 0.14) !important;
 }
 .theme-editorial-brutalist .glass-dock {
   background-color: var(--color-dock-bg) !important;
@@ -994,26 +1006,29 @@
   color: var(--color-text-tertiary);
 }
 .theme-editorial-brutalist header {
-  border-bottom: 2px solid #0F0F0F !important;
+  background-color: #FFFFFF !important;
+  border-bottom: 2.5px solid #0A0A0A !important;
 }
 
-/* 18. Swiss Grid: Flat Poster Hairlines & International Orange */
+/* 18. Swiss Grid: Stark Gallery White/Gray, Razor 0px Corners & International Orange */
 .theme-swiss-grid {
   --font-display: "Space Grotesk", "Inter", sans-serif;
-  --color-canvas: #F6F5F0;
+  --font-numeral: "Space Grotesk", var(--font-sans);
+  --color-canvas: #E8E8E4;
   --color-bento-card: #FFFFFF;
-  --color-bento-sub: #EDECE6;
-  --color-border: #111111;
+  --color-bento-sub: #DCDCD6;
+  --color-border: #0A0A0A;
   --color-border-hover: #D93200;
-  --color-text-primary: #111111;
-  --color-text-secondary: #525252;
-  --color-text-tertiary: #737373;
+  --color-divider: #0A0A0A;
+  --color-text-primary: #0A0A0A;
+  --color-text-secondary: #404040;
+  --color-text-tertiary: #666666;
   --color-dock-bg: #FFFFFF;
-  --color-dock-border: #111111;
+  --color-dock-border: #0A0A0A;
 
   --color-accent: #D93200;
   --color-accent-text: #FFFFFF;
-  --color-accent-sub: rgba(255, 255, 255, 0.22);
+  --color-accent-sub: rgba(255, 255, 255, 0.24);
   --color-selection-bg: #D93200;
   --color-selection-text: #FFFFFF;
 
@@ -1021,12 +1036,17 @@
   --color-amber: #B45309;
   --color-rose: #D93200;
 
-  --card-radius: 2px;
-  --period-radius: 2px;
-  --dock-radius: 4px;
-  --card-border-width: 1.5px;
-  --card-border-color: #111111;
+  --card-radius: 0px;
+  --period-radius: 0px;
+  --dock-radius: 0px;
+  --inner-radius: 0px;
+  --pill-radius: 0px;
+  --card-border-width: 2px;
+  --card-border-color: #0A0A0A;
   --card-border-hover-color: #D93200;
+  --inner-border-width: 1px;
+  --inner-border-color: #0A0A0A;
+  --inner-shadow: none;
   --card-hover-translate: 0 0;
   --dock-blur: 0px;
   --color-card-shadow: none;
@@ -1046,7 +1066,7 @@
   background-color: var(--color-bento-sub) !important;
 }
 .theme-swiss-grid .bg-black\/10 {
-  background-color: rgba(17, 17, 17, 0.12) !important;
+  background-color: rgba(10, 10, 10, 0.12) !important;
 }
 .theme-swiss-grid .glass-dock {
   background-color: var(--color-dock-bg) !important;
@@ -1062,28 +1082,31 @@
   color: var(--color-text-tertiary);
 }
 .theme-swiss-grid header {
-  border-bottom: 1.5px solid #111111 !important;
+  background-color: #FFFFFF !important;
+  border-bottom: 2px solid #0A0A0A !important;
 }
 
-/* 19. Dark Zine: Matte Charcoal, Crisp Hairlines & Acid Lime */
+/* 19. Dark Zine: Matte Charcoal, Crisp Hairlines & Acid Lime Punch */
 .theme-dark-zine {
   --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  --color-canvas: #0E0E0E;
-  --color-bento-card: #161616;
-  --color-bento-sub: #222222;
-  --color-border: #3A3A3F;
+  --font-numeral: "Space Grotesk", var(--font-sans);
+  --color-canvas: #0C0C0E;
+  --color-bento-card: #151518;
+  --color-bento-sub: #222227;
+  --color-border: #45454C;
   --color-border-hover: #CCFF00;
+  --color-divider: #35353B;
   --color-text-primary: #F4F4F0;
   --color-text-secondary: #A8A8A0;
   --color-text-tertiary: #73736C;
-  --color-dock-bg: #161616;
-  --color-dock-border: #3A3A3F;
+  --color-dock-bg: #151518;
+  --color-dock-border: #45454C;
 
   --color-accent: #CCFF00;
-  --color-accent-text: #0E0E0E;
-  --color-accent-sub: rgba(14, 14, 14, 0.16);
+  --color-accent-text: #0C0C0E;
+  --color-accent-sub: rgba(12, 12, 14, 0.18);
   --color-selection-bg: #CCFF00;
-  --color-selection-text: #0E0E0E;
+  --color-selection-text: #0C0C0E;
 
   --color-emerald: #6EE7B7;
   --color-amber: #FACC15;
@@ -1092,9 +1115,14 @@
   --card-radius: 6px;
   --period-radius: 4px;
   --dock-radius: 8px;
+  --inner-radius: 4px;
+  --pill-radius: 4px;
   --card-border-width: 1.5px;
-  --card-border-color: #3A3A3F;
+  --card-border-color: #45454C;
   --card-border-hover-color: #CCFF00;
+  --inner-border-width: 1px;
+  --inner-border-color: #3A3A40;
+  --inner-shadow: 2px 2px 0 0 #000000;
   --card-hover-translate: -2px -2px;
   --dock-blur: 0px;
   --color-card-shadow: 4px 4px 0 0 #000000;
@@ -1136,21 +1164,24 @@
   color: var(--color-text-tertiary);
 }
 .theme-dark-zine header {
-  border-bottom: 1.5px solid #3A3A3F !important;
+  background-color: #151518 !important;
+  border-bottom: 1.5px solid #45454C !important;
 }
 
-/* 20. Broadsheet: Aged Newsprint, Hairline Rules, Serif Display & Oxblood */
+/* 20. Broadsheet: Aged Newsprint, Heavy Top Masthead Rules, Serif Display & Oxblood */
 .theme-broadsheet {
   --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --color-canvas: #F8F4EC;
-  --color-bento-card: #FCF9F2;
-  --color-bento-sub: #EFE9DC;
-  --color-border: #C8BFB0;
+  --font-numeral: Georgia, "Times New Roman", serif;
+  --color-canvas: #F1E9DA;
+  --color-bento-card: #FAF6EE;
+  --color-bento-sub: #E6DCCA;
+  --color-border: #A89D8A;
   --color-border-hover: #7F1D1D;
+  --color-divider: #C2B7A3;
   --color-text-primary: #1B1917;
-  --color-text-secondary: #57534E;
-  --color-text-tertiary: #78716C;
-  --color-dock-bg: #FCF9F2;
+  --color-text-secondary: #524B42;
+  --color-text-tertiary: #736B60;
+  --color-dock-bg: #FAF6EE;
   --color-dock-border: #1B1917;
 
   --color-accent: #7F1D1D;
@@ -1165,15 +1196,20 @@
 
   --card-radius: 0px;
   --period-radius: 0px;
-  --dock-radius: 4px;
+  --dock-radius: 2px;
+  --inner-radius: 0px;
+  --pill-radius: 0px;
   --card-border-width: 1px;
-  --card-border-color: #C8BFB0;
+  --card-border-color: #A89D8A;
   --card-border-hover-color: #1B1917;
+  --inner-border-width: 1px;
+  --inner-border-color: #C2B7A3;
+  --inner-shadow: none;
   --card-hover-translate: 0 0;
   --dock-blur: 0px;
-  --color-card-shadow: none;
-  --color-card-shadow-hover: none;
-  --dock-shadow: 0 8px 24px -10px rgba(27, 25, 23, 0.22);
+  --color-card-shadow: inset 0 3px 0 0 #1B1917;
+  --color-card-shadow-hover: inset 0 3px 0 0 #7F1D1D;
+  --dock-shadow: 0 10px 26px -12px rgba(27, 25, 23, 0.28);
 }
 
 .theme-broadsheet .bento-card,
@@ -1204,26 +1240,34 @@
   color: var(--color-text-tertiary);
 }
 .theme-broadsheet header {
-  border-bottom: 1px solid #C8BFB0 !important;
+  background-color: #FAF6EE !important;
+  border-top: 3px solid #1B1917 !important;
+  border-bottom: 1.5px solid #1B1917 !important;
+}
+.theme-broadsheet h1,
+.theme-broadsheet h2 {
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 /* =========================================================================
    GROUP 4 — Tactile & Specialty Themes
    ========================================================================= */
 
-/* 21. Blueprint: Engineering Drafting Blue & Crisp Grid */
+/* 21. Blueprint: Deep Cyanotype Drafting Grid & Mono Specs */
 .theme-blueprint {
   --font-numeral: var(--font-mono);
-  --color-canvas: #0A2463;
+  --color-canvas: #09215E;
   --color-bento-card: #0F2E78;
   --color-bento-sub: #163B91;
-  --color-border: rgba(240, 246, 255, 0.28);
-  --color-border-hover: rgba(56, 189, 248, 0.72);
+  --color-border: rgba(219, 234, 254, 0.42);
+  --color-border-hover: rgba(56, 189, 248, 0.88);
+  --color-divider: rgba(219, 234, 254, 0.24);
   --color-text-primary: #F0F6FF;
   --color-text-secondary: #B5CEF5;
   --color-text-tertiary: #87ADE8;
-  --color-dock-bg: rgba(15, 46, 120, 0.94);
-  --color-dock-border: rgba(240, 246, 255, 0.36);
+  --color-dock-bg: rgba(12, 38, 102, 0.96);
+  --color-dock-border: rgba(219, 234, 254, 0.52);
 
   --color-accent: #38BDF8;
   --color-accent-text: #071A47;
@@ -1235,23 +1279,28 @@
   --color-amber: #FCD34D;
   --color-rose: #FDA4AF;
 
-  --card-radius: 4px;
+  --card-radius: 2px;
   --period-radius: 2px;
-  --dock-radius: 8px;
+  --dock-radius: 4px;
+  --inner-radius: 2px;
+  --pill-radius: 2px;
   --card-border-width: 1px;
-  --card-border-color: rgba(240, 246, 255, 0.28);
-  --card-border-hover-color: rgba(56, 189, 248, 0.8);
+  --card-border-color: rgba(219, 234, 254, 0.42);
+  --card-border-hover-color: rgba(56, 189, 248, 0.9);
+  --inner-border-width: 1px;
+  --inner-border-color: rgba(219, 234, 254, 0.28);
+  --inner-shadow: none;
   --card-hover-translate: 0 -1px;
-  --dock-blur: 10px;
+  --dock-blur: 8px;
   --canvas-pattern:
-    linear-gradient(to right, rgba(240, 246, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(240, 246, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to right, rgba(240, 246, 255, 0.11) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(240, 246, 255, 0.11) 1px, transparent 1px);
+    linear-gradient(to right, rgba(219, 234, 254, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(219, 234, 254, 0.11) 1px, transparent 1px),
+    linear-gradient(to right, rgba(219, 234, 254, 0.20) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(219, 234, 254, 0.20) 1px, transparent 1px);
   --canvas-pattern-size: 24px 24px, 24px 24px, 96px 96px, 96px 96px;
   --color-card-shadow: none;
-  --color-card-shadow-hover: 0 0 0 1px rgba(56, 189, 248, 0.35);
-  --dock-shadow: 0 14px 36px -8px rgba(4, 13, 38, 0.65);
+  --color-card-shadow-hover: 0 0 0 1px rgba(56, 189, 248, 0.45);
+  --dock-shadow: 0 14px 36px -8px rgba(4, 13, 38, 0.72);
 }
 
 .theme-blueprint .bento-card,
@@ -1268,10 +1317,10 @@
 .theme-blueprint .dark\:bg-white\/5,
 .theme-blueprint .dark\:bg-white\/\[0\.04\],
 .theme-blueprint .dark\:bg-white\/\[0\.05\] {
-  background-color: rgba(240, 246, 255, 0.09) !important;
+  background-color: rgba(219, 234, 254, 0.10) !important;
 }
 .theme-blueprint .dark\:bg-white\/10 {
-  background-color: rgba(240, 246, 255, 0.16) !important;
+  background-color: rgba(219, 234, 254, 0.18) !important;
 }
 .theme-blueprint .glass-dock {
   background-color: var(--color-dock-bg) !important;
@@ -1287,43 +1336,57 @@
 .theme-blueprint .dark\:text-\[\#52525B\] {
   color: var(--color-text-tertiary);
 }
+.theme-blueprint header {
+  background-color: rgba(9, 33, 94, 0.94) !important;
+  border-bottom: 1px solid rgba(219, 234, 254, 0.42) !important;
+}
 
-/* 22. Graph Paper: Cream Notebook Dot-Grid & Fountain Ink */
+/* 22. Graph Paper: Engineering Pad, Crisp Blue Grid, Red Margin & Highlighter Sub */
 .theme-graph-paper {
-  --color-canvas: #FAF8F2;
+  --color-canvas: #F7F3E6;
   --color-bento-card: #FFFFFF;
-  --color-bento-sub: #F0EDE4;
-  --color-border: #D4CFC3;
+  --color-bento-sub: #FEF3C7;
+  --color-border: #2563EB;
   --color-border-hover: #1D4ED8;
-  --color-text-primary: #1C2434;
-  --color-text-secondary: #4F5D75;
-  --color-text-tertiary: #6C7A92;
-  --color-dock-bg: rgba(255, 255, 255, 0.94);
-  --color-dock-border: #C7C1B2;
+  --color-divider: rgba(37, 99, 235, 0.30);
+  --color-text-primary: #172554;
+  --color-text-secondary: #1E40AF;
+  --color-text-tertiary: #3B82F6;
+  --color-dock-bg: #FFFFFF;
+  --color-dock-border: #2563EB;
 
   --color-accent: #1D4ED8;
   --color-accent-text: #FFFFFF;
   --color-accent-sub: rgba(255, 255, 255, 0.22);
-  --color-selection-bg: #BFDBFE;
-  --color-selection-text: #1C2434;
+  --color-selection-bg: #FEF08A;
+  --color-selection-text: #172554;
 
   --color-emerald: #15803D;
   --color-amber: #B45309;
-  --color-rose: #BE123C;
+  --color-rose: #E11D48;
 
-  --card-radius: 8px;
-  --period-radius: 6px;
-  --dock-radius: 12px;
-  --card-border-width: 1px;
-  --card-border-color: #D4CFC3;
-  --card-border-hover-color: #93A4C3;
+  --card-radius: 4px;
+  --period-radius: 3px;
+  --dock-radius: 6px;
+  --inner-radius: 3px;
+  --pill-radius: 3px;
+  --card-border-width: 1.5px;
+  --card-border-color: #3B82F6;
+  --card-border-hover-color: #1D4ED8;
+  --inner-border-width: 1px;
+  --inner-border-color: rgba(37, 99, 235, 0.42);
+  --inner-shadow: none;
   --card-hover-translate: 0 -1px;
-  --dock-blur: 14px;
-  --canvas-pattern: radial-gradient(rgba(28, 36, 52, 0.14) 1px, transparent 1px);
-  --canvas-pattern-size: 20px 20px;
-  --color-card-shadow: 0 2px 6px -2px rgba(28, 36, 52, 0.06);
-  --color-card-shadow-hover: 0 6px 14px -4px rgba(28, 36, 52, 0.10);
-  --dock-shadow: 0 12px 30px -10px rgba(28, 36, 52, 0.22);
+  --dock-blur: 0px;
+  --canvas-pattern:
+    linear-gradient(to right, rgba(59, 130, 246, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.16) 1px, transparent 1px),
+    linear-gradient(to right, rgba(37, 99, 235, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.24) 1px, transparent 1px);
+  --canvas-pattern-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+  --color-card-shadow: inset 3px 0 0 0 rgba(225, 29, 72, 0.72), 0 2px 6px -2px rgba(23, 37, 84, 0.08);
+  --color-card-shadow-hover: inset 3px 0 0 0 #E11D48, 0 6px 14px -4px rgba(23, 37, 84, 0.14);
+  --dock-shadow: inset 3px 0 0 0 rgba(225, 29, 72, 0.72), 0 10px 28px -10px rgba(23, 37, 84, 0.24);
 }
 
 .theme-graph-paper .bento-card,
@@ -1335,10 +1398,10 @@
 .theme-graph-paper .bg-black\/5,
 .theme-graph-paper .bg-black\/\[0\.04\],
 .theme-graph-paper .bg-black\/\[0\.05\] {
-  background-color: var(--color-bento-sub) !important;
+  background-color: rgba(254, 240, 138, 0.55) !important;
 }
 .theme-graph-paper .bg-black\/10 {
-  background-color: rgba(28, 36, 52, 0.10) !important;
+  background-color: rgba(253, 224, 71, 0.55) !important;
 }
 .theme-graph-paper .glass-dock {
   background-color: var(--color-dock-bg) !important;
@@ -1353,26 +1416,32 @@
 .theme-graph-paper .text-\[\#A1A1AA\] {
   color: var(--color-text-tertiary);
 }
+.theme-graph-paper header {
+  background-color: #FFFFFF !important;
+  border-bottom: 1.5px solid #2563EB !important;
+  box-shadow: inset 0 -2px 0 0 rgba(225, 29, 72, 0.55);
+}
 
-/* 23. Risograph: Deep Indigo Ink & Fluorescent Pink Duotone */
+/* 23. Risograph: Deep Indigo Ink & Fluorescent Pink Duotone Misregistration */
 .theme-risograph {
   --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  --color-canvas: #FAF6EE;
+  --color-canvas: #FAF3E6;
   --color-bento-card: #FFFDF8;
-  --color-bento-sub: #F1E9DC;
-  --color-border: #1E2356;
+  --color-bento-sub: #FCE7F3;
+  --color-border: #1B2056;
   --color-border-hover: #C82274;
-  --color-text-primary: #1E2356;
-  --color-text-secondary: #4A5188;
-  --color-text-tertiary: #666DA3;
+  --color-divider: rgba(27, 32, 86, 0.32);
+  --color-text-primary: #1B2056;
+  --color-text-secondary: #434A85;
+  --color-text-tertiary: #6168A3;
   --color-dock-bg: #FFFDF8;
-  --color-dock-border: #1E2356;
+  --color-dock-border: #1B2056;
 
   --color-accent: #C82274;
   --color-accent-text: #FFFFFF;
-  --color-accent-sub: rgba(255, 255, 255, 0.22);
-  --color-selection-bg: rgba(230, 59, 140, 0.28);
-  --color-selection-text: #1E2356;
+  --color-accent-sub: rgba(255, 255, 255, 0.24);
+  --color-selection-bg: rgba(230, 59, 140, 0.30);
+  --color-selection-text: #1B2056;
 
   --color-emerald: #0F766E;
   --color-amber: #C2410C;
@@ -1381,14 +1450,19 @@
   --card-radius: 10px;
   --period-radius: 6px;
   --dock-radius: 12px;
-  --card-border-width: 1.5px;
-  --card-border-color: #1E2356;
-  --card-border-hover-color: #1E2356;
+  --inner-radius: 6px;
+  --pill-radius: 6px;
+  --card-border-width: 2px;
+  --card-border-color: #1B2056;
+  --card-border-hover-color: #1B2056;
+  --inner-border-width: 1.5px;
+  --inner-border-color: #1B2056;
+  --inner-shadow: 2px 2px 0 0 rgba(230, 59, 140, 0.42);
   --card-hover-translate: -1px -1px;
   --dock-blur: 0px;
-  --color-card-shadow: 3px 3px 0 0 rgba(230, 59, 140, 0.30);
-  --color-card-shadow-hover: 5px 5px 0 0 rgba(230, 59, 140, 0.44);
-  --dock-shadow: 3px 3px 0 0 rgba(230, 59, 140, 0.30);
+  --color-card-shadow: 4px 4px 0 0 rgba(230, 59, 140, 0.44);
+  --color-card-shadow-hover: 6px 6px 0 0 rgba(230, 59, 140, 0.56);
+  --dock-shadow: 4px 4px 0 0 rgba(230, 59, 140, 0.44);
 }
 
 .theme-risograph .bento-card,
@@ -1400,10 +1474,10 @@
 .theme-risograph .bg-black\/5,
 .theme-risograph .bg-black\/\[0\.04\],
 .theme-risograph .bg-black\/\[0\.05\] {
-  background-color: rgba(30, 35, 86, 0.08) !important;
+  background-color: rgba(230, 59, 140, 0.10) !important;
 }
 .theme-risograph .bg-black\/10 {
-  background-color: rgba(200, 34, 116, 0.14) !important;
+  background-color: rgba(200, 34, 116, 0.18) !important;
 }
 .theme-risograph .glass-dock {
   background-color: var(--color-dock-bg) !important;
@@ -1418,20 +1492,25 @@
 .theme-risograph .text-\[\#A1A1AA\] {
   color: var(--color-text-tertiary);
 }
+.theme-risograph header {
+  background-color: #FFFDF8 !important;
+  border-bottom: 2px solid #1B2056 !important;
+}
 
-/* 24. Amber CRT: Warm Phosphor Terminal & Subtle Scanlines */
+/* 24. Amber CRT: Warm Phosphor Tube, Luminous Outlines & Readable Scanlines */
 .theme-amber-crt {
   --font-numeral: var(--font-mono);
-  --color-canvas: #0C0A08;
-  --color-bento-card: #15120E;
-  --color-bento-sub: #211C15;
-  --color-border: rgba(245, 158, 11, 0.34);
-  --color-border-hover: rgba(245, 158, 11, 0.72);
+  --color-canvas: #0B0906;
+  --color-bento-card: #14100B;
+  --color-bento-sub: #211B12;
+  --color-border: rgba(245, 158, 11, 0.48);
+  --color-border-hover: rgba(251, 191, 36, 0.90);
+  --color-divider: rgba(245, 158, 11, 0.28);
   --color-text-primary: #FDE6B8;
   --color-text-secondary: #C8A86C;
   --color-text-tertiary: #967B48;
-  --color-dock-bg: rgba(21, 18, 14, 0.96);
-  --color-dock-border: rgba(245, 158, 11, 0.42);
+  --color-dock-bg: rgba(20, 16, 11, 0.96);
+  --color-dock-border: rgba(245, 158, 11, 0.56);
 
   --color-accent: #F59E0B;
   --color-accent-text: #120D05;
@@ -1443,25 +1522,30 @@
   --color-amber: #F59E0B;
   --color-rose: #FB7185;
 
-  --card-radius: 4px;
+  --card-radius: 2px;
   --period-radius: 2px;
-  --dock-radius: 6px;
+  --dock-radius: 4px;
+  --inner-radius: 2px;
+  --pill-radius: 2px;
   --card-border-width: 1px;
-  --card-border-color: rgba(245, 158, 11, 0.34);
-  --card-border-hover-color: rgba(245, 158, 11, 0.72);
+  --card-border-color: rgba(245, 158, 11, 0.48);
+  --card-border-hover-color: rgba(251, 191, 36, 0.90);
+  --inner-border-width: 1px;
+  --inner-border-color: rgba(245, 158, 11, 0.34);
+  --inner-shadow: inset 0 0 8px rgba(245, 158, 11, 0.08);
   --card-hover-translate: 0 0;
   --dock-blur: 4px;
   --canvas-pattern: repeating-linear-gradient(
     to bottom,
     transparent,
     transparent 3px,
-    rgba(255, 180, 0, 0.028) 3px,
-    rgba(255, 180, 0, 0.028) 4px
+    rgba(255, 180, 0, 0.04) 3px,
+    rgba(255, 180, 0, 0.04) 4px
   );
   --canvas-pattern-size: 100% 4px;
-  --color-card-shadow: inset 0 0 18px rgba(245, 158, 11, 0.03);
-  --color-card-shadow-hover: inset 0 0 22px rgba(245, 158, 11, 0.07);
-  --dock-shadow: 0 0 0 1px rgba(245, 158, 11, 0.14), 0 14px 34px -10px rgba(0, 0, 0, 0.85);
+  --color-card-shadow: inset 0 0 20px rgba(245, 158, 11, 0.05);
+  --color-card-shadow-hover: inset 0 0 26px rgba(245, 158, 11, 0.10);
+  --dock-shadow: 0 0 0 1px rgba(245, 158, 11, 0.20), 0 14px 34px -10px rgba(0, 0, 0, 0.85);
 }
 
 .theme-amber-crt .bento-card,
@@ -1478,10 +1562,10 @@
 .theme-amber-crt .dark\:bg-white\/5,
 .theme-amber-crt .dark\:bg-white\/\[0\.04\],
 .theme-amber-crt .dark\:bg-white\/\[0\.05\] {
-  background-color: rgba(245, 158, 11, 0.08) !important;
+  background-color: rgba(245, 158, 11, 0.10) !important;
 }
 .theme-amber-crt .dark\:bg-white\/10 {
-  background-color: rgba(245, 158, 11, 0.16) !important;
+  background-color: rgba(245, 158, 11, 0.18) !important;
 }
 .theme-amber-crt .glass-dock {
   background-color: var(--color-dock-bg) !important;
@@ -1497,38 +1581,55 @@
 .theme-amber-crt .dark\:text-\[\#52525B\] {
   color: var(--color-text-tertiary);
 }
+.theme-amber-crt header {
+  background-color: rgba(11, 9, 6, 0.96) !important;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.48) !important;
+}
+.theme-amber-crt h1,
+.theme-amber-crt h2,
+.theme-amber-crt .tabular-nums {
+  text-shadow: 0 0 12px rgba(245, 158, 11, 0.22);
+}
 
-/* 25. E-Ink: Matte Paper & Pure Ink Distraction-Free Mode */
+/* 25. E-Ink: Stone-Matte Kindle Paper, True Monochrome & Fine Stipple Grain */
 .theme-e-ink {
-  --color-canvas: #ECEAE4;
-  --color-bento-card: #F3F1EC;
-  --color-bento-sub: #E2DFD7;
-  --color-border: #2A2A2A;
+  --color-canvas: #DCD8CE;
+  --color-bento-card: #EAE6DC;
+  --color-bento-sub: #D6D1C4;
+  --color-border: #1C1C1C;
   --color-border-hover: #000000;
-  --color-text-primary: #181818;
-  --color-text-secondary: #4A4A4A;
-  --color-text-tertiary: #6B6B6B;
-  --color-dock-bg: #F3F1EC;
-  --color-dock-border: #2A2A2A;
+  --color-divider: rgba(28, 28, 28, 0.35);
+  --color-text-primary: #141414;
+  --color-text-secondary: #424242;
+  --color-text-tertiary: #666666;
+  --color-dock-bg: #EAE6DC;
+  --color-dock-border: #1C1C1C;
 
   --color-accent: #181818;
-  --color-accent-text: #F3F1EC;
-  --color-accent-sub: rgba(243, 241, 236, 0.18);
+  --color-accent-text: #EAE6DC;
+  --color-accent-sub: rgba(234, 230, 220, 0.18);
   --color-selection-bg: #181818;
-  --color-selection-text: #F3F1EC;
+  --color-selection-text: #EAE6DC;
 
   --color-emerald: #181818;
-  --color-amber: #4A4A4A;
-  --color-rose: #2A2A2A;
+  --color-amber: #424242;
+  --color-rose: #262626;
 
-  --card-radius: 4px;
-  --period-radius: 4px;
-  --dock-radius: 6px;
+  --card-radius: 3px;
+  --period-radius: 2px;
+  --dock-radius: 4px;
+  --inner-radius: 2px;
+  --pill-radius: 2px;
   --card-border-width: 1.5px;
-  --card-border-color: #2A2A2A;
+  --card-border-color: #1C1C1C;
   --card-border-hover-color: #000000;
+  --inner-border-width: 1px;
+  --inner-border-color: #2E2E2E;
+  --inner-shadow: none;
   --card-hover-translate: 0 0;
   --dock-blur: 0px;
+  --canvas-pattern: radial-gradient(rgba(20, 20, 20, 0.08) 0.75px, transparent 0.75px);
+  --canvas-pattern-size: 5px 5px;
   --color-card-shadow: none;
   --color-card-shadow-hover: none;
   --dock-shadow: none;
@@ -1546,7 +1647,7 @@
   background-color: var(--color-bento-sub) !important;
 }
 .theme-e-ink .bg-black\/10 {
-  background-color: rgba(24, 24, 24, 0.12) !important;
+  background-color: rgba(20, 20, 20, 0.14) !important;
 }
 .theme-e-ink .glass-dock {
   background-color: var(--color-dock-bg) !important;
@@ -1562,7 +1663,22 @@
   color: var(--color-text-tertiary);
 }
 .theme-e-ink header {
-  border-bottom: 1.5px solid #2A2A2A !important;
+  background-color: #EAE6DC !important;
+  border-bottom: 1.5px solid #1C1C1C !important;
+}
+/* True e-ink monochrome strictly on leaf/surface containers — never on html/body/#root/main */
+.theme-e-ink header,
+.theme-e-ink .bento-card:not([data-resource-viewer="true"]):not([data-theme-menu="true"]),
+.theme-e-ink .glass-dock,
+.theme-e-ink [data-selected="true"],
+.theme-e-ink .dock-item-selected,
+.theme-e-ink img {
+  filter: grayscale(100%) contrast(106%);
+}
+.theme-e-ink [data-resource-viewer="true"],
+.theme-e-ink [data-resource-viewer="true"] img,
+.theme-e-ink [data-resource-viewer="true"] iframe {
+  filter: none;
 }
 
 /* =========================================================================

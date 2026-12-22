@@ -193,7 +193,7 @@ export const CalendarBentoView: React.FC = () => {
           activeKey={selectedCategory}
           role="tablist"
           ariaLabel="Calendar category filter"
-          className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06]"
+          className="calendar-filter-bar flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#131316] border border-black/[0.06] dark:border-white/[0.06]"
           pillClassName="rounded-xl bg-black/10 dark:bg-white/10"
         >
           {(['all', 'exam', 'holiday', 'milestone', 'cultural'] as const).map(cat => (
@@ -312,7 +312,7 @@ export const CalendarBentoView: React.FC = () => {
                 const hasMilestone = hasEvents.some(e => e.category === 'milestone');
 
                 const cellSurfaceClass = isSelected
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-md font-bold border border-transparent'
+                  ? 'calendar-day-selected bg-black text-white dark:bg-white dark:text-black shadow-md font-bold border border-transparent'
                   : hasExam
                   ? 'calendar-cell-exam border'
                   : hasHolidayEvent
@@ -323,7 +323,7 @@ export const CalendarBentoView: React.FC = () => {
                   ? 'calendar-cell-milestone border'
                   : !dayOrderInfo.isWorkingDay
                   ? 'calendar-cell-off border'
-                  : 'bg-black/[0.02] dark:bg-white/[0.02] hover:bg-black/5 dark:hover:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]';
+                  : 'calendar-cell-work bg-black/[0.02] dark:bg-white/[0.02] hover:bg-black/5 dark:hover:bg-white/5 border border-black/[0.04] dark:border-white/[0.04]';
 
                 const offLabelClass = isSelected
                   ? 'text-white/70 dark:text-black/70'
@@ -343,7 +343,7 @@ export const CalendarBentoView: React.FC = () => {
                     whileTap={{ scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                     onClick={() => setSelectedDate(dateStr)}
-                    className={`h-14 sm:h-16 p-1 sm:p-1.5 rounded-2xl flex flex-col justify-between items-center transition-all cursor-pointer ${cellSurfaceClass}`}
+                    className={`calendar-day-cell h-14 sm:h-16 p-1 sm:p-1.5 rounded-2xl flex flex-col justify-between items-center transition-all cursor-pointer ${cellSurfaceClass}`}
                   >
                     <span className="text-xs tabular-nums leading-none">
                       {dayNum}
@@ -351,7 +351,7 @@ export const CalendarBentoView: React.FC = () => {
 
                     <div className="flex flex-col items-center space-y-0.5">
                       {dayOrderInfo.isWorkingDay && dayOrderInfo.dayOrder > 0 ? (
-                        <span className={`text-[9px] px-1 rounded ${
+                        <span className={`calendar-do-chip text-[9px] px-1 rounded ${
                           isSelected 
                             ? 'bg-white/20 dark:bg-black/20 text-white dark:text-black font-semibold' 
                             : hasMilestone

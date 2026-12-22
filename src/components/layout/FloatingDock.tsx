@@ -330,6 +330,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
             <motion.div
               ref={themePopoverRef}
               role="menu"
+              data-theme-menu="true"
               aria-label="theme selector"
               variants={mobilePopoverVariants}
               initial="hidden"
@@ -530,6 +531,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
                   <motion.div
                     ref={themePopoverRef}
                     role="menu"
+                    data-theme-menu="true"
                     aria-label="theme selector"
                     variants={popoverVariants}
                     initial="hidden"

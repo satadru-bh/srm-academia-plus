@@ -107,6 +107,9 @@ export const applyThemeToDOM = (newTheme: ThemeMode) => {
     root.classList.remove('dark');
   }
   root.classList.add(`theme-${newTheme}`);
+  if (THEME_DETAILS[newTheme]) {
+    root.setAttribute?.('data-theme-group', THEME_DETAILS[newTheme].group);
+  }
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme && THEME_DETAILS[newTheme]) {

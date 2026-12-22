@@ -49,13 +49,19 @@ const STRUCTURAL_TOKENS = [
   '--card-radius',
   '--period-radius',
   '--dock-radius',
+  '--inner-radius',
+  '--pill-radius',
   '--card-border-width',
   '--card-border-color',
   '--card-border-hover-color',
+  '--inner-border-width',
+  '--inner-border-color',
+  '--inner-shadow',
   '--card-hover-translate',
   '--dock-blur',
   '--canvas-pattern',
   '--canvas-pattern-size',
+  '--color-divider',
 ] as const;
 
 function parseHex(hex: string): [number, number, number] {
@@ -152,6 +158,11 @@ describe('All 4 theme groups', () => {
     expect(globalsCss).toContain('var(--card-border-width)');
     expect(globalsCss).toContain('var(--card-border-color)');
     expect(globalsCss).toContain('var(--canvas-pattern)');
+    expect(globalsCss).toContain('data-theme-group="editorial"');
+    expect(globalsCss).toContain('data-theme-group="tactile"');
+    expect(globalsCss).toContain('data-tab-pill-glide="true"');
+    expect(globalsCss).toContain('.calendar-day-cell');
+    expect(globalsCss).toContain('.calendar-day-selected');
     expect(globalsCss).toContain('font-family: var(--font-display)');
   });
 
@@ -199,8 +210,12 @@ describe('All 4 theme groups', () => {
     }
 
     expect(readToken(extractThemeBlock(css, 'blueprint')!, '--canvas-pattern')).toContain('linear-gradient');
-    expect(readToken(extractThemeBlock(css, 'graph-paper')!, '--canvas-pattern')).toContain('radial-gradient');
+    expect(readToken(extractThemeBlock(css, 'graph-paper')!, '--canvas-pattern')).toContain('linear-gradient');
+    expect(readToken(extractThemeBlock(css, 'swiss-grid')!, '--card-radius')).toBe('0px');
+    expect(readToken(extractThemeBlock(css, 'swiss-grid')!, '--inner-radius')).toBe('0px');
     expect(readToken(extractThemeBlock(css, 'amber-crt')!, '--canvas-pattern')).toContain('repeating-linear-gradient');
+    expect(css).toContain('.theme-e-ink .bento-card:not([data-resource-viewer="true"])');
+    expect(css).toContain('grayscale(100%)');
   });
 
   it('includes surface overrides in design-tokens.css for all Group 1-4 themes', () => {
@@ -222,14 +237,18 @@ describe('All 4 theme groups', () => {
     }
   });
 
-  it('toggles .dark and .theme-<id> classes accurately via applyThemeToDOM', () => {
+  it('toggles .dark, data-theme-group, and .theme-<id> classes accurately via applyThemeToDOM', () => {
     const classes = new Set<string>();
+    const attrs: Record<string, string> = {};
     const metaAttrs: Record<string, string> = {};
     (globalThis as { document?: unknown }).document = {
       documentElement: {
         classList: {
           add: (c: string) => classes.add(c),
           remove: (c: string) => classes.delete(c),
+        },
+        setAttribute: (k: string, v: string) => {
+          attrs[k] = v;
         },
       },
       querySelector: (sel: string) => {
@@ -247,17 +266,20 @@ describe('All 4 theme groups', () => {
     applyThemeToDOM('espresso');
     expect(classes.has('dark')).toBe(true);
     expect(classes.has('theme-espresso')).toBe(true);
+    expect(attrs['data-theme-group']).toBe('dark');
     expect(metaAttrs.content).toBe(THEME_DETAILS['espresso'].previewBg);
 
     applyThemeToDOM('editorial-brutalist');
     expect(classes.has('dark')).toBe(false);
     expect(classes.has('theme-espresso')).toBe(false);
     expect(classes.has('theme-editorial-brutalist')).toBe(true);
+    expect(attrs['data-theme-group']).toBe('editorial');
     expect(metaAttrs.content).toBe(THEME_DETAILS['editorial-brutalist'].previewBg);
 
     applyThemeToDOM('blueprint');
     expect(classes.has('dark')).toBe(true);
     expect(classes.has('theme-blueprint')).toBe(true);
+    expect(attrs['data-theme-group']).toBe('tactile');
     expect(metaAttrs.content).toBe(THEME_DETAILS['blueprint'].previewBg);
   });
 

@@ -649,6 +649,236 @@ html.theme-transitioning .glass-dock {
   border-style: solid;
 }
 
+/* =========================================================================
+   Inner Component Craftsmanship for Editorial & Tactile Themes
+   Ensures floating dock internals, gliding pills, calendar day cells,
+   timetable blocks, inputs, keycaps, progress bars, dividers, and CTAs
+   match the outer card geometry, outlines, and shadow physics.
+   ========================================================================= */
+
+/* Floating Dock inner pill, tabs, dividers & quick controls */
+html[data-theme-group="editorial"] .glass-dock [data-tab-pill-glide="true"],
+html[data-theme-group="tactile"] .glass-dock [data-tab-pill-glide="true"] {
+  background-color: var(--color-accent) !important;
+  border: var(--inner-border-width) solid var(--card-border-color) !important;
+  border-radius: var(--inner-radius) !important;
+  box-shadow: var(--inner-shadow) !important;
+}
+
+html[data-theme-group="editorial"] .glass-dock [role="tab"],
+html[data-theme-group="tactile"] .glass-dock [role="tab"],
+html[data-theme-group="editorial"] .glass-dock .w-8.h-8,
+html[data-theme-group="tactile"] .glass-dock .w-8.h-8 {
+  border-radius: var(--inner-radius) !important;
+}
+
+html[data-theme-group="editorial"] .glass-dock [role="tab"][aria-selected="true"],
+html[data-theme-group="tactile"] .glass-dock [role="tab"][aria-selected="true"],
+html[data-theme-group="editorial"] .glass-dock [role="tab"][aria-selected="true"] > span,
+html[data-theme-group="tactile"] .glass-dock [role="tab"][aria-selected="true"] > span {
+  color: var(--color-accent-text) !important;
+}
+
+html[data-theme-group="editorial"] .glass-dock .h-4.w-px,
+html[data-theme-group="tactile"] .glass-dock .h-4.w-px {
+  background-color: var(--color-divider) !important;
+}
+
+html[data-theme-group="editorial"] .glass-dock .w-8.h-8:hover,
+html[data-theme-group="tactile"] .glass-dock .w-8.h-8:hover,
+html[data-theme-group="editorial"] .glass-dock .w-8.h-8[aria-expanded="true"],
+html[data-theme-group="tactile"] .glass-dock .w-8.h-8[aria-expanded="true"] {
+  background-color: var(--color-bento-sub) !important;
+  box-shadow: inset 0 0 0 var(--inner-border-width) var(--inner-border-color);
+}
+
+/* Generic GlidingTabGroup pills (calendar/timetable/notes/faculty filter bars) */
+html[data-theme-group="editorial"] [data-tab-pill-glide="true"],
+html[data-theme-group="tactile"] [data-tab-pill-glide="true"] {
+  background-color: var(--color-bento-sub) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+  border-radius: var(--pill-radius) !important;
+  box-shadow: var(--inner-shadow) !important;
+}
+
+/* Calendar filter bar, day cells, today highlight, hatches & legend swatches */
+html[data-theme-group="editorial"] .calendar-filter-bar,
+html[data-theme-group="tactile"] .calendar-filter-bar {
+  background-color: var(--color-bento-card) !important;
+  border: var(--card-border-width) solid var(--card-border-color) !important;
+  border-radius: var(--inner-radius) !important;
+  box-shadow: var(--inner-shadow) !important;
+}
+
+html[data-theme-group="editorial"] .calendar-day-cell,
+html[data-theme-group="tactile"] .calendar-day-cell {
+  border-radius: var(--inner-radius) !important;
+  border-width: var(--inner-border-width) !important;
+  border-style: solid !important;
+}
+
+html[data-theme-group="editorial"] .calendar-cell-work,
+html[data-theme-group="tactile"] .calendar-cell-work {
+  background-color: var(--color-bento-sub) !important;
+  border-color: var(--inner-border-color) !important;
+  color: var(--color-text-primary);
+}
+
+html[data-theme-group="editorial"] .calendar-cell-work:hover,
+html[data-theme-group="tactile"] .calendar-cell-work:hover {
+  border-color: var(--card-border-hover-color) !important;
+}
+
+html[data-theme-group="editorial"] .calendar-day-selected,
+html[data-theme-group="tactile"] .calendar-day-selected {
+  background-color: var(--color-accent) !important;
+  color: var(--color-accent-text) !important;
+  border: var(--card-border-width) solid var(--card-border-color) !important;
+  box-shadow: var(--inner-shadow) !important;
+}
+
+html[data-theme-group="editorial"] .calendar-day-selected .calendar-do-chip,
+html[data-theme-group="tactile"] .calendar-day-selected .calendar-do-chip {
+  background-color: var(--color-accent-sub) !important;
+  color: var(--color-accent-text) !important;
+  border-radius: var(--pill-radius) !important;
+}
+
+html[data-theme-group="editorial"] .calendar-cell-off,
+html[data-theme-group="tactile"] .calendar-cell-off {
+  border-color: var(--inner-border-color) !important;
+}
+
+html[data-theme-group="editorial"] .calendar-swatch,
+html[data-theme-group="tactile"] .calendar-swatch {
+  border-radius: var(--pill-radius) !important;
+  border-width: var(--inner-border-width) !important;
+}
+
+/* Timetable day cards, period blocks, free slots & sticky headers */
+html[data-theme-group="editorial"] .timetable-day-card,
+html[data-theme-group="tactile"] .timetable-day-card {
+  background-color: var(--color-bento-card) !important;
+  border: var(--card-border-width) solid var(--card-border-color) !important;
+  border-radius: var(--card-radius) !important;
+  box-shadow: var(--color-card-shadow) !important;
+}
+
+html[data-theme-group="editorial"] .timetable-period-card,
+html[data-theme-group="tactile"] .timetable-period-card {
+  border-radius: var(--period-radius) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+  box-shadow: var(--inner-shadow) !important;
+}
+
+html[data-theme-group="editorial"] .timetable-free-slot,
+html[data-theme-group="tactile"] .timetable-free-slot {
+  border-radius: var(--period-radius) !important;
+  border: var(--inner-border-width) dashed var(--color-divider) !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-theme-group="editorial"] [data-timetable] th,
+html[data-theme-group="editorial"] [data-timetable] td.sticky,
+html[data-theme-group="tactile"] [data-timetable] th,
+html[data-theme-group="tactile"] [data-timetable] td.sticky {
+  background-color: var(--color-bento-card) !important;
+  border-color: var(--color-divider) !important;
+}
+
+/* Header search bar, scroll progress bar & keyboard keycaps */
+html[data-theme-group="editorial"] header button,
+html[data-theme-group="tactile"] header button {
+  background-color: var(--color-bento-card) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+  border-radius: var(--inner-radius) !important;
+  box-shadow: var(--inner-shadow) !important;
+  color: var(--color-text-secondary) !important;
+}
+
+html[data-theme-group="editorial"] header img,
+html[data-theme-group="tactile"] header img {
+  border-radius: var(--inner-radius) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+}
+
+html[data-theme-group="editorial"] header > div[aria-hidden="true"],
+html[data-theme-group="tactile"] header > div[aria-hidden="true"] {
+  opacity: 0.9 !important;
+  height: 2.5px !important;
+}
+
+html[data-theme-group="editorial"] kbd,
+html[data-theme-group="tactile"] kbd {
+  background-image: none !important;
+  background-color: var(--color-bento-sub) !important;
+  color: var(--color-text-primary) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+  border-radius: var(--pill-radius) !important;
+  box-shadow: none !important;
+  font-family: var(--font-mono) !important;
+}
+
+/* Inputs, selects, textareas & progress bars */
+html[data-theme-group="editorial"] input,
+html[data-theme-group="editorial"] select,
+html[data-theme-group="editorial"] textarea,
+html[data-theme-group="tactile"] input,
+html[data-theme-group="tactile"] select,
+html[data-theme-group="tactile"] textarea {
+  background-color: var(--color-bento-card) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+  border-radius: var(--inner-radius) !important;
+  color: var(--color-text-primary) !important;
+}
+
+html[data-theme-group="editorial"] [role="progressbar"],
+html[data-theme-group="tactile"] [role="progressbar"],
+html[data-theme-group="editorial"] [role="progressbar"] > div,
+html[data-theme-group="tactile"] [role="progressbar"] > div {
+  border-radius: var(--pill-radius) !important;
+}
+
+html[data-theme-group="editorial"] [role="progressbar"],
+html[data-theme-group="tactile"] [role="progressbar"] {
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+}
+
+/* Inner hairline dividers & primary monochrome CTA buttons */
+html[data-theme-group="editorial"] .border-black\/\[0\.06\],
+html[data-theme-group="editorial"] .border-black\/\[0\.08\],
+html[data-theme-group="editorial"] .border-black\/10,
+html[data-theme-group="editorial"] .dark\:border-white\/\[0\.06\],
+html[data-theme-group="editorial"] .dark\:border-white\/\[0\.08\],
+html[data-theme-group="editorial"] .dark\:border-white\/10,
+html[data-theme-group="tactile"] .border-black\/\[0\.06\],
+html[data-theme-group="tactile"] .border-black\/\[0\.08\],
+html[data-theme-group="tactile"] .border-black\/10,
+html[data-theme-group="tactile"] .dark\:border-white\/\[0\.06\],
+html[data-theme-group="tactile"] .dark\:border-white\/\[0\.08\],
+html[data-theme-group="tactile"] .dark\:border-white\/10 {
+  border-color: var(--color-divider) !important;
+}
+
+html[data-theme-group="editorial"] .bento-card .rounded-xl,
+html[data-theme-group="editorial"] .bento-card .rounded-2xl,
+html[data-theme-group="tactile"] .bento-card .rounded-xl,
+html[data-theme-group="tactile"] .bento-card .rounded-2xl {
+  border-radius: var(--inner-radius) !important;
+}
+
+html[data-theme-group="editorial"] .bg-black.text-white:not(.calendar-day-selected),
+html[data-theme-group="tactile"] .bg-black.text-white:not(.calendar-day-selected),
+html[data-theme-group="editorial"] .dark\:bg-white.dark\:text-black:not(.calendar-day-selected),
+html[data-theme-group="tactile"] .dark\:bg-white.dark\:text-black:not(.calendar-day-selected) {
+  background-color: var(--color-accent) !important;
+  color: var(--color-accent-text) !important;
+  border: var(--inner-border-width) solid var(--card-border-color) !important;
+  border-radius: var(--inner-radius) !important;
+  box-shadow: var(--inner-shadow) !important;
+}
+
 /* Scoped animations & adaptive theme colors for public/day-off-minimal.svg */
 .day-off-svg {
   color: var(--color-text-primary);
