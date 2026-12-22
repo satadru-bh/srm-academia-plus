@@ -15,6 +15,8 @@
 
   body {
     background-color: var(--color-canvas);
+    background-image: var(--canvas-pattern);
+    background-size: var(--canvas-pattern-size);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -38,33 +40,36 @@ h2,
 h3,
 h4,
 .font-display {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 /* Tabular Numerals strictly applied */
 .tabular-nums {
-  font-family: var(--font-sans);
+  font-family: var(--font-numeral, var(--font-sans));
   font-variant-numeric: tabular-nums;
   -webkit-font-feature-settings: "tnum";
   font-feature-settings: "tnum";
 }
 
-/* Floaty Bento Card Styles - Pure clean surfaces without wireframe outlines */
+/* Floaty Bento Card Styles - Driven by structural CSS tokens for seamless soft/editorial/tactile switching */
 .bento-card {
   background-color: var(--color-bento-card);
-  border: 1px solid transparent;
-  border-radius: 24px;
+  border: var(--card-border-width) solid var(--card-border-color);
+  border-radius: var(--card-radius);
   box-shadow: var(--color-card-shadow, 0 10px 28px -6px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02));
   backface-visibility: hidden;
-  transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .bento-card:hover {
     /* Use individual translate property so CSS hover never collides with Framer Motion transform/FLIP */
-    translate: 0 -2px;
+    translate: var(--card-hover-translate);
+    border-color: var(--card-border-hover-color);
     box-shadow: var(--color-card-shadow-hover, 0 16px 36px -8px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.03));
   }
 }
@@ -88,7 +93,7 @@ h4,
               0 20px 42px -10px rgba(0, 0, 0, 0.95);
 }
 
-/* Theme-specific bento-card shadows driven by CSS custom properties */
+/* Theme-specific bento-card shadows & outlines driven by CSS custom properties */
 .theme-barbie .bento-card,
 .theme-tropicana .bento-card,
 .theme-matcha .bento-card,
@@ -101,8 +106,18 @@ h4,
 .theme-espresso .bento-card,
 .theme-nordic .bento-card,
 .theme-forest-ink .bento-card,
-.theme-midnight-plum .bento-card {
-  border: 1px solid transparent;
+.theme-midnight-plum .bento-card,
+.theme-editorial-brutalist .bento-card,
+.theme-swiss-grid .bento-card,
+.theme-dark-zine .bento-card,
+.theme-broadsheet .bento-card,
+.theme-blueprint .bento-card,
+.theme-graph-paper .bento-card,
+.theme-risograph .bento-card,
+.theme-amber-crt .bento-card,
+.theme-e-ink .bento-card {
+  border: var(--card-border-width) solid var(--card-border-color);
+  border-radius: var(--card-radius);
   box-shadow: var(--color-card-shadow);
 }
 
@@ -118,28 +133,38 @@ h4,
 .theme-espresso .bento-card:hover,
 .theme-nordic .bento-card:hover,
 .theme-forest-ink .bento-card:hover,
-.theme-midnight-plum .bento-card:hover {
-  border: 1px solid transparent;
+.theme-midnight-plum .bento-card:hover,
+.theme-editorial-brutalist .bento-card:hover,
+.theme-swiss-grid .bento-card:hover,
+.theme-dark-zine .bento-card:hover,
+.theme-broadsheet .bento-card:hover,
+.theme-blueprint .bento-card:hover,
+.theme-graph-paper .bento-card:hover,
+.theme-risograph .bento-card:hover,
+.theme-amber-crt .bento-card:hover,
+.theme-e-ink .bento-card:hover {
+  border-color: var(--card-border-hover-color);
   box-shadow: var(--color-card-shadow-hover);
 }
 
 :root:not(.dark) .bento-card,
 .theme-light .bento-card {
-  border: 1px solid transparent;
-  box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  border: var(--card-border-width) solid var(--card-border-color);
+  border-radius: var(--card-radius);
+  box-shadow: var(--color-card-shadow);
 }
 
 :root:not(.dark) .bento-card:hover,
 .theme-light .bento-card:hover {
-  border: 1px solid transparent;
-  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+  border-color: var(--card-border-hover-color);
+  box-shadow: var(--color-card-shadow-hover);
 }
 
-/* Timetable period cards & free slots - uniform rounded-xl matching Image 2 */
+/* Timetable period cards & free slots - driven by structural tokens */
 .timetable-period-card,
 .timetable-free-slot {
-  border-radius: 12px !important;
-  border: 1px solid transparent !important;
+  border-radius: var(--period-radius) !important;
+  border: var(--card-border-width) solid var(--card-border-color) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
@@ -151,8 +176,8 @@ h4,
 .theme-batman .timetable-free-slot,
 .theme-slate .timetable-period-card,
 .theme-slate .timetable-free-slot {
-  border-radius: 12px !important;
-  border: 1px solid transparent !important;
+  border-radius: var(--period-radius) !important;
+  border: var(--card-border-width) solid var(--card-border-color) !important;
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
@@ -164,8 +189,8 @@ h4,
 .theme-batman .timetable-free-slot:hover,
 .theme-slate .timetable-period-card:hover,
 .theme-slate .timetable-free-slot:hover {
-  border-radius: 12px !important;
-  border: 1px solid transparent !important;
+  border-radius: var(--period-radius) !important;
+  border: var(--card-border-width) solid var(--card-border-hover-color) !important;
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.65);
 }
 
@@ -185,10 +210,11 @@ h4,
 /* Floating Glass Pill Dock */
 .glass-dock {
   background-color: var(--color-dock-bg);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--color-dock-border);
-  box-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(var(--dock-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--dock-blur)) saturate(180%);
+  border: var(--card-border-width) solid var(--color-dock-border);
+  border-radius: var(--dock-radius) !important;
+  box-shadow: var(--dock-shadow, 0 20px 48px -10px rgba(0, 0, 0, 0.5));
 }
 
 /* 3D Perspective & Motion Utilities */

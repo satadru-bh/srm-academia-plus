@@ -19,6 +19,8 @@ import {
   removeSavedAccount,
 } from '../utils/accountManager';
 
+export type ThemeGroup = 'dark' | 'light' | 'editorial' | 'tactile';
+
 export type ThemeMode =
   | 'oled'
   | 'batman'
@@ -36,7 +38,16 @@ export type ThemeMode =
   | 'oat-milk'
   | 'sage-clay'
   | 'sakura'
-  | 'light';
+  | 'light'
+  | 'editorial-brutalist'
+  | 'swiss-grid'
+  | 'dark-zine'
+  | 'broadsheet'
+  | 'blueprint'
+  | 'graph-paper'
+  | 'risograph'
+  | 'amber-crt'
+  | 'e-ink';
 
 export const THEME_LIST: ThemeMode[] = [
   'oled',
@@ -55,7 +66,16 @@ export const THEME_LIST: ThemeMode[] = [
   'oat-milk',
   'sage-clay',
   'sakura',
-  'light'
+  'light',
+  'editorial-brutalist',
+  'swiss-grid',
+  'dark-zine',
+  'broadsheet',
+  'blueprint',
+  'graph-paper',
+  'risograph',
+  'amber-crt',
+  'e-ink'
 ];
 
 export const DARK_THEMES: ThemeMode[] = [
@@ -65,7 +85,10 @@ export const DARK_THEMES: ThemeMode[] = [
   'espresso',
   'nordic',
   'forest-ink',
-  'midnight-plum'
+  'midnight-plum',
+  'dark-zine',
+  'blueprint',
+  'amber-crt'
 ];
 
 export const applyThemeToDOM = (newTheme: ThemeMode) => {
@@ -98,26 +121,36 @@ export interface ThemeInfo {
   accent: string;
   previewBg: string;
   isDark: boolean;
+  group: ThemeGroup;
 }
 
 export const THEME_DETAILS: Record<ThemeMode, ThemeInfo> = {
-  oled: { id: 'oled', name: 'oled black', desc: 'darkness, imprisoning me', accent: '#FFFFFF', previewBg: '#000000', isDark: true },
-  batman: { id: 'batman', name: 'batman', desc: 'i\'m batman', accent: '#71717A', previewBg: '#000000', isDark: true },
-  slate: { id: 'slate', name: 'slate dark', desc: 'classic gray dark mode', accent: '#E4E4E7', previewBg: '#121214', isDark: true },
-  espresso: { id: 'espresso', name: 'espresso', desc: 'dark roast & warm crema', accent: '#D4A373', previewBg: '#140F0C', isDark: true },
-  nordic: { id: 'nordic', name: 'nordic night', desc: 'arctic slate & glacier', accent: '#38BDF8', previewBg: '#0D1422', isDark: true },
-  'forest-ink': { id: 'forest-ink', name: 'forest ink', desc: 'deep pine & moss', accent: '#9AC495', previewBg: '#0B130F', isDark: true },
-  'midnight-plum': { id: 'midnight-plum', name: 'midnight plum', desc: 'velvet aubergine & rose', accent: '#E08DA6', previewBg: '#130C16', isDark: true },
-  barbie: { id: 'barbie', name: 'barbie', desc: 'i\'m a barbie girl', accent: '#EC4899', previewBg: '#FCE7F3', isDark: false },
-  tropicana: { id: 'tropicana', name: 'tropicana', desc: 'light orange theme', accent: '#F97316', previewBg: '#FFEDD5', isDark: false },
-  matcha: { id: 'matcha', name: 'matcha', desc: 'not performative at all', accent: '#16A34A', previewBg: '#DCFCE7', isDark: false },
-  'blue-ice': { id: 'blue-ice', name: 'blue ice', desc: 'light blue theme', accent: '#0EA5E9', previewBg: '#E0F2FE', isDark: false },
-  banana: { id: 'banana', name: 'banana oo-na-na', desc: 'half of  my heart is in banana', accent: '#EAB308', previewBg: '#FEF9C3', isDark: false },
-  lavender: { id: 'lavender', name: 'lavender haze', desc: 'soft lilac daydream', accent: '#7C3AED', previewBg: '#F3E8FF', isDark: false },
-  'oat-milk': { id: 'oat-milk', name: 'oat milk', desc: 'warm cream & caramel', accent: '#B25634', previewBg: '#F2ECE2', isDark: false },
-  'sage-clay': { id: 'sage-clay', name: 'sage & clay', desc: 'eucalyptus & terracotta', accent: '#B05E3E', previewBg: '#E6EBE3', isDark: false },
-  sakura: { id: 'sakura', name: 'sakura paper', desc: 'muted blush & mulberry', accent: '#BE4B6E', previewBg: '#F7ECEF', isDark: false },
-  light: { id: 'light', name: 'minimal light', desc: 'apple monochrome daylight', accent: '#111111', previewBg: '#FAFAFA', isDark: false }
+  oled: { id: 'oled', name: 'oled black', desc: 'darkness, imprisoning me', accent: '#FFFFFF', previewBg: '#000000', isDark: true, group: 'dark' },
+  batman: { id: 'batman', name: 'batman', desc: 'i\'m batman', accent: '#71717A', previewBg: '#000000', isDark: true, group: 'dark' },
+  slate: { id: 'slate', name: 'slate dark', desc: 'classic gray dark mode', accent: '#E4E4E7', previewBg: '#121214', isDark: true, group: 'dark' },
+  espresso: { id: 'espresso', name: 'espresso', desc: 'dark roast & warm crema', accent: '#D4A373', previewBg: '#140F0C', isDark: true, group: 'dark' },
+  nordic: { id: 'nordic', name: 'nordic night', desc: 'arctic slate & glacier', accent: '#38BDF8', previewBg: '#0D1422', isDark: true, group: 'dark' },
+  'forest-ink': { id: 'forest-ink', name: 'forest ink', desc: 'deep pine & moss', accent: '#9AC495', previewBg: '#0B130F', isDark: true, group: 'dark' },
+  'midnight-plum': { id: 'midnight-plum', name: 'midnight plum', desc: 'velvet aubergine & rose', accent: '#E08DA6', previewBg: '#130C16', isDark: true, group: 'dark' },
+  barbie: { id: 'barbie', name: 'barbie', desc: 'i\'m a barbie girl', accent: '#EC4899', previewBg: '#FCE7F3', isDark: false, group: 'light' },
+  tropicana: { id: 'tropicana', name: 'tropicana', desc: 'light orange theme', accent: '#F97316', previewBg: '#FFEDD5', isDark: false, group: 'light' },
+  matcha: { id: 'matcha', name: 'matcha', desc: 'not performative at all', accent: '#16A34A', previewBg: '#DCFCE7', isDark: false, group: 'light' },
+  'blue-ice': { id: 'blue-ice', name: 'blue ice', desc: 'light blue theme', accent: '#0EA5E9', previewBg: '#E0F2FE', isDark: false, group: 'light' },
+  banana: { id: 'banana', name: 'banana oo-na-na', desc: 'half of  my heart is in banana', accent: '#EAB308', previewBg: '#FEF9C3', isDark: false, group: 'light' },
+  lavender: { id: 'lavender', name: 'lavender haze', desc: 'soft lilac daydream', accent: '#7C3AED', previewBg: '#F3E8FF', isDark: false, group: 'light' },
+  'oat-milk': { id: 'oat-milk', name: 'oat milk', desc: 'warm cream & caramel', accent: '#B25634', previewBg: '#F2ECE2', isDark: false, group: 'light' },
+  'sage-clay': { id: 'sage-clay', name: 'sage & clay', desc: 'eucalyptus & terracotta', accent: '#B05E3E', previewBg: '#E6EBE3', isDark: false, group: 'light' },
+  sakura: { id: 'sakura', name: 'sakura paper', desc: 'muted blush & mulberry', accent: '#BE4B6E', previewBg: '#F7ECEF', isDark: false, group: 'light' },
+  light: { id: 'light', name: 'minimal light', desc: 'apple monochrome daylight', accent: '#111111', previewBg: '#FAFAFA', isDark: false, group: 'light' },
+  'editorial-brutalist': { id: 'editorial-brutalist', name: 'brutalist', desc: 'bold ink outlines & cobalt', accent: '#2563EB', previewBg: '#F4F1EA', isDark: false, group: 'editorial' },
+  'swiss-grid': { id: 'swiss-grid', name: 'swiss grid', desc: 'flat poster rules & orange', accent: '#D93200', previewBg: '#F6F5F0', isDark: false, group: 'editorial' },
+  'dark-zine': { id: 'dark-zine', name: 'dark zine', desc: 'matte charcoal & acid lime', accent: '#CCFF00', previewBg: '#0E0E0E', isDark: true, group: 'editorial' },
+  broadsheet: { id: 'broadsheet', name: 'broadsheet', desc: 'newsprint rules & oxblood', accent: '#7F1D1D', previewBg: '#F8F4EC', isDark: false, group: 'editorial' },
+  blueprint: { id: 'blueprint', name: 'blueprint', desc: 'drafting blue & grid lines', accent: '#38BDF8', previewBg: '#0A2463', isDark: true, group: 'tactile' },
+  'graph-paper': { id: 'graph-paper', name: 'graph paper', desc: 'dot grid & fountain ink', accent: '#1D4ED8', previewBg: '#FAF8F2', isDark: false, group: 'tactile' },
+  risograph: { id: 'risograph', name: 'risograph', desc: 'indigo ink & fluorescent pink', accent: '#C82274', previewBg: '#FAF6EE', isDark: false, group: 'tactile' },
+  'amber-crt': { id: 'amber-crt', name: 'amber crt', desc: 'warm phosphor & subtle scan', accent: '#F59E0B', previewBg: '#0C0A08', isDark: true, group: 'tactile' },
+  'e-ink': { id: 'e-ink', name: 'e-ink', desc: 'matte paper & pure ink', accent: '#181818', previewBg: '#ECEAE4', isDark: false, group: 'tactile' }
 };
 
 export interface CurrentTimeState {

@@ -28,6 +28,20 @@
 
   --color-card-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
   --color-card-shadow-hover: 0 16px 36px -8px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+  --dock-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.35);
+
+  /* Structural Geometry & Surface Tokens (Groups 3 & 4) */
+  --card-radius: 24px;
+  --period-radius: 12px;
+  --dock-radius: 9999px;
+  --card-border-width: 1px;
+  --card-border-color: transparent;
+  --card-border-hover-color: transparent;
+  --card-hover-translate: 0 -2px;
+  --dock-blur: 24px;
+  --canvas-pattern: none;
+  --canvas-pattern-size: auto;
+  --font-numeral: var(--font-sans);
 
   /* Motion & Spotlight Tokens */
   --mouse-x: 50%;
@@ -908,6 +922,647 @@
 }
 .theme-midnight-plum .dark\:text-\[\#52525B\] {
   color: var(--color-text-tertiary);
+}
+
+/* =========================================================================
+   GROUP 3 — Editorial, Outlined & Brutalist Themes
+   ========================================================================= */
+
+/* 17. Editorial Brutalist: Warm Paper, Bold Ink Outlines & Cobalt Accent */
+.theme-editorial-brutalist {
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --font-numeral: var(--font-sans);
+  --color-canvas: #F4F1EA;
+  --color-bento-card: #FFFFFF;
+  --color-bento-sub: #EAE5D9;
+  --color-border: #0F0F0F;
+  --color-border-hover: #2563EB;
+  --color-text-primary: #0F0F0F;
+  --color-text-secondary: #404040;
+  --color-text-tertiary: #666666;
+  --color-dock-bg: #FFFFFF;
+  --color-dock-border: #0F0F0F;
+
+  --color-accent: #2563EB;
+  --color-accent-text: #FFFFFF;
+  --color-accent-sub: rgba(255, 255, 255, 0.22);
+  --color-selection-bg: #2563EB;
+  --color-selection-text: #FFFFFF;
+
+  --color-emerald: #15803D;
+  --color-amber: #B45309;
+  --color-rose: #BE123C;
+
+  --card-radius: 6px;
+  --period-radius: 4px;
+  --dock-radius: 10px;
+  --card-border-width: 2px;
+  --card-border-color: #0F0F0F;
+  --card-border-hover-color: #0F0F0F;
+  --card-hover-translate: -2px -2px;
+  --dock-blur: 0px;
+  --color-card-shadow: 4px 4px 0 0 #0F0F0F;
+  --color-card-shadow-hover: 6px 6px 0 0 #0F0F0F;
+  --dock-shadow: 4px 4px 0 0 #0F0F0F;
+}
+
+.theme-editorial-brutalist .bento-card,
+.theme-editorial-brutalist .bg-white,
+.theme-editorial-brutalist .bg-\[\#FFFFFF\],
+.theme-editorial-brutalist .bg-\[\#ffffff\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-editorial-brutalist .bg-black\/5,
+.theme-editorial-brutalist .bg-black\/\[0\.04\],
+.theme-editorial-brutalist .bg-black\/\[0\.05\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-editorial-brutalist .bg-black\/10 {
+  background-color: rgba(15, 15, 15, 0.14) !important;
+}
+.theme-editorial-brutalist .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-editorial-brutalist .text-\[\#111111\] {
+  color: var(--color-text-primary);
+}
+.theme-editorial-brutalist .text-\[\#71717A\] {
+  color: var(--color-text-secondary);
+}
+.theme-editorial-brutalist .text-\[\#A1A1AA\] {
+  color: var(--color-text-tertiary);
+}
+.theme-editorial-brutalist header {
+  border-bottom: 2px solid #0F0F0F !important;
+}
+
+/* 18. Swiss Grid: Flat Poster Hairlines & International Orange */
+.theme-swiss-grid {
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --color-canvas: #F6F5F0;
+  --color-bento-card: #FFFFFF;
+  --color-bento-sub: #EDECE6;
+  --color-border: #111111;
+  --color-border-hover: #D93200;
+  --color-text-primary: #111111;
+  --color-text-secondary: #525252;
+  --color-text-tertiary: #737373;
+  --color-dock-bg: #FFFFFF;
+  --color-dock-border: #111111;
+
+  --color-accent: #D93200;
+  --color-accent-text: #FFFFFF;
+  --color-accent-sub: rgba(255, 255, 255, 0.22);
+  --color-selection-bg: #D93200;
+  --color-selection-text: #FFFFFF;
+
+  --color-emerald: #15803D;
+  --color-amber: #B45309;
+  --color-rose: #D93200;
+
+  --card-radius: 2px;
+  --period-radius: 2px;
+  --dock-radius: 4px;
+  --card-border-width: 1.5px;
+  --card-border-color: #111111;
+  --card-border-hover-color: #D93200;
+  --card-hover-translate: 0 0;
+  --dock-blur: 0px;
+  --color-card-shadow: none;
+  --color-card-shadow-hover: none;
+  --dock-shadow: none;
+}
+
+.theme-swiss-grid .bento-card,
+.theme-swiss-grid .bg-white,
+.theme-swiss-grid .bg-\[\#FFFFFF\],
+.theme-swiss-grid .bg-\[\#ffffff\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-swiss-grid .bg-black\/5,
+.theme-swiss-grid .bg-black\/\[0\.04\],
+.theme-swiss-grid .bg-black\/\[0\.05\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-swiss-grid .bg-black\/10 {
+  background-color: rgba(17, 17, 17, 0.12) !important;
+}
+.theme-swiss-grid .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-swiss-grid .text-\[\#111111\] {
+  color: var(--color-text-primary);
+}
+.theme-swiss-grid .text-\[\#71717A\] {
+  color: var(--color-text-secondary);
+}
+.theme-swiss-grid .text-\[\#A1A1AA\] {
+  color: var(--color-text-tertiary);
+}
+.theme-swiss-grid header {
+  border-bottom: 1.5px solid #111111 !important;
+}
+
+/* 19. Dark Zine: Matte Charcoal, Crisp Hairlines & Acid Lime */
+.theme-dark-zine {
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --color-canvas: #0E0E0E;
+  --color-bento-card: #161616;
+  --color-bento-sub: #222222;
+  --color-border: #3A3A3F;
+  --color-border-hover: #CCFF00;
+  --color-text-primary: #F4F4F0;
+  --color-text-secondary: #A8A8A0;
+  --color-text-tertiary: #73736C;
+  --color-dock-bg: #161616;
+  --color-dock-border: #3A3A3F;
+
+  --color-accent: #CCFF00;
+  --color-accent-text: #0E0E0E;
+  --color-accent-sub: rgba(14, 14, 14, 0.16);
+  --color-selection-bg: #CCFF00;
+  --color-selection-text: #0E0E0E;
+
+  --color-emerald: #6EE7B7;
+  --color-amber: #FACC15;
+  --color-rose: #FB7185;
+
+  --card-radius: 6px;
+  --period-radius: 4px;
+  --dock-radius: 8px;
+  --card-border-width: 1.5px;
+  --card-border-color: #3A3A3F;
+  --card-border-hover-color: #CCFF00;
+  --card-hover-translate: -2px -2px;
+  --dock-blur: 0px;
+  --color-card-shadow: 4px 4px 0 0 #000000;
+  --color-card-shadow-hover: 5px 5px 0 0 #CCFF00;
+  --dock-shadow: 4px 4px 0 0 #000000;
+}
+
+.theme-dark-zine .bento-card,
+.theme-dark-zine .dark\:bg-\[\#131316\],
+.theme-dark-zine .dark\:bg-\[\#141416\],
+.theme-dark-zine .dark\:bg-\[\#141417\],
+.theme-dark-zine .dark\:bg-\[\#18181B\],
+.theme-dark-zine .dark\:bg-\[\#000000\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-dark-zine .dark\:bg-\[\#202025\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-dark-zine .dark\:bg-white\/5,
+.theme-dark-zine .dark\:bg-white\/\[0\.04\],
+.theme-dark-zine .dark\:bg-white\/\[0\.05\] {
+  background-color: rgba(204, 255, 0, 0.08) !important;
+}
+.theme-dark-zine .dark\:bg-white\/10 {
+  background-color: rgba(204, 255, 0, 0.16) !important;
+}
+.theme-dark-zine .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-dark-zine .dark\:text-\[\#FAFAFA\],
+.theme-dark-zine .dark\:text-\[\#FFFFFF\] {
+  color: var(--color-text-primary);
+}
+.theme-dark-zine .dark\:text-\[\#A1A1AA\] {
+  color: var(--color-text-secondary);
+}
+.theme-dark-zine .dark\:text-\[\#52525B\] {
+  color: var(--color-text-tertiary);
+}
+.theme-dark-zine header {
+  border-bottom: 1.5px solid #3A3A3F !important;
+}
+
+/* 20. Broadsheet: Aged Newsprint, Hairline Rules, Serif Display & Oxblood */
+.theme-broadsheet {
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --color-canvas: #F8F4EC;
+  --color-bento-card: #FCF9F2;
+  --color-bento-sub: #EFE9DC;
+  --color-border: #C8BFB0;
+  --color-border-hover: #7F1D1D;
+  --color-text-primary: #1B1917;
+  --color-text-secondary: #57534E;
+  --color-text-tertiary: #78716C;
+  --color-dock-bg: #FCF9F2;
+  --color-dock-border: #1B1917;
+
+  --color-accent: #7F1D1D;
+  --color-accent-text: #FFFFFF;
+  --color-accent-sub: rgba(255, 255, 255, 0.22);
+  --color-selection-bg: #7F1D1D;
+  --color-selection-text: #FFFFFF;
+
+  --color-emerald: #166534;
+  --color-amber: #92400E;
+  --color-rose: #7F1D1D;
+
+  --card-radius: 0px;
+  --period-radius: 0px;
+  --dock-radius: 4px;
+  --card-border-width: 1px;
+  --card-border-color: #C8BFB0;
+  --card-border-hover-color: #1B1917;
+  --card-hover-translate: 0 0;
+  --dock-blur: 0px;
+  --color-card-shadow: none;
+  --color-card-shadow-hover: none;
+  --dock-shadow: 0 8px 24px -10px rgba(27, 25, 23, 0.22);
+}
+
+.theme-broadsheet .bento-card,
+.theme-broadsheet .bg-white,
+.theme-broadsheet .bg-\[\#FFFFFF\],
+.theme-broadsheet .bg-\[\#ffffff\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-broadsheet .bg-black\/5,
+.theme-broadsheet .bg-black\/\[0\.04\],
+.theme-broadsheet .bg-black\/\[0\.05\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-broadsheet .bg-black\/10 {
+  background-color: rgba(27, 25, 23, 0.12) !important;
+}
+.theme-broadsheet .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-broadsheet .text-\[\#111111\] {
+  color: var(--color-text-primary);
+}
+.theme-broadsheet .text-\[\#71717A\] {
+  color: var(--color-text-secondary);
+}
+.theme-broadsheet .text-\[\#A1A1AA\] {
+  color: var(--color-text-tertiary);
+}
+.theme-broadsheet header {
+  border-bottom: 1px solid #C8BFB0 !important;
+}
+
+/* =========================================================================
+   GROUP 4 — Tactile & Specialty Themes
+   ========================================================================= */
+
+/* 21. Blueprint: Engineering Drafting Blue & Crisp Grid */
+.theme-blueprint {
+  --font-numeral: var(--font-mono);
+  --color-canvas: #0A2463;
+  --color-bento-card: #0F2E78;
+  --color-bento-sub: #163B91;
+  --color-border: rgba(240, 246, 255, 0.28);
+  --color-border-hover: rgba(56, 189, 248, 0.72);
+  --color-text-primary: #F0F6FF;
+  --color-text-secondary: #B5CEF5;
+  --color-text-tertiary: #87ADE8;
+  --color-dock-bg: rgba(15, 46, 120, 0.94);
+  --color-dock-border: rgba(240, 246, 255, 0.36);
+
+  --color-accent: #38BDF8;
+  --color-accent-text: #071A47;
+  --color-accent-sub: rgba(7, 26, 71, 0.16);
+  --color-selection-bg: #38BDF8;
+  --color-selection-text: #071A47;
+
+  --color-emerald: #6EE7B7;
+  --color-amber: #FCD34D;
+  --color-rose: #FDA4AF;
+
+  --card-radius: 4px;
+  --period-radius: 2px;
+  --dock-radius: 8px;
+  --card-border-width: 1px;
+  --card-border-color: rgba(240, 246, 255, 0.28);
+  --card-border-hover-color: rgba(56, 189, 248, 0.8);
+  --card-hover-translate: 0 -1px;
+  --dock-blur: 10px;
+  --canvas-pattern:
+    linear-gradient(to right, rgba(240, 246, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(240, 246, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to right, rgba(240, 246, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(240, 246, 255, 0.11) 1px, transparent 1px);
+  --canvas-pattern-size: 24px 24px, 24px 24px, 96px 96px, 96px 96px;
+  --color-card-shadow: none;
+  --color-card-shadow-hover: 0 0 0 1px rgba(56, 189, 248, 0.35);
+  --dock-shadow: 0 14px 36px -8px rgba(4, 13, 38, 0.65);
+}
+
+.theme-blueprint .bento-card,
+.theme-blueprint .dark\:bg-\[\#131316\],
+.theme-blueprint .dark\:bg-\[\#141416\],
+.theme-blueprint .dark\:bg-\[\#141417\],
+.theme-blueprint .dark\:bg-\[\#18181B\],
+.theme-blueprint .dark\:bg-\[\#000000\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-blueprint .dark\:bg-\[\#202025\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-blueprint .dark\:bg-white\/5,
+.theme-blueprint .dark\:bg-white\/\[0\.04\],
+.theme-blueprint .dark\:bg-white\/\[0\.05\] {
+  background-color: rgba(240, 246, 255, 0.09) !important;
+}
+.theme-blueprint .dark\:bg-white\/10 {
+  background-color: rgba(240, 246, 255, 0.16) !important;
+}
+.theme-blueprint .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-blueprint .dark\:text-\[\#FAFAFA\],
+.theme-blueprint .dark\:text-\[\#FFFFFF\] {
+  color: var(--color-text-primary);
+}
+.theme-blueprint .dark\:text-\[\#A1A1AA\] {
+  color: var(--color-text-secondary);
+}
+.theme-blueprint .dark\:text-\[\#52525B\] {
+  color: var(--color-text-tertiary);
+}
+
+/* 22. Graph Paper: Cream Notebook Dot-Grid & Fountain Ink */
+.theme-graph-paper {
+  --color-canvas: #FAF8F2;
+  --color-bento-card: #FFFFFF;
+  --color-bento-sub: #F0EDE4;
+  --color-border: #D4CFC3;
+  --color-border-hover: #1D4ED8;
+  --color-text-primary: #1C2434;
+  --color-text-secondary: #4F5D75;
+  --color-text-tertiary: #6C7A92;
+  --color-dock-bg: rgba(255, 255, 255, 0.94);
+  --color-dock-border: #C7C1B2;
+
+  --color-accent: #1D4ED8;
+  --color-accent-text: #FFFFFF;
+  --color-accent-sub: rgba(255, 255, 255, 0.22);
+  --color-selection-bg: #BFDBFE;
+  --color-selection-text: #1C2434;
+
+  --color-emerald: #15803D;
+  --color-amber: #B45309;
+  --color-rose: #BE123C;
+
+  --card-radius: 8px;
+  --period-radius: 6px;
+  --dock-radius: 12px;
+  --card-border-width: 1px;
+  --card-border-color: #D4CFC3;
+  --card-border-hover-color: #93A4C3;
+  --card-hover-translate: 0 -1px;
+  --dock-blur: 14px;
+  --canvas-pattern: radial-gradient(rgba(28, 36, 52, 0.14) 1px, transparent 1px);
+  --canvas-pattern-size: 20px 20px;
+  --color-card-shadow: 0 2px 6px -2px rgba(28, 36, 52, 0.06);
+  --color-card-shadow-hover: 0 6px 14px -4px rgba(28, 36, 52, 0.10);
+  --dock-shadow: 0 12px 30px -10px rgba(28, 36, 52, 0.22);
+}
+
+.theme-graph-paper .bento-card,
+.theme-graph-paper .bg-white,
+.theme-graph-paper .bg-\[\#FFFFFF\],
+.theme-graph-paper .bg-\[\#ffffff\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-graph-paper .bg-black\/5,
+.theme-graph-paper .bg-black\/\[0\.04\],
+.theme-graph-paper .bg-black\/\[0\.05\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-graph-paper .bg-black\/10 {
+  background-color: rgba(28, 36, 52, 0.10) !important;
+}
+.theme-graph-paper .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-graph-paper .text-\[\#111111\] {
+  color: var(--color-text-primary);
+}
+.theme-graph-paper .text-\[\#71717A\] {
+  color: var(--color-text-secondary);
+}
+.theme-graph-paper .text-\[\#A1A1AA\] {
+  color: var(--color-text-tertiary);
+}
+
+/* 23. Risograph: Deep Indigo Ink & Fluorescent Pink Duotone */
+.theme-risograph {
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --color-canvas: #FAF6EE;
+  --color-bento-card: #FFFDF8;
+  --color-bento-sub: #F1E9DC;
+  --color-border: #1E2356;
+  --color-border-hover: #C82274;
+  --color-text-primary: #1E2356;
+  --color-text-secondary: #4A5188;
+  --color-text-tertiary: #666DA3;
+  --color-dock-bg: #FFFDF8;
+  --color-dock-border: #1E2356;
+
+  --color-accent: #C82274;
+  --color-accent-text: #FFFFFF;
+  --color-accent-sub: rgba(255, 255, 255, 0.22);
+  --color-selection-bg: rgba(230, 59, 140, 0.28);
+  --color-selection-text: #1E2356;
+
+  --color-emerald: #0F766E;
+  --color-amber: #C2410C;
+  --color-rose: #C82274;
+
+  --card-radius: 10px;
+  --period-radius: 6px;
+  --dock-radius: 12px;
+  --card-border-width: 1.5px;
+  --card-border-color: #1E2356;
+  --card-border-hover-color: #1E2356;
+  --card-hover-translate: -1px -1px;
+  --dock-blur: 0px;
+  --color-card-shadow: 3px 3px 0 0 rgba(230, 59, 140, 0.30);
+  --color-card-shadow-hover: 5px 5px 0 0 rgba(230, 59, 140, 0.44);
+  --dock-shadow: 3px 3px 0 0 rgba(230, 59, 140, 0.30);
+}
+
+.theme-risograph .bento-card,
+.theme-risograph .bg-white,
+.theme-risograph .bg-\[\#FFFFFF\],
+.theme-risograph .bg-\[\#ffffff\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-risograph .bg-black\/5,
+.theme-risograph .bg-black\/\[0\.04\],
+.theme-risograph .bg-black\/\[0\.05\] {
+  background-color: rgba(30, 35, 86, 0.08) !important;
+}
+.theme-risograph .bg-black\/10 {
+  background-color: rgba(200, 34, 116, 0.14) !important;
+}
+.theme-risograph .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-risograph .text-\[\#111111\] {
+  color: var(--color-text-primary);
+}
+.theme-risograph .text-\[\#71717A\] {
+  color: var(--color-text-secondary);
+}
+.theme-risograph .text-\[\#A1A1AA\] {
+  color: var(--color-text-tertiary);
+}
+
+/* 24. Amber CRT: Warm Phosphor Terminal & Subtle Scanlines */
+.theme-amber-crt {
+  --font-numeral: var(--font-mono);
+  --color-canvas: #0C0A08;
+  --color-bento-card: #15120E;
+  --color-bento-sub: #211C15;
+  --color-border: rgba(245, 158, 11, 0.34);
+  --color-border-hover: rgba(245, 158, 11, 0.72);
+  --color-text-primary: #FDE6B8;
+  --color-text-secondary: #C8A86C;
+  --color-text-tertiary: #967B48;
+  --color-dock-bg: rgba(21, 18, 14, 0.96);
+  --color-dock-border: rgba(245, 158, 11, 0.42);
+
+  --color-accent: #F59E0B;
+  --color-accent-text: #120D05;
+  --color-accent-sub: rgba(18, 13, 5, 0.18);
+  --color-selection-bg: #F59E0B;
+  --color-selection-text: #120D05;
+
+  --color-emerald: #A3E635;
+  --color-amber: #F59E0B;
+  --color-rose: #FB7185;
+
+  --card-radius: 4px;
+  --period-radius: 2px;
+  --dock-radius: 6px;
+  --card-border-width: 1px;
+  --card-border-color: rgba(245, 158, 11, 0.34);
+  --card-border-hover-color: rgba(245, 158, 11, 0.72);
+  --card-hover-translate: 0 0;
+  --dock-blur: 4px;
+  --canvas-pattern: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 3px,
+    rgba(255, 180, 0, 0.028) 3px,
+    rgba(255, 180, 0, 0.028) 4px
+  );
+  --canvas-pattern-size: 100% 4px;
+  --color-card-shadow: inset 0 0 18px rgba(245, 158, 11, 0.03);
+  --color-card-shadow-hover: inset 0 0 22px rgba(245, 158, 11, 0.07);
+  --dock-shadow: 0 0 0 1px rgba(245, 158, 11, 0.14), 0 14px 34px -10px rgba(0, 0, 0, 0.85);
+}
+
+.theme-amber-crt .bento-card,
+.theme-amber-crt .dark\:bg-\[\#131316\],
+.theme-amber-crt .dark\:bg-\[\#141416\],
+.theme-amber-crt .dark\:bg-\[\#141417\],
+.theme-amber-crt .dark\:bg-\[\#18181B\],
+.theme-amber-crt .dark\:bg-\[\#000000\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-amber-crt .dark\:bg-\[\#202025\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-amber-crt .dark\:bg-white\/5,
+.theme-amber-crt .dark\:bg-white\/\[0\.04\],
+.theme-amber-crt .dark\:bg-white\/\[0\.05\] {
+  background-color: rgba(245, 158, 11, 0.08) !important;
+}
+.theme-amber-crt .dark\:bg-white\/10 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+.theme-amber-crt .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-amber-crt .dark\:text-\[\#FAFAFA\],
+.theme-amber-crt .dark\:text-\[\#FFFFFF\] {
+  color: var(--color-text-primary);
+}
+.theme-amber-crt .dark\:text-\[\#A1A1AA\] {
+  color: var(--color-text-secondary);
+}
+.theme-amber-crt .dark\:text-\[\#52525B\] {
+  color: var(--color-text-tertiary);
+}
+
+/* 25. E-Ink: Matte Paper & Pure Ink Distraction-Free Mode */
+.theme-e-ink {
+  --color-canvas: #ECEAE4;
+  --color-bento-card: #F3F1EC;
+  --color-bento-sub: #E2DFD7;
+  --color-border: #2A2A2A;
+  --color-border-hover: #000000;
+  --color-text-primary: #181818;
+  --color-text-secondary: #4A4A4A;
+  --color-text-tertiary: #6B6B6B;
+  --color-dock-bg: #F3F1EC;
+  --color-dock-border: #2A2A2A;
+
+  --color-accent: #181818;
+  --color-accent-text: #F3F1EC;
+  --color-accent-sub: rgba(243, 241, 236, 0.18);
+  --color-selection-bg: #181818;
+  --color-selection-text: #F3F1EC;
+
+  --color-emerald: #181818;
+  --color-amber: #4A4A4A;
+  --color-rose: #2A2A2A;
+
+  --card-radius: 4px;
+  --period-radius: 4px;
+  --dock-radius: 6px;
+  --card-border-width: 1.5px;
+  --card-border-color: #2A2A2A;
+  --card-border-hover-color: #000000;
+  --card-hover-translate: 0 0;
+  --dock-blur: 0px;
+  --color-card-shadow: none;
+  --color-card-shadow-hover: none;
+  --dock-shadow: none;
+}
+
+.theme-e-ink .bento-card,
+.theme-e-ink .bg-white,
+.theme-e-ink .bg-\[\#FFFFFF\],
+.theme-e-ink .bg-\[\#ffffff\] {
+  background-color: var(--color-bento-card) !important;
+}
+.theme-e-ink .bg-black\/5,
+.theme-e-ink .bg-black\/\[0\.04\],
+.theme-e-ink .bg-black\/\[0\.05\] {
+  background-color: var(--color-bento-sub) !important;
+}
+.theme-e-ink .bg-black\/10 {
+  background-color: rgba(24, 24, 24, 0.12) !important;
+}
+.theme-e-ink .glass-dock {
+  background-color: var(--color-dock-bg) !important;
+  border-color: var(--color-dock-border) !important;
+}
+.theme-e-ink .text-\[\#111111\] {
+  color: var(--color-text-primary);
+}
+.theme-e-ink .text-\[\#71717A\] {
+  color: var(--color-text-secondary);
+}
+.theme-e-ink .text-\[\#A1A1AA\] {
+  color: var(--color-text-tertiary);
+}
+.theme-e-ink header {
+  border-bottom: 1.5px solid #2A2A2A !important;
 }
 
 /* =========================================================================

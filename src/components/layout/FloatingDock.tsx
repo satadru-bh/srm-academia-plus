@@ -84,7 +84,7 @@ const itemVariants: Variants = {
 };
 
 export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActiveTab }) => {
-  const { theme, setTheme, cycleTheme, isSyncing, refreshData, setIsAccountManagerOpen } = useSession();
+  const { theme, setTheme, isSyncing, refreshData, setIsAccountManagerOpen } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [justSynced, setJustSynced] = useState(false);
@@ -129,8 +129,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     align: 'end',
     offset: 14,
     margin: 16,
-    estimatedWidth: 312,
-    estimatedHeight: 440,
+    estimatedWidth: 368,
+    estimatedHeight: 500,
   });
 
   const setViewTransitionOrigin = (el?: HTMLElement | null) => {
@@ -143,11 +143,6 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
   const handleSelectTheme = (nextTheme: ThemeMode, originEl?: HTMLElement | null) => {
     setViewTransitionOrigin(originEl ?? themeButtonRef.current);
     setTheme(nextTheme);
-  };
-
-  const handleCycleTheme = (originEl?: HTMLElement | null) => {
-    setViewTransitionOrigin(originEl ?? themeButtonRef.current);
-    cycleTheme();
   };
 
   // Responsive mobile viewport listener
@@ -345,7 +340,6 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
               <ThemeMenuContent
                 activeTheme={theme}
                 onSelectTheme={handleSelectTheme}
-                onCycleTheme={handleCycleTheme}
               />
             </motion.div>
           )}
@@ -549,12 +543,11 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
                       maxWidth: desktopThemePopoverPosition.maxWidth,
                       transformOrigin: desktopThemePopoverPosition.transformOrigin,
                     }}
-                    className="fixed w-[312px] overflow-y-auto bento-card p-3 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
+                    className="fixed w-[368px] overflow-y-auto bento-card p-3.5 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
                   >
                     <ThemeMenuContent
                       activeTheme={theme}
                       onSelectTheme={handleSelectTheme}
-                      onCycleTheme={handleCycleTheme}
                     />
                   </motion.div>
                 )}

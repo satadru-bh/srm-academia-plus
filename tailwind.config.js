@@ -33,9 +33,9 @@ export default {
         'chip': '12px'
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', '"Space Grotesk"', 'sans-serif'],
-        mono: ['"Plus Jakarta Sans"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        sans: ['var(--font-sans)', '"Plus Jakarta Sans"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display: ['var(--font-display)', '"Plus Jakarta Sans"', '"Space Grotesk"', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', '"SF Mono"', 'Menlo', 'monospace'],
       }
     },
   },

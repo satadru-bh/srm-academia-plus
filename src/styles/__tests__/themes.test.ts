@@ -14,7 +14,18 @@ import { CommandPaletteModal } from '../../components/modals/CommandPaletteModal
 
 const GROUP_1_THEMES = ['lavender', 'oat-milk', 'sage-clay', 'sakura'] as const;
 const GROUP_2_THEMES = ['espresso', 'nordic', 'forest-ink', 'midnight-plum'] as const;
-const NEW_THEMES = [...GROUP_1_THEMES, ...GROUP_2_THEMES] as const;
+const GROUP_3_THEMES = ['editorial-brutalist', 'swiss-grid', 'dark-zine', 'broadsheet'] as const;
+const GROUP_4_THEMES = ['blueprint', 'graph-paper', 'risograph', 'amber-crt', 'e-ink'] as const;
+
+const GROUP_3_DARK = ['dark-zine'] as const;
+const GROUP_4_DARK = ['blueprint', 'amber-crt'] as const;
+
+const ALL_NEW_THEMES = [
+  ...GROUP_1_THEMES,
+  ...GROUP_2_THEMES,
+  ...GROUP_3_THEMES,
+  ...GROUP_4_THEMES,
+] as const;
 
 const REQUIRED_TOKENS = [
   '--color-canvas',
@@ -32,6 +43,19 @@ const REQUIRED_TOKENS = [
   '--color-selection-text',
   '--color-card-shadow',
   '--color-card-shadow-hover',
+] as const;
+
+const STRUCTURAL_TOKENS = [
+  '--card-radius',
+  '--period-radius',
+  '--dock-radius',
+  '--card-border-width',
+  '--card-border-color',
+  '--card-border-hover-color',
+  '--card-hover-translate',
+  '--dock-blur',
+  '--canvas-pattern',
+  '--canvas-pattern-size',
 ] as const;
 
 function parseHex(hex: string): [number, number, number] {
@@ -71,7 +95,7 @@ function readToken(block: string, token: string): string | null {
   return match ? match[1].trim() : null;
 }
 
-describe('Group 1 & Group 2 themes', () => {
+describe('All 4 theme groups', () => {
   const originalDocument = (globalThis as { document?: unknown }).document;
 
   afterEach(() => {
@@ -82,29 +106,60 @@ describe('Group 1 & Group 2 themes', () => {
     }
   });
 
-  it('registers all Group 1 (light) and Group 2 (dark) themes in SessionContext metadata', () => {
+  it('registers all Group 1-4 themes with accurate dark flags and group metadata', () => {
     for (const id of GROUP_1_THEMES) {
       expect(THEME_LIST).toContain(id);
       expect(DARK_THEMES).not.toContain(id);
-      expect(THEME_DETAILS[id]).toBeDefined();
-      expect(THEME_DETAILS[id].id).toBe(id);
-      expect(THEME_DETAILS[id].isDark).toBe(false);
+      expect(THEME_DETAILS[id]?.isDark).toBe(false);
+      expect(THEME_DETAILS[id]?.group).toBe('light');
     }
 
     for (const id of GROUP_2_THEMES) {
       expect(THEME_LIST).toContain(id);
       expect(DARK_THEMES).toContain(id);
-      expect(THEME_DETAILS[id]).toBeDefined();
-      expect(THEME_DETAILS[id].id).toBe(id);
-      expect(THEME_DETAILS[id].isDark).toBe(true);
+      expect(THEME_DETAILS[id]?.isDark).toBe(true);
+      expect(THEME_DETAILS[id]?.group).toBe('dark');
+    }
+
+    for (const id of GROUP_3_THEMES) {
+      const expectedDark = (GROUP_3_DARK as readonly string[]).includes(id);
+      expect(THEME_LIST).toContain(id);
+      expect(DARK_THEMES.includes(id)).toBe(expectedDark);
+      expect(THEME_DETAILS[id]?.isDark).toBe(expectedDark);
+      expect(THEME_DETAILS[id]?.group).toBe('editorial');
+    }
+
+    for (const id of GROUP_4_THEMES) {
+      const expectedDark = (GROUP_4_DARK as readonly string[]).includes(id);
+      expect(THEME_LIST).toContain(id);
+      expect(DARK_THEMES.includes(id)).toBe(expectedDark);
+      expect(THEME_DETAILS[id]?.isDark).toBe(expectedDark);
+      expect(THEME_DETAILS[id]?.group).toBe('tactile');
     }
   });
 
-  it('defines complete CSS variables and WCAG AA contrast for every Group 1 & 2 theme', () => {
+  it('declares structural CSS token defaults in design-tokens.css and wires them in globals.css', () => {
+    const tokensCss = fs.readFileSync(path.resolve(__dirname, '../design-tokens.css'), 'utf-8');
+    const globalsCss = fs.readFileSync(path.resolve(__dirname, '../globals.css'), 'utf-8');
+
+    for (const token of STRUCTURAL_TOKENS) {
+      expect(tokensCss, `Missing ${token} default`).toContain(`${token}:`);
+    }
+
+    expect(globalsCss).toContain('var(--card-radius)');
+    expect(globalsCss).toContain('var(--period-radius)');
+    expect(globalsCss).toContain('var(--dock-radius)');
+    expect(globalsCss).toContain('var(--card-border-width)');
+    expect(globalsCss).toContain('var(--card-border-color)');
+    expect(globalsCss).toContain('var(--canvas-pattern)');
+    expect(globalsCss).toContain('font-family: var(--font-display)');
+  });
+
+  it('defines complete CSS variables and WCAG AA contrast for every Group 1-4 theme', () => {
     const cssPath = path.resolve(__dirname, '../design-tokens.css');
     const css = fs.readFileSync(cssPath, 'utf-8');
 
-    for (const id of NEW_THEMES) {
+    for (const id of ALL_NEW_THEMES) {
       const block = extractThemeBlock(css, id);
       expect(block, `Missing .theme-${id} block in design-tokens.css`).not.toBeNull();
 
@@ -133,17 +188,34 @@ describe('Group 1 & Group 2 themes', () => {
     }
   });
 
-  it('includes surface overrides in design-tokens.css for Group 1 and Group 2 themes', () => {
-    const cssPath = path.resolve(__dirname, '../design-tokens.css');
-    const css = fs.readFileSync(cssPath, 'utf-8');
+  it('defines structural geometry overrides for editorial & tactile themes', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../design-tokens.css'), 'utf-8');
 
-    for (const id of GROUP_1_THEMES) {
+    for (const id of [...GROUP_3_THEMES, ...GROUP_4_THEMES]) {
+      const block = extractThemeBlock(css, id)!;
+      expect(readToken(block, '--card-radius'), `Missing --card-radius in .theme-${id}`).not.toBeNull();
+      expect(readToken(block, '--card-border-width'), `Missing --card-border-width in .theme-${id}`).not.toBeNull();
+      expect(readToken(block, '--card-border-color'), `Missing --card-border-color in .theme-${id}`).not.toBeNull();
+    }
+
+    expect(readToken(extractThemeBlock(css, 'blueprint')!, '--canvas-pattern')).toContain('linear-gradient');
+    expect(readToken(extractThemeBlock(css, 'graph-paper')!, '--canvas-pattern')).toContain('radial-gradient');
+    expect(readToken(extractThemeBlock(css, 'amber-crt')!, '--canvas-pattern')).toContain('repeating-linear-gradient');
+  });
+
+  it('includes surface overrides in design-tokens.css for all Group 1-4 themes', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../design-tokens.css'), 'utf-8');
+
+    const allLight = [...GROUP_1_THEMES, 'editorial-brutalist', 'swiss-grid', 'broadsheet', 'graph-paper', 'risograph', 'e-ink'];
+    const allDark = [...GROUP_2_THEMES, 'dark-zine', 'blueprint', 'amber-crt'];
+
+    for (const id of allLight) {
       expect(css).toContain(`.theme-${id} .bento-card`);
       expect(css).toContain(`.theme-${id} .bg-white`);
       expect(css).toContain(`.theme-${id} .glass-dock`);
     }
 
-    for (const id of GROUP_2_THEMES) {
+    for (const id of allDark) {
       expect(css).toContain(`.theme-${id} .bento-card`);
       expect(css).toContain(`.theme-${id} .dark\\:bg-\\[\\#131316\\]`);
       expect(css).toContain(`.theme-${id} .glass-dock`);
@@ -177,14 +249,19 @@ describe('Group 1 & Group 2 themes', () => {
     expect(classes.has('theme-espresso')).toBe(true);
     expect(metaAttrs.content).toBe(THEME_DETAILS['espresso'].previewBg);
 
-    applyThemeToDOM('oat-milk');
+    applyThemeToDOM('editorial-brutalist');
     expect(classes.has('dark')).toBe(false);
     expect(classes.has('theme-espresso')).toBe(false);
-    expect(classes.has('theme-oat-milk')).toBe(true);
-    expect(metaAttrs.content).toBe(THEME_DETAILS['oat-milk'].previewBg);
+    expect(classes.has('theme-editorial-brutalist')).toBe(true);
+    expect(metaAttrs.content).toBe(THEME_DETAILS['editorial-brutalist'].previewBg);
+
+    applyThemeToDOM('blueprint');
+    expect(classes.has('dark')).toBe(true);
+    expect(classes.has('theme-blueprint')).toBe(true);
+    expect(metaAttrs.content).toBe(THEME_DETAILS['blueprint'].previewBg);
   });
 
-  it('surfaces all Group 1 & 2 themes inside CommandPaletteModal', () => {
+  it('surfaces all Group 1-4 themes inside CommandPaletteModal', () => {
     const html = renderToString(
       React.createElement(
         SessionProvider,
@@ -197,7 +274,7 @@ describe('Group 1 & Group 2 themes', () => {
     );
 
     const decodedHtml = html.replace(/&amp;/g, '&').toLowerCase();
-    for (const id of NEW_THEMES) {
+    for (const id of ALL_NEW_THEMES) {
       const name = THEME_DETAILS[id]?.name;
       expect(name, `Missing THEME_DETAILS name for ${id}`).toBeTruthy();
       expect(decodedHtml).toContain(name.toLowerCase());

@@ -7,25 +7,26 @@ import { THEME_LIST, THEME_DETAILS } from '../../../context/SessionContext';
 import { ThemeMenuContent } from '../ThemeMenuPopover';
 
 describe('ThemeMenuPopover', () => {
-  it('renders every theme grouped into dark and light sections with swatches', () => {
+  it('renders every theme grouped into dark, light, editorial, and tactile with mini-card swatches and no cycle button', () => {
     const html = renderToString(
       React.createElement(ThemeMenuContent, {
-        activeTheme: 'espresso',
+        activeTheme: 'editorial-brutalist',
         onSelectTheme: () => {},
-        onCycleTheme: () => {},
       })
     );
 
     const decoded = html.replace(/&amp;/g, '&').toLowerCase();
     expect(decoded).toContain('dark');
     expect(decoded).toContain('light');
-    expect(decoded).toContain('cycle');
+    expect(decoded).toContain('editorial');
+    expect(decoded).toContain('tactile');
+    expect(decoded).not.toContain('cycle');
+    expect(html).toContain('data-theme-swatch="editorial-brutalist"');
 
     for (const id of THEME_LIST) {
       const info = THEME_DETAILS[id];
       expect(decoded).toContain(info.name.toLowerCase());
-      expect(decoded).toContain(info.accent.toLowerCase());
-      expect(decoded).toContain(info.previewBg.toLowerCase());
+      expect(html).toContain(`data-theme-swatch="${id}"`);
     }
   });
 
@@ -34,7 +35,6 @@ describe('ThemeMenuPopover', () => {
       React.createElement(ThemeMenuContent, {
         activeTheme: 'oat-milk',
         onSelectTheme: () => {},
-        onCycleTheme: () => {},
       })
     );
 
@@ -44,7 +44,7 @@ describe('ThemeMenuPopover', () => {
     expect(html).toMatch(/data-theme-option="oat-milk"[^>]*aria-pressed="true"/);
   });
 
-  it('wires the theme menu popover into FloatingDock using anchored portal and mobile sheet patterns', () => {
+  it('wires the theme menu popover into FloatingDock without a cycle handler', () => {
     const dockPath = path.resolve(__dirname, '../FloatingDock.tsx');
     const src = fs.readFileSync(dockPath, 'utf-8');
 
@@ -56,5 +56,6 @@ describe('ThemeMenuPopover', () => {
     expect(src).toContain('aria-haspopup="menu"');
     expect(src).toContain('aria-expanded={isThemeMenuOpen}');
     expect(src).toContain('setIsThemeMenuOpen(false)');
+    expect(src).not.toContain('onCycleTheme');
   });
 });
