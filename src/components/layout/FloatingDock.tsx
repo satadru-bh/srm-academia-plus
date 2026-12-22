@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
-import { useSession, THEME_DETAILS } from '../../context/SessionContext';
+import { useSession, THEME_DETAILS, type ThemeMode } from '../../context/SessionContext';
 import { GlidingTabGroup, GlidingTabItem } from '../common/motion/GlidingTabPill';
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover';
+import { ThemeMenuContent } from './ThemeMenuPopover';
 import {
   LayoutGrid,
   CheckCircle2,
@@ -83,8 +84,9 @@ const itemVariants: Variants = {
 };
 
 export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActiveTab }) => {
-  const { theme, cycleTheme, isSyncing, refreshData, setIsAccountManagerOpen } = useSession();
+  const { theme, setTheme, cycleTheme, isSyncing, refreshData, setIsAccountManagerOpen } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [justSynced, setJustSynced] = useState(false);
   const prevSyncingRef = useRef(isSyncing);
   const [isMobile, setIsMobile] = useState(() =>
@@ -93,6 +95,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
   const menuRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const themeButtonRef = useRef<HTMLButtonElement>(null);
+  const themePopoverRef = useRef<HTMLDivElement>(null);
 
   // Show brief tactile confirmation when sync finishes
   useEffect(() => {
@@ -117,6 +121,35 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     estimatedHeight: 400,
   });
 
+  const desktopThemePopoverPosition = useAnchoredPopover({
+    isOpen: isThemeMenuOpen && !isMobile,
+    triggerRef: themeButtonRef,
+    popoverRef: themePopoverRef,
+    preferredSide: 'top',
+    align: 'end',
+    offset: 14,
+    margin: 16,
+    estimatedWidth: 312,
+    estimatedHeight: 440,
+  });
+
+  const setViewTransitionOrigin = (el?: HTMLElement | null) => {
+    if (typeof document === 'undefined' || !el) return;
+    const rect = el.getBoundingClientRect();
+    document.documentElement.style.setProperty('--vt-x', `${Math.round(rect.left + rect.width / 2)}px`);
+    document.documentElement.style.setProperty('--vt-y', `${Math.round(rect.top + rect.height / 2)}px`);
+  };
+
+  const handleSelectTheme = (nextTheme: ThemeMode, originEl?: HTMLElement | null) => {
+    setViewTransitionOrigin(originEl ?? themeButtonRef.current);
+    setTheme(nextTheme);
+  };
+
+  const handleCycleTheme = (originEl?: HTMLElement | null) => {
+    setViewTransitionOrigin(originEl ?? themeButtonRef.current);
+    cycleTheme();
+  };
+
   // Responsive mobile viewport listener
   useEffect(() => {
     const handleResize = () => {
@@ -127,22 +160,25 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Close menu on outside click/touch or Escape (aware of portaled popover)
+  // Close menus on outside click/touch or Escape (aware of portaled popovers)
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
       const inDock = menuRef.current?.contains(target) ?? false;
       const inPopover = popoverRef.current?.contains(target) ?? false;
-      if (!inDock && !inPopover) {
+      const inThemePopover = themePopoverRef.current?.contains(target) ?? false;
+      if (!inDock && !inPopover && !inThemePopover) {
         setIsMenuOpen(false);
+        setIsThemeMenuOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsMenuOpen(false);
+        setIsThemeMenuOpen(false);
       }
     };
-    if (isMenuOpen) {
+    if (isMenuOpen || isThemeMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('touchstart', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);
@@ -152,7 +188,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isThemeMenuOpen]);
 
   // Primary 4 everyday tabs in the dock (distinct, crisp silhouettes at small sizes)
   const primaryTabs = [
@@ -292,6 +328,30 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
         </AnimatePresence>
       )}
 
+      {/* Mobile Theme Menu Popover */}
+      {isMobile && (
+        <AnimatePresence>
+          {isThemeMenuOpen && (
+            <motion.div
+              ref={themePopoverRef}
+              role="menu"
+              aria-label="theme selector"
+              variants={mobilePopoverVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100vw-32px)] max-w-[calc(100vw-32px)] max-h-[calc(100dvh-112px)] overflow-y-auto bento-card p-3 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
+            >
+              <ThemeMenuContent
+                activeTheme={theme}
+                onSelectTheme={handleSelectTheme}
+                onCycleTheme={handleCycleTheme}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
+
       {/* Main Glass Capsule Dock */}
       <nav className="flex items-center p-1.5 rounded-full glass-dock max-w-[95vw] shadow-2xl">
         <GlidingTabGroup
@@ -315,6 +375,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
                   onClick={() => {
                     setActiveTab(item.id);
                     setIsMenuOpen(false);
+                    setIsThemeMenuOpen(false);
                   }}
                   whileTap={{ scale: 0.965 }}
                   transition={{ duration: 0.14, ease: LUXURY_EASE }}
@@ -345,7 +406,10 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
               role="tab"
               aria-selected={isSecondaryActive || isMenuOpen}
               aria-expanded={isMenuOpen}
-              onClick={() => setIsMenuOpen(prev => !prev)}
+              onClick={() => {
+                setIsThemeMenuOpen(false);
+                setIsMenuOpen(prev => !prev);
+              }}
               whileTap={{ scale: 0.965 }}
               transition={{ duration: 0.14, ease: LUXURY_EASE }}
               title="more views & options"
@@ -434,21 +498,24 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
             </AnimatePresence>
           </motion.button>
 
-          {/* Theme Quick Cycle Button */}
+          {/* Theme Menu Button */}
           <motion.button
-            onClick={(e) => {
-              if (typeof document !== 'undefined') {
-                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                document.documentElement.style.setProperty('--vt-x', `${Math.round(rect.left + rect.width / 2)}px`);
-                document.documentElement.style.setProperty('--vt-y', `${Math.round(rect.top + rect.height / 2)}px`);
-              }
-              cycleTheme();
+            ref={themeButtonRef}
+            onClick={() => {
+              setIsMenuOpen(false);
+              setIsThemeMenuOpen(prev => !prev);
             }}
             whileTap={{ scale: 0.94 }}
             transition={{ duration: 0.14, ease: LUXURY_EASE }}
-            title={`current theme: ${activeThemeInfo.name} • click to cycle`}
-            aria-label="cycle theme"
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5 transition-colors duration-200 cursor-pointer"
+            title={`theme: ${activeThemeInfo.name} • click to open theme menu`}
+            aria-label="open theme menu"
+            aria-haspopup="menu"
+            aria-expanded={isThemeMenuOpen}
+            className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors duration-200 cursor-pointer ${
+              isThemeMenuOpen
+                ? 'bg-black/10 dark:bg-white/10 text-[#111111] dark:text-[#FAFAFA]'
+                : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#111111] dark:hover:text-[#FAFAFA] hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
           >
             <motion.span
               key={theme}
@@ -459,6 +526,41 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({ activeTab, setActive
               style={{ backgroundColor: activeThemeInfo.accent }}
             />
           </motion.button>
+
+          {/* Desktop Theme Menu Popover */}
+          {!isMobile &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <AnimatePresence>
+                {isThemeMenuOpen && desktopThemePopoverPosition && (
+                  <motion.div
+                    ref={themePopoverRef}
+                    role="menu"
+                    aria-label="theme selector"
+                    variants={popoverVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                    style={{
+                      left: desktopThemePopoverPosition.left,
+                      top: desktopThemePopoverPosition.top,
+                      bottom: desktopThemePopoverPosition.bottom,
+                      maxHeight: desktopThemePopoverPosition.maxHeight,
+                      maxWidth: desktopThemePopoverPosition.maxWidth,
+                      transformOrigin: desktopThemePopoverPosition.transformOrigin,
+                    }}
+                    className="fixed w-[312px] overflow-y-auto bento-card p-3 shadow-2xl border border-black/10 dark:border-white/10 backdrop-blur-xl z-50 pointer-events-auto"
+                  >
+                    <ThemeMenuContent
+                      activeTheme={theme}
+                      onSelectTheme={handleSelectTheme}
+                      onCycleTheme={handleCycleTheme}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>,
+              document.body
+            )}
         </div>
       </nav>
     </div>
