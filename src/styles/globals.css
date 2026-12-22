@@ -821,16 +821,111 @@ html[data-theme-group="tactile"] kbd {
 }
 
 /* Inputs, selects, textareas & progress bars */
-html[data-theme-group="editorial"] input,
+html[data-theme-group="editorial"] input:not(.command-palette-input),
 html[data-theme-group="editorial"] select,
 html[data-theme-group="editorial"] textarea,
-html[data-theme-group="tactile"] input,
+html[data-theme-group="tactile"] input:not(.command-palette-input),
 html[data-theme-group="tactile"] select,
 html[data-theme-group="tactile"] textarea {
   background-color: var(--color-bento-card) !important;
   border: var(--inner-border-width) solid var(--inner-border-color) !important;
   border-radius: var(--inner-radius) !important;
   color: var(--color-text-primary) !important;
+}
+
+/* Search Menu / Command Palette across all themed modes */
+.command-palette-sheet,
+.command-palette-footer {
+  background-color: var(--color-bento-card);
+  color: var(--color-text-primary);
+}
+
+.command-palette-header {
+  border-bottom-color: var(--color-divider);
+}
+
+.command-palette-footer {
+  border-top-color: var(--color-divider);
+}
+
+.command-palette-input {
+  color: var(--color-text-primary);
+}
+
+.command-palette-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+html[data-theme-group="editorial"] .command-palette-sheet,
+html[data-theme-group="tactile"] .command-palette-sheet {
+  background-color: var(--color-bento-card) !important;
+  border: var(--card-border-width) solid var(--card-border-color) !important;
+  border-radius: var(--card-radius) !important;
+  color: var(--color-text-primary) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-shadow,
+html[data-theme-group="tactile"] .command-palette-shadow {
+  border-radius: var(--card-radius) !important;
+  box-shadow: var(--color-card-shadow) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-header,
+html[data-theme-group="tactile"] .command-palette-header {
+  background-color: var(--color-bento-sub) !important;
+  border-bottom: var(--inner-border-width) solid var(--color-divider) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-input,
+html[data-theme-group="tactile"] .command-palette-input {
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--color-text-primary) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-footer,
+html[data-theme-group="tactile"] .command-palette-footer {
+  background-color: var(--color-bento-sub) !important;
+  border-top: var(--inner-border-width) solid var(--color-divider) !important;
+  color: var(--color-text-secondary) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-row,
+html[data-theme-group="tactile"] .command-palette-row {
+  border-radius: var(--inner-radius) !important;
+  border: var(--inner-border-width) solid transparent !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-row[data-selected="true"],
+html[data-theme-group="tactile"] .command-palette-row[data-selected="true"] {
+  border-color: var(--card-border-color) !important;
+  box-shadow: var(--inner-shadow) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-row .rounded-lg,
+html[data-theme-group="tactile"] .command-palette-row .rounded-lg {
+  border-radius: var(--pill-radius) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-row .rounded-full,
+html[data-theme-group="tactile"] .command-palette-row .rounded-full {
+  border-radius: var(--pill-radius) !important;
+  border: var(--inner-border-width) solid var(--inner-border-color) !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-row[data-selected="true"] .palette-icon-box,
+html[data-theme-group="tactile"] .command-palette-row[data-selected="true"] .palette-icon-box,
+html[data-theme-group="editorial"] .command-palette-row[data-selected="true"] .palette-badge,
+html[data-theme-group="tactile"] .command-palette-row[data-selected="true"] .palette-badge {
+  border-color: transparent !important;
+}
+
+html[data-theme-group="editorial"] .command-palette-row .text-\[10px\].uppercase,
+html[data-theme-group="tactile"] .command-palette-row .text-\[10px\].uppercase {
+  font-family: var(--font-mono) !important;
 }
 
 html[data-theme-group="editorial"] [role="progressbar"],

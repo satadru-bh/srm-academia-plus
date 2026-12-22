@@ -92,4 +92,26 @@ describe('Keycap and CommandPaletteModal', () => {
     expect(src).toContain("willChange: isMobileViewport ? 'transform, opacity' : 'transform, clip-path, opacity'");
     expect(src).toContain('overscroll-contain');
   });
+
+  it('exposes themeable semantic classes and CSS hooks for editorial & tactile themes', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const modalSrc = fs.readFileSync(path.resolve(__dirname, '../CommandPaletteModal.tsx'), 'utf-8');
+    const globalsCss = fs.readFileSync(path.resolve(__dirname, '../../../styles/globals.css'), 'utf-8');
+
+    expect(modalSrc).toContain('command-palette-shadow');
+    expect(modalSrc).toContain('command-palette-sheet');
+    expect(modalSrc).toContain('command-palette-header');
+    expect(modalSrc).toContain('command-palette-input');
+    expect(modalSrc).toContain('command-palette-fade');
+    expect(modalSrc).toContain('command-palette-footer');
+    expect(modalSrc).toContain('command-palette-row');
+    expect(modalSrc).toContain('var(--color-bento-card)');
+
+    expect(globalsCss).toContain('.command-palette-sheet');
+    expect(globalsCss).toContain('.command-palette-shadow');
+    expect(globalsCss).toContain('.command-palette-input');
+    expect(globalsCss).toContain('.command-palette-footer');
+    expect(globalsCss).toContain('.command-palette-row');
+  });
 });

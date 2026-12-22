@@ -167,7 +167,7 @@ const PaletteRow = React.memo<PaletteRowProps>(
           onClick={() => onExecute(item)}
           onPointerEnter={() => onHover(idx)}
           style={isSelected ? SELECTED_ROW_STYLE : undefined}
-          className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer select-none ${
+          className={`command-palette-row flex items-center justify-between p-2.5 rounded-xl cursor-pointer select-none ${
             isSelected
               ? 'font-semibold'
               : 'text-[#111111] dark:text-[#FAFAFA]'
@@ -1066,7 +1066,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
                 transition={{ duration: 0.28, ease: MORPH_EASE }}
                 style={{ borderRadius: activeMorph.target.borderRadius }}
-                className="absolute inset-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28),0_8px_24px_-8px_rgba(0,0,0,0.12)] dark:shadow-[0_28px_76px_-12px_rgba(0,0,0,0.82),0_0_0_1px_rgba(255,255,255,0.06)]"
+                className="command-palette-shadow absolute inset-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28),0_8px_24px_-8px_rgba(0,0,0,0.12)] dark:shadow-[0_28px_76px_-12px_rgba(0,0,0,0.82),0_0_0_1px_rgba(255,255,255,0.06)]"
               />
             )}
 
@@ -1133,14 +1133,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 transformOrigin: isMobileViewport ? `${mobileOriginX}% 0%` : 'top center',
                 willChange: isMobileViewport ? 'transform, opacity' : 'transform, clip-path, opacity',
               }}
-              className={`pointer-events-auto relative bg-white dark:bg-[#141417] border border-black/[0.08] dark:border-white/[0.12] flex flex-col overflow-hidden ${
+              className={`command-palette-sheet pointer-events-auto relative bg-white dark:bg-[#141417] border border-black/[0.08] dark:border-white/[0.12] flex flex-col overflow-hidden ${
                 isMobileViewport
                   ? 'shadow-[0_20px_50px_-12px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.86),0_0_0_1px_rgba(255,255,255,0.06)]'
                   : ''
               }`}
             >
               {/* Search Input Bar */}
-              <div className="h-12 px-3.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center space-x-2.5 shrink-0 bg-black/[0.015] dark:bg-white/[0.015]">
+              <div className="command-palette-header h-12 px-3.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center space-x-2.5 shrink-0 bg-black/[0.015] dark:bg-white/[0.015]">
                 <Search className="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] shrink-0" strokeWidth={1.85} />
                 <input
                   ref={inputRef}
@@ -1148,7 +1148,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="search subjects, study material, attendance, marks, actions, themes..."
-                  className="w-full bg-transparent text-sm text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none lowercase font-sans"
+                  className="command-palette-input w-full bg-transparent text-sm text-[#111111] dark:text-[#FAFAFA] placeholder-[#71717A] dark:placeholder-[#52525B] focus:outline-none lowercase font-sans"
                 />
                 <button
                   type="button"
@@ -1206,12 +1206,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   </div>
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 inset-x-0 h-5 bg-gradient-to-t from-white dark:from-[#141417] to-transparent"
+                    style={{ backgroundImage: 'linear-gradient(to top, var(--color-bento-card), transparent)' }}
+                    className="command-palette-fade pointer-events-none absolute bottom-0 inset-x-0 h-5"
                   />
                 </div>
 
             {/* Footer Navigation Hints (cleanly grounded, never crowded on mobile) */}
-            <div className="shrink-0 px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px] text-[#71717A] dark:text-[#A1A1AA] bg-white dark:bg-[#141417]">
+            <div className="command-palette-footer shrink-0 px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px] text-[#71717A] dark:text-[#A1A1AA] bg-white dark:bg-[#141417]">
               <div className="hidden sm:flex items-center space-x-3.5">
                 <span className="flex items-center space-x-1">
                   <Keycap size="xs">↑</Keycap>
